@@ -10,16 +10,20 @@
  *    - All 7 `[data-accent="theme..."]` blocks × 16 tokens (11 `--accent-50..950` shades + 3 `--accent-action-*` + 2 `--accent-focus-*`).
  * 4. Fail-closed RGB validation & WCAG 2.2 (0.04045 relative luminance threshold) contrast verification:
  *    - `--accent-action-bg` & `--accent-action-hover` vs `--accent-on-action` >= 4.5:1 (WCAG 2.2 SC 1.4.3).
- *    - `--accent-focus-light` vs Light Mode surfaces (`#FFFFFF` & `slate-50` `#F8FAFC`) >= 3.0:1 (WCAG 2.2 SC 1.4.11).
- *    - `--accent-focus-dark` vs Dark Mode surfaces (`slate-900` `#0F172A` & `slate-950` `#020617`) >= 3.0:1 (WCAG 2.2 SC 1.4.11).
+ *    - `--accent-focus-light` vs Light Mode surfaces (`#FFFFFF` & `slate-50`) >= 3.0:1 (WCAG 2.2 SC 1.4.11).
+ *    - `--accent-focus-dark` vs Dark Mode surfaces (`slate-900` & `slate-950`) >= 3.0:1 (WCAG 2.2 SC 1.4.11).
  * 5. Zero CSS Variable Self-Reference (`--x: var(--x)`) and `@theme inline` wiring of `--tdy-radius-*` and `--tdy-shadow-*`.
  * 6. Compiled CSS Runtime Selector & Declaration Verification via PostCSS + `@tailwindcss/postcss` on `src/styles/global.css`.
- * 7. Multi-Line Context & 3-Tier Semantic Contrast Scanner across `src/`:
- *    - Complete 22-family Tailwind CSS palette (`TAILWIND_COLOR_RGB`) + fail-closed rejection of any unknown color family/shade.
- *    - Multi-line `className="..."`, `className={...}` (template literal + branch interpolation), and `{ bg, text }` object scanning.
+ * 7. Tailwind CSS v4.3.5 Source-Verified 26-Family OKLCH-to-sRGB Palette & Multi-Line Contrast Scanner across `src/`:
+ *    - Verifies locked `tailwindcss` version (`4.3.5`) in `package-lock.json` and `node_modules/tailwindcss/package.json`.
+ *    - Verifies all 26 official Tailwind v4.3.5 color families × 11 shades (286 tokens, including `mauve`, `olive`, `mist`, `taupe`)
+ *      against `node_modules/tailwindcss/theme.css` via W3C CSS Color 4 OKLCH-to-sRGB conversion (`oklchToSrgb`).
+ *    - Multi-line `className="..."`, `className={...}` (template literal + branch interpolation), and order-independent `{ bg, text }` object scanning.
  *    - Alpha-blended opacity modifier evaluation (`/0..100`) over Light & Dark surfaces.
  *    - Independent Light (`focus-visible:ring-*`) and Dark (`dark:focus-visible:ring-*`) focus ring contrast evaluation.
- *    - Two-way manifest verification against `SEMANTIC_COLOR_EXCEPTIONS` (30 canonical entries: 24 text-contrast + 6 focus-contrast).
+ *    - Two-way manifest verification against `SEMANTIC_COLOR_EXCEPTIONS` (30 canonical entries: 24 text-contrast + 6 focus-contrast),
+ *      matching by semantic identity (`file`, `kind`, `token`, `pairedWith`, `contextSnippet`) rather than line number while keeping
+ *      line numbers for precise error location reporting.
  *
  * Usage:
  *   node scripts/check-design-system.mjs
@@ -34,6 +38,37 @@ import tailwindcssPostcss from '@tailwindcss/postcss';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
+
+export const TAILWIND_VERSION = '4.3.5';
+
+export const TAILWIND_COLOR_FAMILIES = [
+    'slate',
+    'gray',
+    'zinc',
+    'neutral',
+    'stone',
+    'mauve',
+    'olive',
+    'mist',
+    'taupe',
+    'red',
+    'orange',
+    'amber',
+    'yellow',
+    'lime',
+    'green',
+    'emerald',
+    'teal',
+    'cyan',
+    'sky',
+    'blue',
+    'indigo',
+    'violet',
+    'purple',
+    'fuchsia',
+    'pink',
+    'rose',
+];
 
 export const CANONICAL_DOCS = [
     'README.md',
@@ -69,312 +104,491 @@ export const THEME_IDS = [
     'themeGrey',
 ];
 
-/** Adjacent surface colors in RGB for WCAG 2.2 Contrast Calculations */
-export const LIGHT_SURFACE_WHITE = [255, 255, 255]; // #FFFFFF
-export const LIGHT_SURFACE_SLATE_50 = [248, 250, 252]; // #F8FAFC
-export const DARK_SURFACE_SLATE_900 = [15, 23, 42]; // #0F172A
-export const DARK_SURFACE_SLATE_950 = [2, 6, 23]; // #020617
+/**
+ * Convert a Tailwind CSS v4.3.5 `oklch(L% C H)` color string to 8-bit sRGB `[R, G, B]`
+ * following the W3C CSS Color 4 OKLCH -> OKLab -> LMS -> Linear sRGB -> sRGB specification.
+ */
+export function oklchToSrgb(oklchStr) {
+    if (typeof oklchStr !== 'string') return null;
+    const match = oklchStr.trim().match(/^oklch\(\s*([0-9.]+)%\s+([0-9.]+)\s+(none|[0-9.]+)\s*\)$/);
+    if (!match) return null;
+
+    const L = parseFloat(match[1]) / 100;
+    const C = parseFloat(match[2]);
+    const H = match[3] === 'none' ? 0 : (parseFloat(match[3]) * Math.PI) / 180;
+    const a = C * Math.cos(H);
+    const b = C * Math.sin(H);
+
+    const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+    const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+    const s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+
+    const l = l_ * l_ * l_;
+    const m = m_ * m_ * m_;
+    const s = s_ * s_ * s_;
+
+    const rLin = +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+    const gLin = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+    const bLin = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s;
+
+    const toSrgbChannel = (c) => {
+        const clamped = Math.max(0, Math.min(1, c));
+        const gamma =
+            clamped <= 0.0031308
+                ? 12.92 * clamped
+                : 1.055 * Math.pow(clamped, 1 / 2.4) - 0.055;
+        return Math.round(gamma * 255);
+    };
+
+    return [toSrgbChannel(rLin), toSrgbChannel(gLin), toSrgbChannel(bLin)];
+}
 
 /**
- * Complete Official 22-Family Tailwind CSS RGB Palette (11 shades per family: 50..950)
- * Includes: slate, gray, zinc, neutral, stone, red, orange, amber, yellow, lime,
- * green, emerald, teal, cyan, sky, blue, indigo, violet, purple, fuchsia, pink, rose.
+ * Complete Official 26-Family Tailwind CSS v4.3.5 sRGB Palette (11 shades per family: 50..950, 286 tokens total)
+ * Source: `node_modules/tailwindcss/theme.css` & `tailwindcss/colors` (locked at v4.3.5 in `package-lock.json`),
+ * converted from canonical OKLCH tokens via W3C CSS Color 4 `oklchToSrgb`.
+ * Includes all 26 families: slate, gray, zinc, neutral, stone, mauve, olive, mist, taupe,
+ * red, orange, amber, yellow, lime, green, emerald, teal, cyan, sky, blue, indigo, violet, purple, fuchsia, pink, rose.
  */
 export const TAILWIND_COLOR_RGB = {
     slate: {
-        50: [248, 250, 252],
-        100: [241, 245, 249],
-        200: [226, 232, 240],
-        300: [203, 213, 225],
-        400: [148, 163, 184],
-        500: [100, 116, 139],
-        600: [71, 85, 105],
-        700: [51, 65, 85],
-        800: [30, 41, 59],
-        900: [15, 23, 42],
-        950: [2, 6, 23],
+        50: [248, 250, 252], // oklch(98.4% 0.003 247.858)
+        100: [241, 245, 249], // oklch(96.8% 0.007 247.896)
+        200: [226, 232, 240], // oklch(92.9% 0.013 255.508)
+        300: [202, 213, 226], // oklch(86.9% 0.022 252.894)
+        400: [144, 161, 185], // oklch(70.4% 0.04 256.788)
+        500: [98, 116, 142], // oklch(55.4% 0.046 257.417)
+        600: [69, 85, 108], // oklch(44.6% 0.043 257.281)
+        700: [49, 65, 88], // oklch(37.2% 0.044 257.287)
+        800: [29, 41, 61], // oklch(27.9% 0.041 260.031)
+        900: [15, 23, 43], // oklch(20.8% 0.042 265.755)
+        950: [2, 6, 24], // oklch(12.9% 0.042 264.695)
     },
     gray: {
-        50: [249, 250, 251],
-        100: [243, 244, 246],
-        200: [229, 231, 235],
-        300: [209, 213, 219],
-        400: [156, 163, 175],
-        500: [107, 114, 128],
-        600: [75, 85, 99],
-        700: [55, 65, 81],
-        800: [31, 41, 55],
-        900: [17, 24, 39],
-        950: [3, 7, 18],
+        50: [249, 250, 251], // oklch(98.5% 0.002 247.839)
+        100: [243, 244, 246], // oklch(96.7% 0.003 264.542)
+        200: [229, 231, 235], // oklch(92.8% 0.006 264.531)
+        300: [209, 213, 220], // oklch(87.2% 0.01 258.338)
+        400: [153, 161, 175], // oklch(70.7% 0.022 261.325)
+        500: [106, 114, 130], // oklch(55.1% 0.027 264.364)
+        600: [74, 85, 101], // oklch(44.6% 0.03 256.802)
+        700: [54, 65, 83], // oklch(37.3% 0.034 259.733)
+        800: [30, 41, 57], // oklch(27.8% 0.033 256.848)
+        900: [16, 24, 40], // oklch(21% 0.034 264.665)
+        950: [3, 7, 18], // oklch(13% 0.028 261.692)
     },
     zinc: {
-        50: [250, 250, 250],
-        100: [244, 244, 245],
-        200: [228, 228, 231],
-        300: [212, 212, 216],
-        400: [161, 161, 170],
-        500: [113, 113, 122],
-        600: [82, 82, 91],
-        700: [63, 63, 70],
-        800: [39, 39, 42],
-        900: [24, 24, 27],
-        950: [9, 9, 11],
+        50: [250, 250, 250], // oklch(98.5% 0 none)
+        100: [244, 244, 245], // oklch(96.7% 0.001 286.375)
+        200: [228, 228, 231], // oklch(92% 0.004 286.32)
+        300: [212, 212, 216], // oklch(87.1% 0.006 286.286)
+        400: [159, 159, 169], // oklch(70.5% 0.015 286.067)
+        500: [113, 113, 123], // oklch(55.2% 0.016 285.938)
+        600: [82, 82, 92], // oklch(44.2% 0.017 285.786)
+        700: [63, 63, 70], // oklch(37% 0.013 285.805)
+        800: [39, 39, 42], // oklch(27.4% 0.006 286.033)
+        900: [24, 24, 27], // oklch(21% 0.006 285.885)
+        950: [9, 9, 11], // oklch(14.1% 0.005 285.823)
     },
     neutral: {
-        50: [250, 250, 250],
-        100: [245, 245, 245],
-        200: [229, 229, 229],
-        300: [212, 212, 212],
-        400: [163, 163, 163],
-        500: [115, 115, 115],
-        600: [82, 82, 82],
-        700: [64, 64, 64],
-        800: [38, 38, 38],
-        900: [23, 23, 23],
-        950: [10, 10, 10],
+        50: [250, 250, 250], // oklch(98.5% 0 none)
+        100: [245, 245, 245], // oklch(97% 0 none)
+        200: [229, 229, 229], // oklch(92.2% 0 none)
+        300: [212, 212, 212], // oklch(87% 0 none)
+        400: [161, 161, 161], // oklch(70.8% 0 none)
+        500: [115, 115, 115], // oklch(55.6% 0 none)
+        600: [82, 82, 82], // oklch(43.9% 0 none)
+        700: [64, 64, 64], // oklch(37.1% 0 none)
+        800: [38, 38, 38], // oklch(26.9% 0 none)
+        900: [23, 23, 23], // oklch(20.5% 0 none)
+        950: [10, 10, 10], // oklch(14.5% 0 none)
     },
     stone: {
-        50: [250, 250, 249],
-        100: [245, 245, 244],
-        200: [231, 229, 228],
-        300: [214, 211, 209],
-        400: [168, 162, 158],
-        500: [120, 113, 108],
-        600: [87, 83, 78],
-        700: [68, 64, 60],
-        800: [41, 37, 36],
-        900: [28, 25, 23],
-        950: [12, 10, 9],
+        50: [250, 250, 249], // oklch(98.5% 0.001 106.423)
+        100: [245, 245, 244], // oklch(97% 0.001 106.424)
+        200: [231, 229, 228], // oklch(92.3% 0.003 48.717)
+        300: [214, 211, 209], // oklch(86.9% 0.005 56.366)
+        400: [166, 160, 155], // oklch(70.9% 0.01 56.259)
+        500: [121, 113, 107], // oklch(55.3% 0.013 58.071)
+        600: [87, 83, 77], // oklch(44.4% 0.011 73.639)
+        700: [68, 64, 59], // oklch(37.4% 0.01 67.558)
+        800: [41, 37, 36], // oklch(26.8% 0.007 34.298)
+        900: [28, 25, 23], // oklch(21.6% 0.006 56.043)
+        950: [12, 10, 9], // oklch(14.7% 0.004 49.25)
+    },
+    mauve: {
+        50: [250, 250, 250], // oklch(98.5% 0 none)
+        100: [243, 241, 243], // oklch(96% 0.003 325.6)
+        200: [231, 228, 231], // oklch(92.2% 0.005 325.62)
+        300: [215, 208, 215], // oklch(86.5% 0.012 325.68)
+        400: [168, 158, 169], // oklch(71.1% 0.019 323.02)
+        500: [121, 105, 123], // oklch(54.2% 0.034 322.5)
+        600: [89, 76, 91], // oklch(43.5% 0.029 321.78)
+        700: [70, 57, 71], // oklch(36.4% 0.029 323.89)
+        800: [42, 33, 44], // oklch(26.3% 0.024 320.12)
+        900: [29, 22, 30], // oklch(21.2% 0.019 322.12)
+        950: [12, 9, 12], // oklch(14.5% 0.008 326)
+    },
+    olive: {
+        50: [251, 251, 249], // oklch(98.8% 0.003 106.5)
+        100: [244, 244, 240], // oklch(96.6% 0.005 106.5)
+        200: [232, 232, 227], // oklch(93% 0.007 106.5)
+        300: [216, 216, 208], // oklch(88% 0.011 106.6)
+        400: [171, 171, 156], // oklch(73.7% 0.021 106.9)
+        500: [124, 124, 103], // oklch(58% 0.031 107.3)
+        600: [91, 91, 75], // oklch(46.6% 0.025 107.3)
+        700: [71, 71, 57], // oklch(39.4% 0.023 107.4)
+        800: [43, 43, 34], // oklch(28.6% 0.016 107.4)
+        900: [29, 29, 22], // oklch(22.8% 0.013 107.4)
+        950: [12, 12, 9], // oklch(15.3% 0.006 107.1)
+    },
+    mist: {
+        50: [249, 251, 251], // oklch(98.7% 0.002 197.1)
+        100: [241, 243, 243], // oklch(96.3% 0.002 197.1)
+        200: [227, 231, 232], // oklch(92.5% 0.005 214.3)
+        300: [208, 214, 216], // oklch(87.2% 0.007 219.6)
+        400: [156, 168, 171], // oklch(72.3% 0.014 214.4)
+        500: [103, 120, 124], // oklch(56% 0.021 213.5)
+        600: [75, 88, 91], // oklch(45% 0.017 213.2)
+        700: [57, 68, 71], // oklch(37.8% 0.015 216)
+        800: [34, 41, 43], // oklch(27.5% 0.011 216.9)
+        900: [22, 27, 29], // oklch(21.8% 0.008 223.9)
+        950: [9, 11, 12], // oklch(14.8% 0.004 228.8)
+    },
+    taupe: {
+        50: [251, 250, 249], // oklch(98.6% 0.002 67.8)
+        100: [243, 241, 241], // oklch(96% 0.002 17.2)
+        200: [232, 228, 227], // oklch(92.2% 0.005 34.3)
+        300: [216, 210, 208], // oklch(86.8% 0.007 39.5)
+        400: [171, 160, 156], // oklch(71.4% 0.014 41.2)
+        500: [124, 109, 103], // oklch(54.7% 0.021 43.1)
+        600: [91, 79, 75], // oklch(43.8% 0.017 39.3)
+        700: [71, 60, 57], // oklch(36.7% 0.016 35.7)
+        800: [43, 36, 34], // oklch(26.8% 0.011 36.5)
+        900: [29, 24, 22], // oklch(21.4% 0.009 43.1)
+        950: [12, 10, 9], // oklch(14.7% 0.004 49.3)
     },
     red: {
-        50: [254, 242, 242],
-        100: [254, 226, 226],
-        200: [254, 202, 202],
-        300: [252, 165, 165],
-        400: [248, 113, 113],
-        500: [239, 68, 68],
-        600: [220, 38, 38],
-        700: [185, 28, 28],
-        800: [153, 27, 27],
-        900: [127, 29, 29],
-        950: [69, 10, 10],
+        50: [254, 242, 242], // oklch(97.1% 0.013 17.38)
+        100: [255, 226, 226], // oklch(93.6% 0.032 17.717)
+        200: [255, 201, 201], // oklch(88.5% 0.062 18.334)
+        300: [255, 162, 162], // oklch(80.8% 0.114 19.571)
+        400: [255, 100, 103], // oklch(70.4% 0.191 22.216)
+        500: [251, 44, 54], // oklch(63.7% 0.237 25.331)
+        600: [231, 0, 11], // oklch(57.7% 0.245 27.325)
+        700: [193, 0, 7], // oklch(50.5% 0.213 27.518)
+        800: [159, 7, 18], // oklch(44.4% 0.177 26.899)
+        900: [130, 24, 26], // oklch(39.6% 0.141 25.723)
+        950: [70, 8, 9], // oklch(25.8% 0.092 26.042)
     },
     orange: {
-        50: [255, 247, 237],
-        100: [255, 237, 213],
-        200: [254, 215, 170],
-        300: [253, 186, 116],
-        400: [251, 146, 60],
-        500: [249, 115, 22],
-        600: [234, 88, 12],
-        700: [194, 65, 12],
-        800: [154, 52, 18],
-        900: [124, 45, 18],
-        950: [67, 20, 7],
+        50: [255, 247, 237], // oklch(98% 0.016 73.684)
+        100: [255, 237, 212], // oklch(95.4% 0.038 75.164)
+        200: [255, 214, 167], // oklch(90.1% 0.076 70.697)
+        300: [255, 184, 106], // oklch(83.7% 0.128 66.29)
+        400: [255, 137, 4], // oklch(75% 0.183 55.934)
+        500: [255, 105, 0], // oklch(70.5% 0.213 47.604)
+        600: [245, 73, 0], // oklch(64.6% 0.222 41.116)
+        700: [202, 53, 0], // oklch(55.3% 0.195 38.402)
+        800: [159, 45, 0], // oklch(47% 0.157 37.304)
+        900: [126, 42, 12], // oklch(40.8% 0.123 38.172)
+        950: [68, 19, 6], // oklch(26.6% 0.079 36.259)
     },
     amber: {
-        50: [255, 251, 235],
-        100: [254, 243, 199],
-        200: [253, 230, 138],
-        300: [252, 211, 77],
-        400: [251, 191, 36],
-        500: [245, 158, 11],
-        600: [217, 119, 6],
-        700: [180, 83, 9],
-        800: [146, 64, 14],
-        900: [120, 53, 15],
-        950: [69, 26, 3],
+        50: [255, 251, 235], // oklch(98.7% 0.022 95.277)
+        100: [254, 243, 198], // oklch(96.2% 0.059 95.617)
+        200: [254, 230, 133], // oklch(92.4% 0.12 95.746)
+        300: [255, 210, 48], // oklch(87.9% 0.169 91.605)
+        400: [255, 185, 0], // oklch(82.8% 0.189 84.429)
+        500: [254, 154, 0], // oklch(76.9% 0.188 70.08)
+        600: [225, 113, 0], // oklch(66.6% 0.179 58.318)
+        700: [187, 77, 0], // oklch(55.5% 0.163 48.998)
+        800: [151, 60, 0], // oklch(47.3% 0.137 46.201)
+        900: [123, 51, 6], // oklch(41.4% 0.112 45.904)
+        950: [70, 25, 1], // oklch(27.9% 0.077 45.635)
     },
     yellow: {
-        50: [254, 252, 232],
-        100: [254, 249, 195],
-        200: [254, 240, 138],
-        300: [253, 224, 71],
-        400: [250, 204, 21],
-        500: [234, 179, 8],
-        600: [202, 138, 4],
-        700: [161, 98, 7],
-        800: [133, 77, 14], // #854D0E
-        900: [113, 63, 18],
-        950: [66, 32, 6],
+        50: [254, 252, 232], // oklch(98.7% 0.026 102.212)
+        100: [254, 249, 194], // oklch(97.3% 0.071 103.193)
+        200: [255, 240, 133], // oklch(94.5% 0.129 101.54)
+        300: [255, 223, 32], // oklch(90.5% 0.182 98.111)
+        400: [253, 199, 0], // oklch(85.2% 0.199 91.936)
+        500: [240, 177, 0], // oklch(79.5% 0.184 86.047)
+        600: [208, 135, 0], // oklch(68.1% 0.162 75.834)
+        700: [166, 95, 0], // oklch(55.4% 0.135 66.442)
+        800: [137, 75, 0], // oklch(47.6% 0.114 61.907)
+        900: [115, 62, 10], // oklch(42.1% 0.095 57.708)
+        950: [67, 32, 4], // oklch(28.6% 0.066 53.813)
     },
     lime: {
-        50: [247, 254, 231],
-        100: [236, 252, 203],
-        200: [217, 249, 157],
-        300: [190, 242, 100],
-        400: [163, 230, 53],
-        500: [132, 204, 22],
-        600: [101, 163, 13],
-        700: [77, 124, 15],
-        800: [63, 98, 18],
-        900: [54, 83, 20],
-        950: [26, 46, 5],
+        50: [247, 254, 231], // oklch(98.6% 0.031 120.757)
+        100: [236, 252, 202], // oklch(96.7% 0.067 122.328)
+        200: [216, 249, 153], // oklch(93.8% 0.127 124.321)
+        300: [187, 244, 81], // oklch(89.7% 0.196 126.665)
+        400: [154, 230, 0], // oklch(84.1% 0.238 128.85)
+        500: [124, 207, 0], // oklch(76.8% 0.233 130.85)
+        600: [94, 165, 0], // oklch(64.8% 0.2 131.684)
+        700: [73, 125, 0], // oklch(53.2% 0.157 131.589)
+        800: [60, 99, 0], // oklch(45.3% 0.124 130.933)
+        900: [53, 83, 14], // oklch(40.5% 0.101 131.063)
+        950: [25, 46, 3], // oklch(27.4% 0.072 132.109)
     },
     green: {
-        50: [240, 253, 244],
-        100: [220, 252, 231],
-        200: [187, 247, 208],
-        300: [134, 239, 172],
-        400: [74, 222, 128],
-        500: [34, 197, 94],
-        600: [22, 163, 74],
-        700: [21, 128, 61],
-        800: [22, 101, 52],
-        900: [20, 83, 45],
-        950: [5, 46, 22],
+        50: [240, 253, 244], // oklch(98.2% 0.018 155.826)
+        100: [220, 252, 231], // oklch(96.2% 0.044 156.743)
+        200: [185, 248, 207], // oklch(92.5% 0.084 155.995)
+        300: [123, 241, 168], // oklch(87.1% 0.15 154.449)
+        400: [5, 223, 114], // oklch(79.2% 0.209 151.711)
+        500: [0, 201, 80], // oklch(72.3% 0.219 149.579)
+        600: [0, 166, 62], // oklch(62.7% 0.194 149.214)
+        700: [0, 130, 54], // oklch(52.7% 0.154 150.069)
+        800: [1, 102, 48], // oklch(44.8% 0.119 151.328)
+        900: [13, 84, 43], // oklch(39.3% 0.095 152.535)
+        950: [3, 46, 21], // oklch(26.6% 0.065 152.934)
     },
     emerald: {
-        50: [236, 253, 245],
-        100: [209, 250, 229],
-        200: [167, 243, 208],
-        300: [110, 231, 183],
-        400: [52, 211, 153],
-        500: [16, 185, 129],
-        600: [5, 150, 105],
-        700: [4, 120, 87],
-        800: [6, 95, 70],
-        900: [6, 78, 59],
-        950: [2, 44, 34],
+        50: [236, 253, 245], // oklch(97.9% 0.021 166.113)
+        100: [208, 250, 229], // oklch(95% 0.052 163.051)
+        200: [164, 244, 207], // oklch(90.5% 0.093 164.15)
+        300: [94, 233, 181], // oklch(84.5% 0.143 164.978)
+        400: [0, 212, 146], // oklch(76.5% 0.177 163.223)
+        500: [0, 188, 125], // oklch(69.6% 0.17 162.48)
+        600: [0, 153, 102], // oklch(59.6% 0.145 163.225)
+        700: [0, 122, 85], // oklch(50.8% 0.118 165.612)
+        800: [0, 96, 69], // oklch(43.2% 0.095 166.913)
+        900: [0, 79, 59], // oklch(37.8% 0.077 168.94)
+        950: [0, 44, 34], // oklch(26.2% 0.051 172.552)
     },
     teal: {
-        50: [240, 253, 250],
-        100: [204, 251, 241],
-        200: [153, 246, 228],
-        300: [94, 234, 212],
-        400: [45, 212, 191],
-        500: [20, 184, 166],
-        600: [13, 148, 136],
-        700: [15, 118, 110],
-        800: [17, 94, 89],
-        900: [19, 78, 74],
-        950: [4, 47, 46],
+        50: [240, 253, 250], // oklch(98.4% 0.014 180.72)
+        100: [203, 251, 241], // oklch(95.3% 0.051 180.801)
+        200: [150, 247, 228], // oklch(91% 0.096 180.426)
+        300: [70, 236, 213], // oklch(85.5% 0.138 181.071)
+        400: [0, 213, 190], // oklch(77.7% 0.152 181.912)
+        500: [0, 187, 167], // oklch(70.4% 0.14 182.503)
+        600: [0, 150, 137], // oklch(60% 0.118 184.704)
+        700: [0, 120, 111], // oklch(51.1% 0.096 186.391)
+        800: [0, 95, 90], // oklch(43.7% 0.078 188.216)
+        900: [11, 79, 74], // oklch(38.6% 0.063 188.416)
+        950: [2, 47, 46], // oklch(27.7% 0.046 192.524)
     },
     cyan: {
-        50: [236, 254, 255],
-        100: [207, 250, 254],
-        200: [165, 243, 252],
-        300: [103, 232, 249],
-        400: [34, 211, 238],
-        500: [6, 182, 212],
-        600: [8, 145, 178],
-        700: [14, 116, 144],
-        800: [21, 94, 117],
-        900: [22, 78, 99],
-        950: [8, 51, 68],
+        50: [236, 254, 255], // oklch(98.4% 0.019 200.873)
+        100: [206, 250, 254], // oklch(95.6% 0.045 203.388)
+        200: [162, 244, 253], // oklch(91.7% 0.08 205.041)
+        300: [83, 234, 253], // oklch(86.5% 0.127 207.078)
+        400: [0, 211, 242], // oklch(78.9% 0.154 211.53)
+        500: [0, 184, 219], // oklch(71.5% 0.143 215.221)
+        600: [0, 146, 184], // oklch(60.9% 0.126 221.723)
+        700: [0, 117, 149], // oklch(52% 0.105 223.128)
+        800: [0, 95, 120], // oklch(45% 0.085 224.283)
+        900: [16, 78, 100], // oklch(39.8% 0.07 227.392)
+        950: [5, 51, 69], // oklch(30.2% 0.056 229.695)
     },
     sky: {
-        50: [240, 249, 255],
-        100: [224, 242, 254],
-        200: [186, 230, 253],
-        300: [125, 211, 252],
-        400: [56, 189, 248],
-        500: [14, 165, 233],
-        600: [2, 132, 199],
-        700: [3, 105, 161],
-        800: [7, 89, 133],
-        900: [12, 74, 110],
-        950: [8, 47, 73],
+        50: [240, 249, 255], // oklch(97.7% 0.013 236.62)
+        100: [223, 242, 254], // oklch(95.1% 0.026 236.824)
+        200: [184, 230, 254], // oklch(90.1% 0.058 230.902)
+        300: [116, 212, 255], // oklch(82.8% 0.111 230.318)
+        400: [0, 188, 255], // oklch(74.6% 0.16 232.661)
+        500: [0, 166, 244], // oklch(68.5% 0.169 237.323)
+        600: [0, 132, 209], // oklch(58.8% 0.158 241.966)
+        700: [0, 105, 168], // oklch(50% 0.134 242.749)
+        800: [0, 89, 138], // oklch(44.3% 0.11 240.79)
+        900: [2, 74, 112], // oklch(39.1% 0.09 240.876)
+        950: [5, 47, 74], // oklch(29.3% 0.066 243.157)
     },
     blue: {
-        50: [239, 246, 255],
-        100: [219, 234, 254],
-        200: [191, 219, 254],
-        300: [147, 197, 253],
-        400: [96, 165, 250],
-        500: [59, 130, 246],
-        600: [37, 99, 235],
-        700: [29, 78, 216],
-        800: [30, 64, 175],
-        900: [30, 58, 138],
-        950: [23, 37, 84],
+        50: [239, 246, 255], // oklch(97% 0.014 254.604)
+        100: [219, 234, 254], // oklch(93.2% 0.032 255.585)
+        200: [190, 219, 255], // oklch(88.2% 0.059 254.128)
+        300: [142, 197, 255], // oklch(80.9% 0.105 251.813)
+        400: [81, 162, 255], // oklch(70.7% 0.165 254.624)
+        500: [43, 127, 255], // oklch(62.3% 0.214 259.815)
+        600: [21, 93, 252], // oklch(54.6% 0.245 262.881)
+        700: [20, 71, 230], // oklch(48.8% 0.243 264.376)
+        800: [25, 60, 184], // oklch(42.4% 0.199 265.638)
+        900: [28, 57, 142], // oklch(37.9% 0.146 265.522)
+        950: [22, 36, 86], // oklch(28.2% 0.091 267.935)
     },
     indigo: {
-        50: [238, 242, 255],
-        100: [224, 231, 255],
-        200: [199, 210, 254],
-        300: [165, 180, 252],
-        400: [129, 140, 248],
-        500: [99, 102, 241],
-        600: [79, 70, 229],
-        700: [67, 56, 202],
-        800: [55, 48, 163],
-        900: [49, 46, 129],
-        950: [30, 27, 75],
+        50: [238, 242, 255], // oklch(96.2% 0.018 272.314)
+        100: [224, 231, 255], // oklch(93% 0.034 272.788)
+        200: [198, 210, 255], // oklch(87% 0.065 274.039)
+        300: [163, 179, 255], // oklch(78.5% 0.115 274.713)
+        400: [124, 134, 255], // oklch(67.3% 0.182 276.935)
+        500: [97, 95, 255], // oklch(58.5% 0.233 277.117)
+        600: [79, 57, 246], // oklch(51.1% 0.262 276.966)
+        700: [67, 45, 215], // oklch(45.7% 0.24 277.023)
+        800: [55, 42, 172], // oklch(39.8% 0.195 277.366)
+        900: [49, 44, 133], // oklch(35.9% 0.144 278.697)
+        950: [30, 26, 77], // oklch(25.7% 0.09 281.288)
     },
     violet: {
-        50: [245, 243, 255],
-        100: [237, 233, 254],
-        200: [221, 214, 254],
-        300: [196, 181, 253],
-        400: [167, 139, 250],
-        500: [139, 92, 246],
-        600: [124, 58, 237],
-        700: [109, 40, 217],
-        800: [91, 33, 182],
-        900: [76, 29, 149],
-        950: [46, 16, 101],
+        50: [245, 243, 255], // oklch(96.9% 0.016 293.756)
+        100: [237, 233, 254], // oklch(94.3% 0.029 294.588)
+        200: [221, 214, 255], // oklch(89.4% 0.057 293.283)
+        300: [196, 180, 255], // oklch(81.1% 0.111 293.571)
+        400: [166, 132, 255], // oklch(70.2% 0.183 293.541)
+        500: [142, 81, 255], // oklch(60.6% 0.25 292.717)
+        600: [127, 34, 254], // oklch(54.1% 0.281 293.009)
+        700: [112, 8, 231], // oklch(49.1% 0.27 292.581)
+        800: [93, 14, 192], // oklch(43.2% 0.232 292.759)
+        900: [77, 23, 154], // oklch(38% 0.189 293.745)
+        950: [47, 13, 104], // oklch(28.3% 0.141 291.089)
     },
     purple: {
-        50: [250, 245, 255],
-        100: [243, 232, 255],
-        200: [233, 213, 255],
-        300: [216, 180, 254],
-        400: [192, 132, 252],
-        500: [168, 85, 247],
-        600: [147, 51, 234],
-        700: [126, 34, 206],
-        800: [107, 33, 168],
-        900: [88, 28, 135],
-        950: [59, 7, 100],
+        50: [250, 245, 255], // oklch(97.7% 0.014 308.299)
+        100: [243, 232, 255], // oklch(94.6% 0.033 307.174)
+        200: [233, 212, 255], // oklch(90.2% 0.063 306.703)
+        300: [218, 178, 255], // oklch(82.7% 0.119 306.383)
+        400: [194, 122, 255], // oklch(71.4% 0.203 305.504)
+        500: [173, 70, 255], // oklch(62.7% 0.265 303.9)
+        600: [152, 16, 250], // oklch(55.8% 0.288 302.321)
+        700: [130, 0, 219], // oklch(49.6% 0.265 301.924)
+        800: [110, 17, 176], // oklch(43.8% 0.218 303.724)
+        900: [89, 22, 139], // oklch(38.1% 0.176 304.987)
+        950: [60, 3, 102], // oklch(29.1% 0.149 302.717)
     },
     fuchsia: {
-        50: [253, 244, 255],
-        100: [250, 232, 255],
-        200: [245, 208, 254],
-        300: [240, 171, 252],
-        400: [232, 121, 249],
-        500: [217, 70, 239],
-        600: [192, 38, 211],
-        700: [162, 28, 175],
-        800: [134, 25, 143],
-        900: [112, 26, 117],
-        950: [74, 4, 78],
+        50: [253, 244, 255], // oklch(97.7% 0.017 320.058)
+        100: [250, 232, 255], // oklch(95.2% 0.037 318.852)
+        200: [246, 207, 255], // oklch(90.3% 0.076 319.62)
+        300: [244, 168, 255], // oklch(83.3% 0.145 321.434)
+        400: [237, 106, 255], // oklch(74% 0.238 322.16)
+        500: [225, 42, 251], // oklch(66.7% 0.295 322.15)
+        600: [200, 0, 222], // oklch(59.1% 0.293 322.896)
+        700: [168, 0, 183], // oklch(51.8% 0.253 323.949)
+        800: [138, 1, 148], // oklch(45.2% 0.211 324.591)
+        900: [114, 19, 120], // oklch(40.1% 0.17 325.612)
+        950: [75, 0, 79], // oklch(29.3% 0.136 325.661)
     },
     pink: {
-        50: [253, 242, 248],
-        100: [252, 231, 243],
-        200: [251, 207, 232],
-        300: [249, 168, 212],
-        400: [244, 114, 182],
-        500: [236, 72, 153],
-        600: [219, 39, 119],
-        700: [190, 24, 93],
-        800: [157, 23, 77],
-        900: [131, 24, 67],
-        950: [80, 7, 36],
+        50: [253, 242, 248], // oklch(97.1% 0.014 343.198)
+        100: [252, 231, 243], // oklch(94.8% 0.028 342.258)
+        200: [252, 206, 232], // oklch(89.9% 0.061 343.231)
+        300: [253, 165, 213], // oklch(82.3% 0.12 346.018)
+        400: [251, 100, 182], // oklch(71.8% 0.202 349.761)
+        500: [246, 51, 154], // oklch(65.6% 0.241 354.308)
+        600: [230, 0, 118], // oklch(59.2% 0.249 0.584)
+        700: [198, 0, 92], // oklch(52.5% 0.223 3.958)
+        800: [163, 0, 76], // oklch(45.9% 0.187 3.815)
+        900: [134, 16, 67], // oklch(40.8% 0.153 2.432)
+        950: [81, 4, 36], // oklch(28.4% 0.109 3.907)
     },
     rose: {
-        50: [255, 241, 242],
-        100: [255, 228, 230],
-        200: [254, 205, 211],
-        300: [253, 164, 175],
-        400: [251, 113, 133],
-        500: [244, 63, 94],
-        600: [225, 29, 72],
-        700: [190, 18, 60],
-        800: [159, 18, 57],
-        900: [136, 19, 55],
-        950: [76, 5, 25],
+        50: [255, 241, 242], // oklch(96.9% 0.015 12.422)
+        100: [255, 228, 230], // oklch(94.1% 0.03 12.58)
+        200: [255, 204, 211], // oklch(89.2% 0.058 10.001)
+        300: [255, 161, 173], // oklch(81% 0.117 11.638)
+        400: [255, 99, 126], // oklch(71.2% 0.194 13.428)
+        500: [255, 32, 86], // oklch(64.5% 0.246 16.439)
+        600: [236, 0, 63], // oklch(58.6% 0.253 17.585)
+        700: [199, 0, 54], // oklch(51.4% 0.222 16.935)
+        800: [165, 0, 54], // oklch(45.5% 0.188 13.697)
+        900: [139, 8, 54], // oklch(41% 0.159 10.272)
+        950: [77, 2, 24], // oklch(27.1% 0.105 12.094)
     },
 };
+
+/** Adjacent surface colors in sRGB (derived from Tailwind CSS v4.3.5) for WCAG 2.2 Contrast Calculations */
+export const LIGHT_SURFACE_WHITE = [255, 255, 255]; // #FFFFFF
+export const LIGHT_SURFACE_SLATE_50 = TAILWIND_COLOR_RGB.slate[50]; // [248, 250, 252] oklch(98.4% 0.003 247.858)
+export const DARK_SURFACE_SLATE_900 = TAILWIND_COLOR_RGB.slate[900]; // [15, 23, 43] oklch(20.8% 0.042 265.755)
+export const DARK_SURFACE_SLATE_950 = TAILWIND_COLOR_RGB.slate[950]; // [2, 6, 24] oklch(12.9% 0.042 264.695)
+
+/**
+ * Verify that `TAILWIND_COLOR_RGB` matches the locked Tailwind CSS version (`4.3.5`) in
+ * `package-lock.json`, `node_modules/tailwindcss/package.json`, and `node_modules/tailwindcss/theme.css`.
+ */
+export function verifyTailwindPaletteParity(errors = []) {
+    const lockPath = path.join(rootDir, 'package-lock.json');
+    const twPkgPath = path.join(rootDir, 'node_modules/tailwindcss/package.json');
+    const twThemeCssPath = path.join(rootDir, 'node_modules/tailwindcss/theme.css');
+
+    if (!fs.existsSync(lockPath) || !fs.existsSync(twPkgPath) || !fs.existsSync(twThemeCssPath)) {
+        errors.push('Missing package-lock.json or node_modules/tailwindcss files required for Tailwind v4.3.5 palette verification.');
+        return errors;
+    }
+
+    const lockJson = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
+    const lockedTwVersion = lockJson.packages?.['node_modules/tailwindcss']?.version;
+    const installedTwVersion = JSON.parse(fs.readFileSync(twPkgPath, 'utf8')).version;
+
+    if (lockedTwVersion !== TAILWIND_VERSION) {
+        errors.push(
+            `Tailwind CSS version mismatch in package-lock.json: expected "${TAILWIND_VERSION}", found "${lockedTwVersion}".`
+        );
+    }
+    if (installedTwVersion !== TAILWIND_VERSION) {
+        errors.push(
+            `Tailwind CSS version mismatch in node_modules/tailwindcss/package.json: expected "${TAILWIND_VERSION}", found "${installedTwVersion}".`
+        );
+    }
+
+    const themeCss = fs.readFileSync(twThemeCssPath, 'utf8');
+    const colorVarRegex = /--color-([a-z]+)-(\d{2,3}):\s*(oklch\([^)]+\));/g;
+    const discoveredThemeFamilies = new Set();
+    const themeOklchMap = {};
+
+    let m;
+    while ((m = colorVarRegex.exec(themeCss)) !== null) {
+        const [, family, shade, oklchStr] = m;
+        discoveredThemeFamilies.add(family);
+        if (!themeOklchMap[family]) themeOklchMap[family] = {};
+        themeOklchMap[family][shade] = oklchStr;
+    }
+
+    const actualFamilies = Object.keys(TAILWIND_COLOR_RGB);
+    if (
+        actualFamilies.length !== TAILWIND_COLOR_FAMILIES.length ||
+        discoveredThemeFamilies.size !== TAILWIND_COLOR_FAMILIES.length
+    ) {
+        errors.push(
+            `Tailwind color family count mismatch: TAILWIND_COLOR_RGB has ${actualFamilies.length}, tailwindcss/theme.css has ${discoveredThemeFamilies.size}, expected ${TAILWIND_COLOR_FAMILIES.length}.`
+        );
+    }
+
+    for (const family of TAILWIND_COLOR_FAMILIES) {
+        const rgbShades = TAILWIND_COLOR_RGB[family];
+        const oklchShades = themeOklchMap[family];
+        if (!rgbShades || !oklchShades) {
+            errors.push(`Missing Tailwind v4.3.5 color family "${family}" in TAILWIND_COLOR_RGB or theme.css.`);
+            continue;
+        }
+        for (const shade of ACCENT_SHADES) {
+            const actualRgb = rgbShades[shade];
+            const oklchStr = oklchShades[shade];
+            if (!actualRgb || !oklchStr) {
+                errors.push(`Missing shade "${family}-${shade}" in TAILWIND_COLOR_RGB or tailwindcss/theme.css.`);
+                continue;
+            }
+            const expectedRgb = oklchToSrgb(oklchStr);
+            if (
+                !expectedRgb ||
+                actualRgb[0] !== expectedRgb[0] ||
+                actualRgb[1] !== expectedRgb[1] ||
+                actualRgb[2] !== expectedRgb[2]
+            ) {
+                errors.push(
+                    `Tailwind v4.3.5 OKLCH->sRGB mismatch for "${family}-${shade}" (${oklchStr}): TAILWIND_COLOR_RGB has [${actualRgb?.join(', ')}], expected [${expectedRgb?.join(', ')}].`
+                );
+            }
+        }
+    }
+
+    return errors;
+}
 
 /**
  * Canonical Manifest of all approved Fixed-Color Semantic Exceptions across `src/`.
  * Enforce two-way parity:
- * 1. Every entry in this manifest MUST exist in `src/` and pass its WCAG 2.2 threshold.
- * 2. Every fixed-color `bg-*` + `text-white` or `focus(-visible):ring-*` found in `src/`
- *    MUST be registered in this manifest (zero unapproved exceptions).
+ * 1. Primary identity is semantic (`id` matched via `file`, `kind`, `token`, `pairedWith`, and optional `contextSnippet`),
+ *    NOT `line`, so non-semantic line shifts never cause brittle false failures.
+ * 2. `line` is retained on every manifest entry and every discovered occurrence for accurate error location reporting.
+ * 3. Every entry in this manifest MUST exist in `src/` and pass its WCAG 2.2 threshold.
+ * 4. Every fixed-color `bg-*` + `text-white` or `focus(-visible):ring-*` found in `src/`
+ *    MUST consume a unique entry in this manifest (zero unapproved exceptions).
  */
 export const SEMANTIC_COLOR_EXCEPTIONS = [
     // 1. PWAUpdateHandler.tsx (5 entries)
@@ -385,6 +599,7 @@ export const SEMANTIC_COLOR_EXCEPTIONS = [
         kind: 'text-contrast',
         token: 'bg-slate-800',
         pairedWith: 'text-white',
+        contextSnippet: 'min-w-[280px]',
         minContrast: 4.5,
         purpose: 'High-contrast dark surface for PWA install prompt toast in Light Mode',
     },
@@ -395,6 +610,7 @@ export const SEMANTIC_COLOR_EXCEPTIONS = [
         kind: 'text-contrast',
         token: 'bg-slate-800',
         pairedWith: 'text-white',
+        contextSnippet: 'px-4 py-3',
         minContrast: 4.5,
         purpose: 'High-contrast dark surface for PWA update check status toast in Light Mode',
     },
@@ -738,7 +954,7 @@ export function getContrastRatio(rgbA, rgbB) {
 }
 
 /**
- * Extract multi-line className="..." / className={...} contexts and { bg, text } object literals
+ * Extract multi-line className="..." / className={...} contexts and order-independent { bg, text } object literals
  * from a TypeScript / TSX source string so multi-line background/text/focus pairs are never missed.
  */
 export function extractClassContexts(source) {
@@ -775,11 +991,16 @@ export function extractClassContexts(source) {
         }
     }
 
-    // 2. Multi-line or single-line object literals with bg: '...' and text: '...'
-    const objRegex = /\{[^{}]*\bbg\s*:\s*['"][^'"]+['"][^{}]*\btext\s*:\s*['"][^'"]+['"][^{}]*\}/g;
-    while ((m = objRegex.exec(source)) !== null) {
-        const lineNum = source.slice(0, m.index).split('\n').length;
-        contexts.push({ line: lineNum, branches: [m[0]], raw: m[0] });
+    // 2. Multi-line or single-line object literals containing both bg: '...' and text: '...' in ANY property order
+    const objBlockRegex = /\{[^{}]+\}/g;
+    const hasBgPropRegex = /\bbg\s*:\s*['"][^'"]+['"]/;
+    const hasTextPropRegex = /\btext\s*:\s*['"][^'"]+['"]/;
+    while ((m = objBlockRegex.exec(source)) !== null) {
+        const block = m[0];
+        if (hasBgPropRegex.test(block) && hasTextPropRegex.test(block)) {
+            const lineNum = source.slice(0, m.index).split('\n').length;
+            contexts.push({ line: lineNum, branches: [block], raw: block });
+        }
     }
 
     return contexts;
@@ -819,8 +1040,7 @@ function extractExpressionBranches(expr) {
 }
 
 /**
- * Non-color Tailwind `bg-*` keywords that could precede a number (none in standard Tailwind,
- * but kept for safety) vs `accent` token prefix.
+ * Non-color Tailwind `bg-*` keywords that could precede a number vs `accent` token prefix.
  */
 const IGNORED_COLOR_FAMILIES = new Set(['accent', 'opacity']);
 
@@ -828,7 +1048,7 @@ const IGNORED_COLOR_FAMILIES = new Set(['accent', 'opacity']);
  * Scan a single file's source text for WCAG 2.2 Text Contrast (>= 4.5:1),
  * Non-Text Focus Contrast (>= 3.0:1), and Semantic Exception Manifest compliance.
  *
- * Returns `{ errors: string[], discoveredExceptions: Array<{ file, line, kind, token, pairedWith, ratio }> }`
+ * Returns `{ errors: string[], discoveredExceptions: Array<{ file, line, kind, token, pairedWith, ratio, context }> }`
  */
 export function scanFileContentForContrast(sourceText, relFilePath = 'fixture.tsx') {
     const fileErrors = [];
@@ -864,12 +1084,10 @@ export function scanFileContentForContrast(sourceText, relFilePath = 'fixture.ts
                     if (IGNORED_COLOR_FAMILIES.has(colorFamily)) continue;
 
                     // If this is a dark:bg-* token, it pairs with white text ONLY if dark mode text is white
-                    // (i.e., either dark:text-white is set, OR text-white is set without a dark:text-* override)
                     if (statePrefix === 'dark') {
                         const darkTextIsWhite = hasDarkTextWhite || (hasLightTextWhite && !hasDarkNonWhiteTextOverride);
                         if (!darkTextIsWhite) continue;
                     } else {
-                        // Light/hover bg-* pairs with white text when hasLightTextWhite is true
                         if (!hasLightTextWhite) continue;
                     }
 
@@ -917,6 +1135,7 @@ export function scanFileContentForContrast(sourceText, relFilePath = 'fixture.ts
                             token: fullBgToken,
                             pairedWith: 'text-white',
                             ratio: worstRatio,
+                            context: ctx.raw,
                         });
                     }
                 }
@@ -975,7 +1194,7 @@ export function scanFileContentForContrast(sourceText, relFilePath = 'fixture.ts
                 let minMeasuredRatio = Infinity;
 
                 if (!ring.isDark) {
-                    // Must pass Light Mode surfaces (#FFFFFF and slate-50 #F8FAFC) >= 3.0:1
+                    // Must pass Light Mode surfaces (#FFFFFF and slate-50) >= 3.0:1
                     const ratioWhite = getContrastRatio(
                         blendRgbOverSurface(baseRgb, LIGHT_SURFACE_WHITE, alpha),
                         LIGHT_SURFACE_WHITE
@@ -1037,6 +1256,7 @@ export function scanFileContentForContrast(sourceText, relFilePath = 'fixture.ts
                         token: ring.fullRingToken,
                         pairedWith: ring.isDark ? 'dark-surfaces' : 'light+dark-surfaces',
                         ratio: minMeasuredRatio,
+                        context: ctx.raw,
                     });
                 }
             }
@@ -1048,6 +1268,8 @@ export function scanFileContentForContrast(sourceText, relFilePath = 'fixture.ts
 
 /**
  * Reconcile discovered semantic fixed-color exceptions against the canonical manifest (two-way parity).
+ * Primary matching uses semantic identity (`file`, `kind`, `token`, `pairedWith`, and optional `contextSnippet`)
+ * rather than `line`, while preserving `line` to report accurate error locations.
  */
 export function verifySemanticExceptionsManifest(
     discoveredExceptions,
@@ -1059,10 +1281,12 @@ export function verifySemanticExceptionsManifest(
     for (const item of discoveredExceptions) {
         const match = manifest.find(
             (m) =>
+                !matchedManifestIds.has(m.id) &&
                 m.file === item.file &&
-                m.line === item.line &&
                 m.kind === item.kind &&
-                m.token === item.token
+                m.token === item.token &&
+                (!m.pairedWith || !item.pairedWith || m.pairedWith === item.pairedWith) &&
+                (!m.contextSnippet || !item.context || item.context.includes(m.contextSnippet))
         );
         if (!match) {
             manifestErrors.push(
@@ -1141,6 +1365,9 @@ function detectSelfReferencingCssVars(cssText, fileName, errors) {
 export async function runDesignSystemAudit() {
     const errors = [];
     const allDiscoveredExceptions = [];
+
+    // 0. Verify Tailwind CSS v4.3.5 version lock and 26-family OKLCH->sRGB palette parity
+    verifyTailwindPaletteParity(errors);
 
     function readFileSafe(relPath) {
         const full = path.join(rootDir, relPath);
@@ -1580,7 +1807,7 @@ if (isCliEntry) {
         process.exit(1);
     } else {
         console.log(
-            `✅ Design System & Runtime Integrity Check Passed: ${CANONICAL_DOCS.length} canonical docs, :root + ${THEME_IDS.length} themes × 16 palette/action/focus tokens, 22 Tailwind color families, ${discoveredExceptions.length}/${SEMANTIC_COLOR_EXCEPTIONS.length} manifest-verified semantic fixed-color exceptions, compiled PostCSS selector rules, zero self-references, and component guardrails verified.`
+            `✅ Design System & Runtime Integrity Check Passed: ${CANONICAL_DOCS.length} canonical docs, :root + ${THEME_IDS.length} themes × 16 palette/action/focus tokens, ${TAILWIND_COLOR_FAMILIES.length} Tailwind v${TAILWIND_VERSION} color families (286 OKLCH->sRGB shades), ${discoveredExceptions.length}/${SEMANTIC_COLOR_EXCEPTIONS.length} manifest-verified semantic fixed-color exceptions, compiled PostCSS selector rules, zero self-references, and component guardrails verified.`
         );
     }
 }
