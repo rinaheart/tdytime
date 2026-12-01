@@ -1,5 +1,7 @@
 # BÁO CÁO KIỂM TOÁN MÃ NGUỒN TOÀN DIỆN (COMPREHENSIVE CODEBASE AUDIT REPORT)
 
+> **Lưu ý Baseline**: Phần 1–9 là kết quả audit ban đầu (giữ nguyên để bảo toàn lịch sử kiểm toán); sử dụng **[Section 10 — Audit Review & Revalidation](#10-audit-review--revalidation)** làm baseline hiện hành có thẩm quyền cho mọi quyết định triển khai và nghiệm thu.
+
 - **Dự án**: **TdyTime** (*Your Today, Your Time* — v2026.11.24)
 - **Kiến trúc mục tiêu**: Client-side Offline-First PWA (React 19, Vite 8, TypeScript 6.0 [`^6.0.3` theo `package.json`], Tailwind CSS v4, Zustand 5, React Router 7, i18next, Custom Service Worker, IndexedDB + localStorage)
 - **Vai trò đánh giá**: Principal Software Architect, Senior Application Security Engineer & Performance Auditor
