@@ -1,7 +1,7 @@
 # BÁO CÁO KIỂM TOÁN MÃ NGUỒN TOÀN DIỆN (COMPREHENSIVE CODEBASE AUDIT REPORT)
 
 - **Dự án**: **TdyTime** (*Your Today, Your Time* — v2026.11.24)
-- **Kiến trúc mục tiêu**: Client-side Offline-First PWA (React 19, Vite 8, TypeScript 5.8, Tailwind CSS v4, Zustand 5, React Router 7, i18next, Custom Service Worker, IndexedDB + localStorage)
+- **Kiến trúc mục tiêu**: Client-side Offline-First PWA (React 19, Vite 8, TypeScript 6.0 [`^6.0.3` theo `package.json`], Tailwind CSS v4, Zustand 5, React Router 7, i18next, Custom Service Worker, IndexedDB + localStorage)
 - **Vai trò đánh giá**: Principal Software Architect, Senior Application Security Engineer & Performance Auditor
 - **Chế độ kiểm toán**: 100% Read-Only (không chỉnh sửa mã nguồn, không thay đổi trạng thái hệ thống)
 - **Phạm vi**: Toàn bộ repository ngoại trừ `node_modules/`, `.git/`, `dist/`, `build/`
@@ -10,7 +10,7 @@
 
 ## 1. Executive Summary
 
-### Điểm sức khỏe tổng thể (Overall Health Score): **6.4 / 10**
+### Điểm sức khỏe tổng thể (Overall Health Score): **6.4 / 10** *(đánh giá định tính — không áp dụng rubric chấm điểm chuẩn hóa)*
 ### Mức độ rủi ro tổng thể: **HIGH (Cao)**
 
 **TdyTime** là một ứng dụng PWA chạy hoàn toàn phía trình duyệt (zero-backend, offline-first) phục vụ giảng viên tra cứu lịch giảng dạy và lịch coi thi từ dữ liệu UMS. Điểm mạnh nổi bật của dự án bao gồm:
@@ -1018,3 +1018,194 @@ Mặc dù **TdyTime** có nền tảng kiến trúc Frontend gọn nhẹ, tư du
 - Cấu hình triển khai thực tế đang làm mất hoàn toàn Security Headers trên Cloudflare (`SEC-01`) và phá vỡ cơ chế Immutable Caching trên Vercel (`PERF-01`).
 
 Sau khi hoàn tất các hạng mục **Phase 0** (ước tính 1–2 ngày công) và xác minh lại bằng integration test thật, hệ thống có thể đạt ngưỡng **PASS (Sẵn sàng Production)** với nền tảng kiến trúc vững chắc để tiếp tục xử lý Phase 1–3.
+
+---
+
+## 10. AUDIT REVIEW & REVALIDATION
+
+> **Mục đích**: Chốt baseline kiểm toán sau phản biện kỹ thuật (Peer Review & Codebase Revalidation đối chiếu trực tiếp mã nguồn `main` tại ngày 01/12/2026). Toàn bộ Phần 1–9 ở trên được **giữ nguyên để bảo toàn lịch sử kiểm toán**; mọi quyết định triển khai và nghiệm thu tiếp theo áp dụng theo baseline đã hiệu chỉnh tại Phần 10 này.
+
+### 10.1. So sánh Kết luận: Audit Ban Đầu vs. Sau Revalidation
+
+| Tiêu chí | Kết luận Audit Ban Đầu (Phần 1–9) | Kết luận Sau Revalidation (Baseline chính thức) |
+| :--- | :--- | :--- |
+| **Tổng số phát hiện** | 30 findings gốc | **35 findings** (30 gốc đã hiệu chỉnh + 5 bổ sung `ADD-01`..`ADD-05`) |
+| **Phân bố Severity** | 0 Critical / 7 High / 18 Medium / 5 Low | **0 Critical / 5 High / 24 Medium / 6 Low** |
+| **Phân bố Trạng thái xác minh** | Chưa tách trạng thái kiểm chứng runtime/deploy | **17 `Confirmed`**, **9 `Revised / Downgraded`**, **9 `Needs Verification`**, **0 `Rejected` toàn phần** *(5 tiểu luận điểm bị bác bỏ/đính chính một phần)* |
+| **Nhóm chặn phát hành (Release Blockers)** | 7 HIGH trải rộng trên Data, Security Headers, JSON & Vercel Cache | Tập trung hoàn toàn vào **P0 — Data Integrity & Core Reliability**: 4 `Confirmed HIGH` (`BUG-02`, `BUG-03`, `BUG-04`, `ADD-01`) + 1 `Needs Verification HIGH` (`ADD-03`) cùng các mắt xích P0 đi kèm (`BUG-01`, `ADD-02`, `ADD-04`, `SEC-02`) |
+| **Điều kiện đạt PASS (GO / NO-GO)** | Ước lượng thời gian (1–2 ngày công) | Tách rõ 2 cổng nghiệm thu (xem mục 10.6): **Release Gate P0 (7/7 PASS)** để mở khóa phát hành chức năng dữ liệu, và **Deployment Verification P2 (2/2 PASS)** để xác nhận trực tiếp trên môi trường triển khai |
+| **Production Readiness** | **FAIL** (dựa trên 7 HIGH; điểm `6.4/10` mang tính định tính) | **NO-GO (BLOCKED BY RELEASE GATE P0)**: Chỉ chuyển sang **CONDITIONAL GO (Staging/Preview)** khi đạt **7/7 Release Gate P0 PASS**, và đạt **GO (Production Release)** khi hoàn tất cả **7/7 P0 PASS + 2/2 Deployment Verification P2 PASS** |
+
+---
+
+### 10.2. Bảng Tái Thẩm Định 30 Findings Ban Đầu
+
+*(Quy ước trạng thái: **`Confirmed`** = xác nhận trực tiếp từ mã nguồn và luồng thực thi; **`Revised / Downgraded`** = giữ lõi vấn đề nhưng hiệu chỉnh phạm vi/thuật ngữ hoặc hạ severity; **`Needs Verification`** = có dấu hiệu rõ trong mã nguồn nhưng cần kiểm chứng runtime/deployment/quy ước nghiệp vụ trước khi chốt tác động thực tế; **`Rejected`** = bác bỏ.)*
+
+| ID | Severity (Gốc → Mới) | Trạng thái | Evidence (Vị trí mã nguồn) | Impact tóm tắt | Remediation / Ghi chú hiệu chỉnh |
+| :--- | :---: | :---: | :--- | :--- | :--- |
+| **SEC-01** | `HIGH` → **`MEDIUM`** | **Needs Verification** *(Downgraded)* | `wrangler.jsonc:1-13`, `vercel.json:20-34`, `index.html:34-82` | Thiếu header trong repository là có thật, nhưng **chưa xác minh response production** (Cloudflare có thể gắn header ở tầng edge; Vercel gửi HSTS mặc định). | Kiểm chứng bằng `curl -sSI` trên cả 2 deployment trước khi chốt mức độ rủi ro. Sửa lỗi code example `public/_headers` (xem mục 10.3). |
+| **SEC-02** | `HIGH` → **`MEDIUM`** | **Revised / Downgraded** | `src/core/backup/backup.service.ts:197-303`, `src/core/stores/schedule.store.ts:232-239`, `src/views/welcome/WelcomeView.tsx:198-221` | Dữ liệu JSON sai cấu trúc (`weeks: []`, value sai kiểu) hoặc paste dung lượng lớn gây crash / persistent crash loop. **Chưa chứng minh được chuỗi khai thác Prototype Pollution.** | Đổi tên thành **`Untrusted JSON Deserialization & Missing Structural Validation`**. Bổ sung schema validation sâu toàn bộ cây dữ liệu và giới hạn kích thước Paste. |
+| **SEC-03** | `MEDIUM` → **`MEDIUM`** | **Confirmed** | `.github/workflows/ci.yml:10-23`, `.github/workflows/audit.yml:10-26, 49` | `npm ci \|\| npm install` bỏ qua kiểm tra toàn vẹn lockfile; thiếu `permissions`; action bên thứ ba dùng tag mutable `@v12`. | Thay bằng `npm ci`, thêm `permissions: { contents: read }`, pin third-party GitHub Actions theo commit SHA 40 ký tự. |
+| **SEC-04** | `LOW` → **`LOW`** | **Confirmed** | `.env.example:1-10`, `metadata.json:1-9`, `archive/future-features/csv-export/export-csv.ts:45-53` | Tồn dư cấu hình AI không dùng gây nhiễu vận hành; mã CSV lưu trữ chưa trung hòa công thức nếu khôi phục sau này. | Dọn khai báo AI thừa khi phù hợp; bắt buộc bổ sung phòng thủ CSV formula injection nếu tái kích hoạt `export-csv.ts`. |
+| **BUG-01** | `HIGH` → **`MEDIUM`** | **Revised / Downgraded** | `src/views/settings/SettingsView.tsx:362`, `src/views/settings/BackupRestoreCard.tsx:11-14, 52-107` | Đánh giá độc lập là lỗi mất phản hồi UI khi backup/restore lỗi; **trở nên nghiêm trọng khi kết hợp với `BUG-02`** khiến người dùng không biết thao tác thất bại. | Giữ trong phạm vi triển khai **P0** cùng luồng Backup/Restore: bắt buộc truyền `onError` từ `SettingsView` vào `BackupRestoreCard`. |
+| **BUG-02** | `HIGH` → **`HIGH`** | **Revised** | `src/core/backup/backup.service.ts:146-150, 306-426`, `src/core/schedule/history.service.ts:45-105`, `src/core/stores/ui.store.ts:54-85` | Xuất/nhập sai khóa Theme, bỏ sót Exam Data và Language; `historyService` nuốt lỗi IDB khiến cơ chế phục hồi khi lỗi bị vô hiệu. | Đổi thuật ngữ sang **`compensating rollback / rollback-on-failure`** (không cam kết ACID Atomic Restore giữa `localStorage` và IDB). **Phải sửa tầng `idb.ts` trước** khi tạo strict methods. |
+| **BUG-03** | `HIGH` → **`HIGH`** | **Confirmed** | `src/core/stores/schedule.store.ts:168-254`, `src/views/welcome/WelcomeView.tsx:217-220, 228, 247`, `src/app/layout/AppLayout.tsx:228` | Không `await` `processLoadedData`, thiếu `try/catch/finally` gây kẹt `isProcessing: true`, redirect về `/today` che lỗi parse khi đã có lịch cũ, `<Toast />` vô hình trên `/`. | Chuyển `handleFileUpload` thành `async` trả về `Promise<boolean>`, đảm bảo reset `isProcessing` trong `finally`, chỉ redirect khi thành công và đặt `<Toast />` ở root. |
+| **BUG-04** | `HIGH` → **`HIGH`** | **Confirmed** | `src/core/stores/exam.store.ts:38`, `src/core/config/constants.ts:36`, `src/i18n/config.ts:221`, `src/core/stores/schedule.store.ts:396-419` | Lệch khóa lưu lịch thi (`tdytime_exam_v1` vs `exam-storage`); `resetAll()` bỏ sót Exam, Analytics, global abbreviations, `lastBackupDate`, legacy notes. | Đồng nhất khóa qua registry kèm bảo toàn dữ liệu hiện có (không đổi key làm mất dữ liệu người dùng); xóa đầy đủ toàn bộ store & key đã đăng ký trong `resetAll()`. |
+| **BUG-05** | `MEDIUM` → **`MEDIUM`** | **Confirmed** | `src/views/semester/SemesterView.tsx:74-82, 116-122, 269-280`, `src/ui/LazyRender.tsx` | `document.getElementById('week-card-N')` trả `null` cho tuần ngoài vùng observer của `LazyRender`, làm nút "Hiện tại" / `autoExpandWeek` đứng yên. | Đưa `id="week-card-${wIdx}"` ra wrapper ngoài `LazyRender` và hỗ trợ `forceRender={isExpanded}`. |
+| **BUG-06** | `MEDIUM` → **`MEDIUM`** | **Confirmed** | `src/views/weekly/WeeklyView.tsx:42-44`, `src/core/stores/schedule.store.ts:440-455` | Early return chỉ render `<h1>` không có `<WeekNavigation />` khi rơi vào tuần trống giữa học kỳ (`currentWeekIndex === -1`). | Luôn giữ `<WeekNavigation />` khi `data.weeks.length > 0`, hiển thị `EmptyState` kèm điều hướng sang tuần gần nhất. |
+| **BUG-07** | `MEDIUM` → **`MEDIUM`** | **Revised** | `src/views/today/useTodayData.ts:178-180`, `src/core/hooks/useScheduleFilter.ts:66-68`, `src/core/config/constants.ts:368-406`, `src/views/settings/PeriodStandardsCard.tsx:35-45`, `src/core/schedule/schedule.index.ts:116-155` | `setUTCHours` lệch ranh giới cuối kỳ 7 giờ tại UTC+7; **`PeriodStandardsCard.tsx` bỏ sót Tiết 5** (đã có trong `constants.ts`); sai lệch TZ ở `schedule.index.ts`. | **Đính chính**: `constants.ts` chỉ định nghĩa `1–5, 6–9, 11–13` (không có 14–15). Việc nhảy `9 → 11` (Tiết 10) cần **xác minh quy ước UMS**, không tự ý thêm. Lưu ý: thay `setUTCHours()` bằng `setHours()` chỉ phù hợp với **timezone trình duyệt**; nếu tiếp tục hỗ trợ timezone tùy chọn (`userTimezone`), cần thống nhất một **timezone contract** dùng chung. Render UI từ 1 nguồn cấu hình duy nhất. |
+| **BUG-08** | `MEDIUM` → **`MEDIUM`** | **Confirmed** | `src/views/today/useTodayData.ts:27, 37, 77, 146, 155-159`, `src/core/hooks/useCalculatedTime.ts:25`, `src/views/today/TodayHeader.tsx:25-27` | Bỏ qua `isMockEnabled`; `nextTeaching`/`isWeekEmpty` không dùng `isMainTeacher`; `TodayHeader` đóng băng trạng thái lịch thi do `useMemo` thiếu mốc thời gian. | Chuẩn hóa điều kiện `isMockEnabled && mockState`, áp dụng `isMainTeacher` đồng nhất và truyền mốc thời gian từ clock dùng chung vào `TodayHeader`. |
+| **BUG-09** | `MEDIUM` → **`MEDIUM`** | **Confirmed** | `src/core/schedule/analyzer.ts:53-88, 227, 249-259`, `src/core/exam/exam.parser.ts:18-26, 49-53, 84`, `src/core/schedule/schedule.index.ts:159`, `src/core/schedule/parser.ts:125-127` | Chia cho 0 (`NaN%`) và mutate trực tiếp input trong `analyzer.ts`; trùng ID khi coi thi nhiều ca cùng môn trong ngày; `NaN` timestamp trả về `'ongoing'`. | Guard `totalHours > 0`, bỏ mutation tại chỗ, sinh ID gồm `timeStr`/`room`/index và loại bỏ dòng có timestamp không hữu hạn (`!Number.isFinite`). |
+| **BUG-10** | `MEDIUM` → **`MEDIUM`** | **Confirmed** | `src/core/stores/analytics.store.ts:114-121, 155-160, 193-215` | Không nạp lại `pendingQueue` từ `localStorage` khi khởi tạo (xóa mất queue offline sau reload); thiếu mutex `flushQueue`; dùng snapshot cũ sau `await`. | Rehydrate an toàn khi khởi tạo, bổ sung cờ chống gọi `flushQueue` song song và đọc state mới nhất trong `set((state) => ...)`. |
+| **BUG-11** | `MEDIUM` → **`MEDIUM`** | **Revised** | `src/core/schedule/schedule.utils.ts:29-34, 132-154`, `src/core/hooks/useScheduleFilter.ts:29-36`, `src/views/settings/AbbreviationsCard.tsx:60-63`, `src/views/settings/CourseTypeCard.tsx:85` | `isMainTeacher` trả `true` khi tên rỗng; `FilterState.sessionTime` bị bỏ qua; phần Reset ở Settings gây hiểu nhầm UX/toast (`thresholdsReset` sai ngữ cảnh, `suggestAbbreviations` lưu thẳng store còn Reset chỉ sửa bản nháp). | Sửa guard rỗng trong `isMainTeacher` và xử lý/dọn `sessionTime`; **phân loại lại phần Settings Reset thành nhất quán UX, draft state và toast notification** (không tự đổi kiến trúc lưu nếu chưa chốt hành vi bản nháp). |
+| **BUG-12** | `MEDIUM` → **`MEDIUM`** | **Revised** | `src/app/PWAUpdateHandler.tsx:53-81`, `src/app/App.tsx:34-48`, `src/core/utils/idb.ts:10-55`, `src/ui/primitives/Toast.tsx:12-24`, `src/views/semester/SemesterView.tsx:74,126,148,154`, `src/views/settings/SettingsView.tsx:139` | Rò rỉ timer khi unmount; `idb.ts` resolve ở `request.onsuccess` thay vì `transaction.oncomplete` và không quản lý kết nối; **delayed listener registration có nguy cơ bỏ lỡ sự kiện `beforeinstallprompt` sớm**. | **Hiệu chỉnh**: `App.tsx:39-41` mount theo `5500ms` **hoặc** tương tác `pointerdown`/`keydown` đầu tiên (không phải luôn đợi 5.5s). Sửa `idb.ts` ở **P0.1**; chuyển listener `beforeinstallprompt` ra cấp khởi động ở P1/P2. |
+| **BUG-13** | `MEDIUM` → **`MEDIUM`** | **Confirmed** | `src/i18n/locales/{vi,en}.json:21, 56`, `src/app/router.tsx:72`, `index.html:77`, `src/core/schedule/history.service.ts:50`, `src/views/statistics/cards/TeachingStructureCard.tsx:48-51` | Khóa trùng `"cancel"` ghi đè `"Hủy"` → `"Quay lại"`; gọi `loadLanguage` trong render; thiếu `try/catch` `localStorage` ở `index.html:77`; thiếu fallback UUID; làm tròn `-0.1%` khi không có tiết tối. | Đổi khóa dòng 56 thành `"back"`, đưa `loadLanguage` vào `useEffect`, gộp `try/catch` trong `index.html`, thêm fallback UUID và chỉ bù phần trăm cho ca có tiết. |
+| **PERF-01** | `HIGH` → **`MEDIUM`** | **Needs Verification** *(Downgraded)* | `vercel.json:6-41` | Hai rule `/assets/:path*` và `/(.*)` cùng khai báo `Cache-Control` gây chồng lấn đáng nghi ngờ, nhưng **chưa xác minh response header thực tế** từ Vercel edge. | Chạy `curl -sSI` kiểm chứng trên deployment Vercel; tách sạch để `/(.*)` chỉ giữ security headers còn `/assets/:path*` giữ `Cache-Control: immutable`. |
+| **PERF-02** | `MEDIUM` → **`MEDIUM`** | **Needs Verification** | `src/core/stores/analytics.store.ts:55-68, 155-160` | Ghi đồng bộ `localStorage.setItem(JSON.stringify(...))` trên mỗi sự kiện có nguy cơ ảnh hưởng TBT, cần đo đạc runtime thực tế. | Profile Main Thread thực tế trước khi tối ưu; debounce ghi storage qua `requestIdleCallback` / `pagehide` ở P3. |
+| **PERF-03** | `MEDIUM` → **`MEDIUM`** | **Needs Verification** | `src/views/exam/ExamView.tsx:175, 191-196, 212-257` | Re-render chu kỳ 10s với gom nhóm `O(N×D)` chưa memo hóa; mức ảnh hưởng thực tế phụ thuộc số lượng ca thi và cần đo trước khi tối ưu. | Đo hiệu năng thực tế trên tập dữ liệu điển hình (P3); memo hóa bằng `Map` và cân nhắc event-based timer. |
+| **PERF-04** | `MEDIUM` → **`LOW`** | **Needs Verification** *(Downgraded)* | `src/i18n/locales/vi.json` (60.4 KB raw), `en.json` (52.6 KB raw) | Changelog chiếm ~43% dung lượng raw JSON, nhưng **chưa đo kích thước gzip thực tế** và tác động tải mạng thực. | Đo kích thước gzip trước khi quyết định tách lazy chunk `about.changelog` (P3). |
+| **PERF-05** | `LOW` → **`LOW`** | **Needs Verification** | `src/ui/primitives/Toast.tsx:3`, `src/app/layout/AppLayout.tsx:12`, `src/views/today/useTodayData.ts:60-63, 125` | `Toast.tsx` import barrel `@/core/stores`; mức ảnh hưởng lên chunk khởi động cần xác nhận qua bundle stats. | Kiểm chứng bằng Vite build stats ở P3 trước khi tái cấu trúc; ưu tiên sửa import trực tiếp `@/core/stores/ui.store`. |
+| **DEBT-01** | `MEDIUM` → **`MEDIUM`** | **Confirmed** | `src/core/stores/schedule.store.ts:44,67,72,75,78`, `src/core/config/constants.ts:102-112,339-343`, `src/core/constants.ts`, `src/ui/ui.types.ts:7`, `src/i18n/locales/{vi,en}.json` | Tích tụ mã chết, trường store thừa và khóa i18n mồ côi từ tính năng đã chuyển vào `archive/`. | Dọn dẹp có kiểm soát ở P3 sau khi hoàn tất P0–P2 và đảm bảo không ảnh hưởng migration dữ liệu cũ. |
+| **DEBT-02** | `MEDIUM` → **`MEDIUM`** | **Revised** | `tests/release-validation/full-backup-restore.test.ts:92,211,223`, `tests/release-validation/multi-tab-sw-update.test.ts:14,20,27-58`, `docs/pwa-lifecycle.md`, `ARCHITECTURE.md` | Test rollback mock `historyService.save` bỏ qua logic nuốt lỗi thật; tài liệu kiến trúc lỗi thời. **Đính chính**: `multi-tab-sw-update.test.ts` có import `useExamStore` (chỉ dùng dọn `beforeEach`), nhưng **không kiểm thử thực chất Service Worker lifecycle đa tab** (`PWAUpdateHandler.tsx` / `public/sw.js`). | Viết lại integration test thật ở tầng `idb.ts` cho backup/restore/rollback (P0.6) và test thực sự cho PWA/SW lifecycle (P2); đồng bộ tài liệu (P3). |
+| **DEBT-03** | `LOW` → **`LOW`** | **Confirmed** | `src/views/shared/WeekCardLayout.tsx:41`, `src/views/statistics/StatisticsView.tsx:71,154`, `src/views/settings/BackupRestoreCard.tsx:68`, `src/views/settings/CourseTypeCard.tsx:145,156`, `src/app/layout/AppLayout.tsx:149,153,202`, `src/views/exam/ExamView.tsx:67,71` | Chuỗi UI và định dạng `'vi-VN'` bị hardcode gây lẫn ngôn ngữ trên giao diện Anh/Việt. | Chuyển toàn bộ chuỗi và locale formatting sang i18n nhất quán (P3). |
+| **DEBT-04** | `LOW` → **`LOW`** | **Revised** | `package-lock.json`, `bun.lock`, `package.json:6-9`, `.github/workflows/ci.yml` | **Bác bỏ nhận định Node.js 26 bất nhất** (Node 26 là Active LTS từ 28/10/2026 và khớp `>=22.0.0`). Vấn đề thực sự là **hai lockfile (`package-lock.json`, `bun.lock`) và khai báo `engines.pnpm` chưa thống nhất với workflow `npm`**. | Chốt 1 package manager chính thức, khai báo `packageManager` trong `package.json` và đồng bộ lockfile + CI theo lựa chọn đó (không tự ý xóa `bun.lock` trước khi chốt quy ước). |
+| **ARCH-01** | `MEDIUM` → **`MEDIUM`** | **Confirmed** | `src/app/PWAUpdateHandler.tsx:402-409`, `src/views/settings/SettingsView.tsx:146-176`, `src/app/App.tsx:34-48` | Giao tiếp qua biến toàn cục không định kiểu trên `window` kèm phụ thuộc thứ tự thời gian mount. | Chuyển sang controller/store PWA có định kiểu rõ ràng và gắn listener sớm (P2/P3). |
+| **ARCH-02** | `MEDIUM` → **`MEDIUM`** | **Revised** | `src/core/config/constants.ts:30-46`, `src/core/stores/{exam,ui,schedule,analytics}.store.ts`, `src/core/backup/backup.service.ts` | Phân mảnh lưu trữ là nguyên nhân gốc rễ của nhóm lỗi `BUG-02`, `BUG-04`, `BUG-10`. | **Tránh over-engineering**: chỉ dùng cấu trúc tối giản `src/core/storage/{storage.keys,storage.types,storage.migrations,storage.registry}.ts` với `exportState/importState/resetState` trên từng store; không xây generic storage framework cồng kềnh. |
+| **ARCH-03** | `MEDIUM` → **`MEDIUM`** | **Needs Verification** | `vercel.json`, `wrangler.jsonc` | Cấu hình header/caching giữa Vercel và Cloudflare phân kỳ trong repository; cần đối chiếu thêm cấu hình thực tế trên dashboard hạ tầng. | Kiểm chứng response cả 2 nền tảng rồi đồng bộ hóa cấu hình và bổ sung smoke test deployment (P2). |
+| **ARCH-04** | `LOW` → **`LOW`** | **Needs Verification** | `src/ui/primitives/Toast.tsx:3` và 7 view import `@/core/stores` | Vi phạm quy ước tránh barrel import trong mã nguồn; cần xác minh ảnh hưởng thực lên bundle trước khi ưu tiên dọn rộng. | Đo bằng Vite build stats rồi chuẩn hóa dần + thêm rule ESLint nếu có tác động bundle đáng kể (P3). |
+
+---
+
+### 10.3. Chi Tiết Hiệu Chỉnh Kỹ Thuật Quan Trọng
+
+1. **Đính chính Code Example `public/_headers` & Phân định phạm vi Header (`SEC-01`)**:
+   - Ví dụ tại mục `SEC-01` gốc đặt `Cache-Control` trên cả `/*` và `/assets/*` (trên Cloudflare Workers Static Assets, nhiều rule khớp cùng header có thể nối giá trị bằng dấu phẩy gây xung đột `max-age`) và gắn sẵn `Strict-Transport-Security: ...; includeSubDomains` dù chưa xác minh phạm vi HTTPS trên toàn bộ subdomain.
+   - Cần **phân biệt rõ nguồn cung cấp header**:
+     - *Header khai báo tại repository (`public/_headers`, `vercel.json`)*: `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, và `Cache-Control` riêng cho `/assets/*`.
+     - *Header có thể do tầng Edge/nền tảng cung cấp*: `Strict-Transport-Security` (Vercel gửi mặc định; Cloudflare cấu hình qua SSL/TLS Edge hoặc khai báo bổ sung nếu cần). Nếu cấu hình HSTS thủ công, **không áp dụng `includeSubDomains` hoặc `preload`** khi chưa xác minh đầy đủ phạm vi HTTPS trên mọi subdomain.
+   - Cấu hình `public/_headers` chuẩn hóa (khớp đồng bộ với Scenario 9 tại mục 10.6):
+   ```text
+   /*
+     Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-yflXydKkaYwhCLZBCHxBc0S3IaVycjv35HZaZryNUIE=' https://va.vercel-scripts.com; connect-src 'self' data: blob: https://vitals.vercel-insights.com https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self';
+     X-Content-Type-Options: nosniff
+     X-Frame-Options: DENY
+     Referrer-Policy: strict-origin-when-cross-origin
+     Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+
+   /assets/*
+     Cache-Control: public, max-age=31536000, immutable
+   ```
+   *(Tương tự với `vercel.json` ở `PERF-01`: không khai báo trùng `Cache-Control` trên 2 rule chồng lấn, và luôn xác minh cả header từ repository lẫn header tầng Edge bằng `curl -sSI` trên deployment thực tế.)*
+2. **Đính chính `BUG-02` & `idb.ts`**: Chỉ tạo `historyService.replaceAllStrict()` gọi lại `idb.set()` hiện tại là **chưa đủ**, vì `idb.ts:40` đang resolve ở `request.onsuccess` (trước khi transaction commit xong xuống đĩa). Phải sửa `idb.ts` (`transaction.oncomplete` / `onerror` / `onabort`) làm bước đầu tiên (**P0.1**), và gọi đúng bản chất cơ chế khôi phục là **compensating rollback / rollback-on-failure** thay vì cam kết ACID Atomic Restore xuyên `localStorage` + IndexedDB.
+3. **5 tiểu luận điểm bị bác bỏ / đính chính một phần** *(không có finding bị bác bỏ toàn phần)*:
+   - `SEC-02`: Chưa chứng minh được Prototype Pollution ở mức `HIGH`.
+   - `SEC-01`: Không thể kết luận thiếu HSTS trên Vercel chỉ từ `vercel.json`, và ví dụ `public/_headers` cũ bị xung đột `Cache-Control`.
+   - `BUG-07`: `constants.ts` không định nghĩa Tiết 14–15; việc không có Tiết 10 chưa đủ căn cứ kết luận là lỗi nếu chưa đối chiếu quy ước UMS.
+   - `DEBT-04`: Node.js 26 là Active LTS hợp lệ tại 12/2026 (không mâu thuẫn `>=22.0.0`); không gọi là "bất nhất 3 package manager" vì `engines.pnpm` chỉ là khai báo điều kiện phiên bản, không chứng minh dự án đang chạy `pnpm`.
+   - `DEBT-02`: `multi-tab-sw-update.test.ts` có import `useExamStore` (không phải "không có import nào từ `src/`"), dù không kiểm thử lifecycle SW thực.
+
+---
+
+### 10.4. Bổ Sung 5 Phát Hiện Mới Từ Quá Trình Revalidation
+
+#### [ADD-01] `historyService.getAll()` nuốt lỗi IndexedDB khiến `exportFullBackup()` xuất bản sao lưu trống lịch sử mà vẫn báo thành công
+- **Severity**: `HIGH` *(P0 — Data Integrity)*
+- **Trạng thái**: `Confirmed`
+- **Evidence**: `src/core/schedule/history.service.ts:78-85` bắt mọi ngoại lệ trong `getAll()` và trả về `[]`; trong khi `src/core/backup/backup.service.ts:116-122` bọc `await historyService.getAll()` trong `try/catch` với kỳ vọng ném `'backup.errors.historyReadFailed'`.
+- **Impact**: Khi IndexedDB gặp lỗi đọc (hỏng DB, bị chặn quyền, lỗi kết nối), `exportFullBackup()` không bao giờ phát hiện lỗi mà âm thầm tạo tệp backup với `history: []` và thông báo sao lưu thành công — tạo bản sao lưu thiếu dữ liệu nghiêm trọng.
+- **Remediation**: Bổ sung `historyService.getAllStrict()` ném lỗi nguyên bản để dùng trong `exportFullBackup()` và bước chụp rollback snapshot của `restoreFromBackup()`, phân biệt rõ lỗi đọc IndexedDB với trường hợp lịch sử thực sự rỗng.
+
+#### [ADD-02] `triggerDownload()` nuốt lỗi khởi tạo tải xuống, `lastBackupDate` ghi quá sớm và thông báo thành công thiếu chính xác về ngữ nghĩa
+- **Severity**: `MEDIUM` *(thuộc luồng P0 — Data Integrity)*
+- **Trạng thái**: `Confirmed`
+- **Evidence**: `src/core/backup/backup.service.ts:68-85, 180-193` và `src/views/settings/BackupRestoreCard.tsx:49-55`.
+  - Dòng `180-184`: `exportFullBackup()` ghi `localStorage.setItem(LAST_BACKUP_STORAGE_KEY, exportedAt)` **trước** cả bước tạo `Blob` (`188-190`) và bước gọi `this.triggerDownload(jsonBlob, filename)` (`191`).
+  - Dòng `188-190`: `new Blob([JSON.stringify(backupFile, null, 2)], ...)` nằm ngoài `triggerDownload()` — nếu tạo Blob/serialize ném lỗi, `exportFullBackup()` sẽ reject và đi vào nhánh `catch` của `handleExport()` (**không gọi `onSuccess`**), tuy nhiên `lastBackupDate` đã bị ghi sai trước đó.
+  - Dòng `68-85`: `triggerDownload()` trả về `void`, return sớm không báo lỗi nếu thiếu `window`/`document`/`URL.createObjectURL`, và nuốt mọi ngoại lệ trong `try { ... } catch {}` khi tạo Object URL, tạo thẻ `<a>` hoặc gọi `anchor.click()`. Khi nhánh này thất bại, `exportFullBackup()` vẫn trả về bình thường và `handleExport()` vẫn gọi `onSuccess(...)`.
+- **Impact**: (1) Nếu tạo Blob thất bại, `lastBackupDate` vẫn bị cập nhật sai trạng thái sao lưu gần nhất. (2) Nếu tạo Object URL / thao tác anchor / khởi tạo download thất bại trong `triggerDownload()`, ứng dụng vừa ghi `lastBackupDate` sai vừa báo `onSuccess` giả. Ngoài ra cần phân biệt 4 bước kỹ thuật: *(a) tạo Blob → (b) tạo Object URL → (c) khởi tạo hành động download qua anchor → (d) người dùng thực sự lưu tệp xuống đĩa*. Trình duyệt web **chỉ có thể xác nhận bước (a)–(c)**, không thể xác nhận người dùng đã hoàn tất lưu tệp ở bước (d).
+- **Remediation**: Chỉ ghi `lastBackupDate` **sau khi** tạo Blob và `triggerDownload()` khởi tạo tải xuống thành công; sửa `triggerDownload()` trả về `boolean` hoặc ném lỗi rõ ràng khi tạo Object URL / anchor / click thất bại; điều chỉnh thông báo UI theo đúng ngữ nghĩa ("Đã tạo và bắt đầu tải xuống bản sao lưu").
+
+#### [ADD-03] `historyService.init()` có nguy cơ mất dữ liệu khi migrate từ `localStorage` sang IndexedDB do chưa chờ `transaction.oncomplete`
+- **Severity**: `HIGH` *(P0 — Data Integrity)*
+- **Trạng thái**: `Needs Verification` *(có cơ sở rõ trong mã nguồn; cần integration test mô phỏng abort sau `request.onsuccess` và trước `transaction.oncomplete` để chứng minh thực tế)*
+- **Evidence**: `src/core/schedule/history.service.ts:30-42` gọi `await set(STORAGE_KEY, history)` (dòng 35) rồi ngay lập tức thực thi `localStorage.removeItem(STORAGE_KEY)` (dòng 36), trong khi `src/core/utils/idb.ts:34-43` resolve `set()` ngay tại `request.onsuccess` (dòng 40) trước khi IndexedDB transaction commit hoàn tất (`transaction.oncomplete`).
+- **Impact**: Nếu transaction IndexedDB bị abort (hết quota, lỗi ghi đĩa, đóng tab đột ngột) trong khoảng giữa `request.onsuccess` và `transaction.oncomplete`, dữ liệu lịch sử cũ trong `localStorage` đã bị xóa vĩnh viễn dù chưa lưu thành công vào IndexedDB.
+- **Remediation**: Sửa `idb.ts` chờ `transaction.oncomplete` (và reject ở `transaction.onerror` / `transaction.onabort`); bổ sung integration test mô phỏng transaction bị abort sau `request.onsuccess`, trước `transaction.oncomplete` để chứng minh dữ liệu `localStorage` không bị xóa khi migration thất bại.
+
+#### [ADD-04] Luồng Restore tái tạo mới `id` và `savedAt` của lịch sử thay vì bảo toàn metadata gốc
+- **Severity**: `MEDIUM` *(thuộc luồng P0 — Data Integrity)*
+- **Trạng thái**: `Confirmed`
+- **Evidence**: `src/core/backup/backup.service.ts:333-342` duyệt `backup.data.history` và gọi `await historyService.save(item.data)`, trong đó `src/core/schedule/history.service.ts:49-57` luôn cấp mới `id: crypto.randomUUID()` và `savedAt: Date.now()`.
+- **Impact**: Toàn bộ lịch sử sau khi khôi phục đều mang timestamp `savedAt` tại thời điểm restore (làm sai lệch hiển thị thời gian lưu và thứ tự sắp xếp theo `savedAt` ở `WelcomeView.tsx:271-273`), đồng thời mất `id` gốc của từng bản ghi.
+- **Remediation**: Sử dụng `historyService.replaceAllStrict(validatedItems)` để ghi trực tiếp danh sách `HistoryItem[]` đã xác thực schema, bảo toàn nguyên vẹn `id`, `savedAt` và thứ tự gốc (áp dụng cho cả luồng restore chính lẫn rollback).
+
+#### [ADD-05] `useScheduleFilter` đóng băng mốc thời gian `now` bằng `useMemo(() => new Date(), [])`
+- **Severity**: `MEDIUM` *(P1 — Business Logic & Time Consistency)*
+- **Trạng thái**: `Confirmed`
+- **Evidence**: `src/core/hooks/useScheduleFilter.ts:25, 64-78` khởi tạo `const now = useMemo(() => new Date(), [])` một lần duy nhất lúc mount, rồi sử dụng giá trị tĩnh này để tính `isAfterSemester`, `isBeforeSemester` và trả về cho `WeeklyView.tsx` (`isCurrent`) và `SemesterView.tsx` (`scrollToCurrentWeek`).
+- **Impact**: Khi người dùng mở sẵn tab PWA qua nửa đêm sang ngày mới/tuần mới, trạng thái tuần hiện tại và trạng thái trước/sau học kỳ bị đứng yên ở ngày cũ cho tới khi tải lại trang.
+- **Remediation**: Thay thế bằng một clock hook dùng chung (cập nhật theo mốc sang ngày mới / sự kiện `visibilitychange` và đồng bộ với `mockState` khi `isMockEnabled === true`).
+
+---
+
+### 10.5. Roadmap Hiệu Chỉnh (Thay Thế Roadmap Phần 6)
+
+**Nguyên tắc cốt lõi**: Ưu tiên **Data Integrity** trước Performance; sửa đúng tầng nguyên nhân; **không thay đổi schema storage hay khóa persist mà thiếu migration bảo toàn dữ liệu hiện có của người dùng**; mỗi bước P0 phải đạt test PASS trước khi sang bước kế tiếp.
+
+#### **P0 — Data Integrity & Core Reliability (Release Blocker)**
+Thứ tự triển khai tuần tự có cổng kiểm soát:
+1. **P0.1 — IndexedDB Foundation (`idb.ts`, `BUG-12`, `ADD-03`)**: Sửa `set()`/`remove()` resolve tại `transaction.oncomplete` và reject ở `transaction.onerror`/`onabort`; đồng thời bổ sung kiểm soát `transaction.onerror`/`transaction.onabort` cho cả `get()` (tránh promise treo hoặc bỏ sót lỗi cấp transaction trên `readonly`); quản lý kết nối singleton kèm `onversionchange`.
+2. **P0.2 — History Service (`history.service.ts`, `BUG-02`, `ADD-01`, `ADD-03`, `ADD-04`)**: Bổ sung bộ phương thức strict không nuốt lỗi gồm `getAllStrict()`, `replaceAllStrict()`, và `clearStrict()` cho Backup/Restore/Reset; đảm bảo `init()` chỉ xóa `localStorage` sau khi transaction IDB commit thành công; bảo toàn `id` và `savedAt`.
+3. **P0.3 — Backup / Restore & Validation (`backup.service.ts`, `BackupRestoreCard.tsx`, `SettingsView.tsx`, `BUG-01`, `BUG-02`, `ADD-02`, `SEC-02`)**: Đồng bộ `colorTheme`, `accentTheme`, `language`, `examData`, lịch sử; truyền bắt buộc `onError`; triển khai compensating rollback đầy đủ; chuyển ghi `lastBackupDate` ra sau khi tạo Blob và khởi tạo download thành công, sửa `triggerDownload()` không nuốt lỗi khởi tạo và chỉnh ngữ nghĩa thông báo; thêm schema validation sâu & giới hạn Paste.
+4. **P0.4 — Complete Reset (`schedule.store.ts`, `exam.store.ts`, `constants.ts`, `BUG-04`)**: Thống nhất khóa `examStorage` có bảo toàn dữ liệu hiện có (`tdytime_exam_v1`); dùng `historyService.clearStrict()` trong `resetAll()` (không nuốt lỗi xóa IDB) và xóa sạch toàn bộ dữ liệu schedule, exam, analytics, history, abbreviations, preferences và các khóa legacy.
+5. **P0.5 — Upload Lifecycle (`schedule.store.ts`, `WelcomeView.tsx`, `App.tsx`, `BUG-03`)**: Chuyển `handleFileUpload` thành `async` trả về `Promise<boolean>`, bọc `try/catch/finally` trong `processLoadedData`, xử lý `QuotaExceededError`, chỉ redirect sau khi thành công, đưa `<Toast />` lên cấp root.
+6. **P0.6 — Real Integration Tests (`DEBT-02`)**: Viết bộ integration test thật ở tầng `idb.ts`, `historyService`, `backupService`, `resetAll` và upload lifecycle (không mock bỏ qua logic nuốt lỗi) bao phủ toàn bộ 7 kịch bản Release Gate P0 tại mục 10.6.
+
+#### **P1 — Business Logic & Time Consistency (High Priority)**
+- Sửa `setUTCHours` → `setHours` trong tính ranh giới cuối học kỳ (`BUG-07`) *(lưu ý: `setHours()` chỉ phù hợp với timezone trình duyệt; cần thống nhất timezone contract dùng chung nếu tiếp tục hỗ trợ timezone tùy chọn `userTimezone`)*.
+- Xây dựng clock hook dùng chung thay `useMemo(() => new Date(), [])` ở `useScheduleFilter` (`ADD-05`) và đồng bộ `TodayHeader` (`BUG-08`).
+- Chuẩn hóa `isMainTeacher`, `nextTeaching`, `isWeekEmpty`, `isMockEnabled` (`BUG-08`, `BUG-11`).
+- Sửa `PeriodStandardsCard.tsx` hiển thị đầy đủ Tiết 5 từ cấu hình duy nhất; xác minh quy ước Tiết 10 với dữ liệu UMS (`BUG-07`).
+- Sửa chia cho 0 (`NaN%`), mutation trong `analyzer.ts`, trùng ID và `NaN` exam status (`BUG-09`).
+- Sửa điều hướng tuần trống ở `WeeklyView` (`BUG-06`), `id` ngoài `LazyRender` ở `SemesterView` (`BUG-05`), khóa trùng `"cancel"` và các lỗi biên ở `BUG-13`.
+
+#### **P2 — Security & Deployment (Hardening)**
+- Kiểm chứng response thực tế trên Cloudflare & Vercel bằng `curl -sSI` (`SEC-01`, `PERF-01`, `ARCH-03`).
+- Chuẩn hóa `public/_headers` (không chồng lấn `Cache-Control`) và `vercel.json` (tách security headers khỏi rule `immutable` cache); siết CSP sau khi kiểm chứng.
+- Xóa fallback `|| npm install`, thêm `permissions: contents: read`, pin SHA cho GitHub Actions bên thứ ba (`SEC-03`).
+- Chuyển điều khiển PWA khỏi biến `window` toàn cục (`ARCH-01`), đăng ký sớm `beforeinstallprompt` (`BUG-12`) và thay thế test `multi-tab-sw-update.test.ts` bằng test thật trên mã production (`DEBT-02`).
+
+#### **P3 — Performance & Technical Debt (Ongoing)**
+- Đo hiệu năng thực tế `ExamView` (`PERF-03`), `analytics.store` (`PERF-02`, kèm sửa rehydrate/mutex `BUG-10`), dung lượng gzip i18n (`PERF-04`), và Vite bundle stats (`PERF-05`, `ARCH-04`) trước khi tối ưu.
+- Áp dụng Storage Registry tối giản `src/core/storage/{storage.keys,storage.types,storage.migrations,storage.registry}.ts` (`ARCH-02`).
+- Dọn mã chết / khóa i18n mồ côi (`DEBT-01`), i18n hóa chuỗi hardcode (`DEBT-03`), chuẩn hóa package manager + lockfile (`DEBT-04`), tinh gọn cấu hình thừa (`SEC-04`) và cập nhật tài liệu (`DEBT-02`).
+
+---
+
+### 10.6. Bảng Nghiệm Thu Bắt Buộc (9 Acceptance Test Scenarios) & Điều Kiện GO / NO-GO
+
+#### Quy tắc quyết định phát hành (GO / NO-GO)
+- **NO-GO (Chặn phát hành)**: Bất kỳ kịch bản nào trong **Release Gate P0 (Scenario 1–7)** chưa đạt PASS.
+- **CONDITIONAL GO (Đủ điều kiện lên Staging / Preview)**: Đạt **7/7 Release Gate P0 PASS** → cho phép triển khai lên môi trường preview/staging để thực thi **Deployment Verification P2**.
+- **GO (Đủ điều kiện Production Release)**: Đạt đồng thời **7/7 Release Gate P0 PASS** và **2/2 Deployment Verification P2 PASS** (Scenario 8–9).
+
+#### A. Release Gate P0 — Data Integrity & Core Reliability (Bắt buộc 7/7 PASS)
+
+| # | Scenario | Nhóm | Điều kiện PASS bắt buộc |
+| :-: | :--- | :---: | :--- |
+| 1 | **Full Backup** | **Release Gate P0** | Bản sao lưu bao gồm đầy đủ dữ liệu theo `BackupFile` schema (`activeSchedule`, `history` còn nguyên `id`/`savedAt`, `examData`, `abbreviations`, và persistent preferences: `colorTheme`, `accentTheme`, `language`); lỗi đọc IDB (`getAllStrict`) phải báo lỗi và không xuất backup rỗng giả; chỉ ghi `lastBackupDate` và báo "đã khởi tạo tải xuống" sau khi tạo Blob và `triggerDownload()` đều thành công. |
+| 2 | **Full Restore** | **Release Gate P0** | Khôi phục chính xác 100% toàn bộ dữ liệu thuộc `BackupFile` schema (`activeSchedule`, `history` bảo toàn nguyên vẹn `id`/`savedAt`, `examData`, `abbreviations`) và đồng bộ đầy đủ các persistent preferences đã định nghĩa (`colorTheme`, `accentTheme`, `language`) về đúng giá trị trước sao lưu. |
+| 3 | **Restore Failure** | **Release Gate P0** | Lỗi ở tầng IndexedDB (`transaction.onerror` / `onabort` / `QuotaExceededError`) bắt buộc lan truyền qua `historyService` và hiển thị thông báo lỗi rõ ràng trên UI (`SettingsView` → `BackupRestoreCard`), tuyệt đối không báo thành công giả. |
+| 4 | **Compensating Rollback** | **Release Gate P0** | Khi quá trình khôi phục thất bại giữa chừng (bao gồm lỗi ở tầng IndexedDB thật), toàn bộ dữ liệu gốc trước khi restore (schedule, history giữ nguyên metadata, abbreviations, exam, persistent preferences) được phục hồi nguyên vẹn. |
+| 5 | **History Migration Safety** | **Release Gate P0** | Integration test mô phỏng IndexedDB transaction bị abort sau `request.onsuccess` và trước `transaction.oncomplete` trong `historyService.init()` chứng minh dữ liệu `localStorage` cũ **không bị xóa** khi ghi IDB chưa commit. |
+| 6 | **Complete Reset** | **Release Gate P0** | Sau `resetAll()` (sử dụng `historyService.clearStrict()`), không còn bất kỳ dữ liệu nào thuộc các store/key đã đăng ký (schedule, exam, analytics, history IDB, abbreviations, persistent preferences, legacy keys); nếu xóa IDB lỗi phải báo lỗi, không âm thầm bỏ qua. |
+| 7 | **Upload Invalid JSON & Quota Failure** | **Release Gate P0** | Nạp JSON sai cấu trúc (`weeks: []`, sai kiểu) hoặc vượt giới hạn Paste / gặp `QuotaExceededError`: không crash, không kẹt `isProcessing: true`, không redirect sai về `/today`, hiển thị toast/lỗi rõ ràng trên `/` và giữ nguyên dữ liệu hợp lệ trước đó. |
+
+#### B. Deployment Verification P2 — Runtime & Infrastructure Hardening (Bắt buộc 2/2 PASS trước Production GO)
+
+| # | Scenario | Nhóm | Điều kiện PASS bắt buộc |
+| :-: | :--- | :---: | :--- |
+| 8 | **PWA Update Lifecycle** | **Deployment Verification P2** | Kiểm thử thực tế trực tiếp trên mã nguồn production (`PWAUpdateHandler` / PWA controller và `public/sw.js`) cho luồng cập nhật và `controllerchange` đa tab, không dùng mock rời rạc tự assert lẫn nhau. |
+| 9 | **Deployment Headers & Cache Verification** | **Deployment Verification P2** | Xác minh trực tiếp HTTP response trên môi trường triển khai Vercel và Cloudflare (`curl -sSI` trên `/` và `/assets/<hashed-chunk>.js`): (a) các header do repository khai báo (`Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) hiện diện đầy đủ; (b) `Strict-Transport-Security` (HSTS) từ tầng Edge/nền tảng hoạt động hợp lệ (không tự gắn `includeSubDomains`/`preload` nếu chưa xác minh phạm vi HTTPS toàn bộ subdomain); và (c) `Cache-Control: public, max-age=31536000, immutable` trên `/assets/*` không bị ghi đè hay nối xung đột với rule tổng quát. |
+

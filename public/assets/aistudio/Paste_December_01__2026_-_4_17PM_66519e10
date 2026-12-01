@@ -1,0 +1,668 @@
+# **Đánh giá và phản biện báo cáo audit TdyTime**
+
+**Kết luận:** Báo cáo có chất lượng phân tích mã nguồn khá tốt, đặc biệt ở các luồng dữ liệu Backup/Restore, Upload, IndexedDB và Zustand. Tuy nhiên, tôi chưa đồng ý hoàn toàn với kết luận **30 vấn đề xác thực, 7 HIGH, Overall Risk HIGH và Production Readiness FAIL**.
+
+Có những phát hiện được chứng minh rất rõ. Ngược lại, một số phát hiện đang đánh giá quá mức, một số kết luận chưa đủ bằng chứng và đáng chú ý là chính phần khuyến nghị khắc phục cũng có một số thiếu sót kỹ thuật.
+
+Tôi đã đối chiếu trực tiếp repository `main`, bao gồm các tệp nguồn được báo cáo viện dẫn. Snapshot kiểm tra thuộc commit `bb0b8535` ngày 30/11/2026 23:14 UTC (01/12/2026 theo giờ Việt Nam).
+
+[Repository TdyTime](https://github.com/rinaheart/tdytime?utm_source=chatgpt.com) · [AUDIT_REPORT.md](https://github.com/rinaheart/tdytime/blob/main/AUDIT_REPORT.md?utm_source=chatgpt.com) · [Commit được kiểm tra](https://github.com/rinaheart/tdytime/commit/bb0b8535bf128ab55aa2965c9d5b2c0b25381c61?utm_source=chatgpt.com)
+
+## **1. Những phát hiện tôi xác nhận là đúng**
+
+Đây là những vấn đề tôi đánh giá đáng tin cậy và cần ưu tiên xử lý.
+
+### **1.1. Nhóm Backup/Restore: vấn đề nghiêm trọng nhất**
+
+Ưu tiên rất cao
+
+Bốn phát hiện BUG-01 đến BUG-04 về cơ bản đều có cơ sở.
+
+| Phát hiện | Kết quả đối chiếu | Nhận xét                                                                                   |
+| --------- | ----------------- | ------------------------------------------------------------------------------------------ |
+| BUG-01    | Xác nhận          | `BackupRestoreCard` có `onError` optional nhưng `SettingsView` không truyền.               |
+| BUG-02    | Xác nhận          | Sai khóa Theme, thiếu Exam Data và Language, xử lý lịch sử không bảo đảm rollback.         |
+| BUG-03    | Xác nhận          | Hàm xử lý upload không await tác vụ bất đồng bộ; thiếu `finally`; redirect có thể che lỗi. |
+| BUG-04    | Xác nhận          | `resetAll()` không xóa Exam Store, Analytics và global abbreviations.                      |
+
+Điểm đáng lo nhất không nằm ở việc thiếu một vài trường trong file JSON.
+
+Đó là **ứng dụng hiện chưa có một hợp đồng dữ liệu thống nhất cho toàn bộ vòng đời lưu trữ**.
+
+Cụ thể:
+
+- Lịch giảng được lưu trong localStorage.
+- Lịch coi thi được lưu bằng Zustand Persist với khóa riêng.
+- Lịch sử nằm trong IndexedDB.
+- Theme và ngôn ngữ được quản lý ở những vị trí khác.
+- Backup Service tự truy cập trực tiếp vào storage của các module.
+
+Khi đó, một chức năng Backup/Restore phải tự biết tất cả khóa, cấu trúc và cách khôi phục của từng module. Chỉ cần thêm một store mới mà quên cập nhật backup/reset là có thể phát sinh lỗi.
+
+Tôi đồng ý với nhận định ARCH-02 về nguyên nhân kiến trúc.
+
+**Tuy nhiên, có hai vấn đề bổ sung mà báo cáo chưa phân tích đầy đủ.**
+
+**Thứ nhất:&#x20;**`historyService.getAll()`**&#x20;cũng nuốt lỗi.**
+
+Trong `history.service.ts`, phương thức này có dạng:
+
+```
+getAll: async (): Promise<HistoryItem[]> => {
+    try {
+        const history = await get<HistoryItem[]>(STORAGE_KEY);
+        return history || [];
+    } catch {
+        return [];
+    }
+},
+```
+
+Điều này dẫn đến một hệ quả quan trọng:
+
+`exportFullBackup()` có `try/catch` và dự kiến báo lỗi `historyReadFailed`, nhưng nếu IndexedDB không đọc được, `getAll()` trả về mảng rỗng thay vì ném lỗi.
+
+Vì vậy, ứng dụng có thể xuất một file backup thiếu toàn bộ lịch sử nhưng vẫn thông báo thành công.
+
+Đây là một vấn đề toàn vẹn dữ liệu quan trọng mà báo cáo chưa chỉ ra.
+
+**Thứ hai: Code Example khắc phục Atomic Rollback chưa đủ.**
+
+Báo cáo đề xuất:
+
+```
+replaceAllStrict: async (items: HistoryItem[]): Promise<void> => {
+    await set(STORAGE_KEY, items.slice(0, MAX_ITEMS));
+},
+```
+
+Tuy nhiên, `idb.ts` hiện tại resolve Promise của `set()` và `remove()` ngay tại `request.onsuccess`.
+
+Sự kiện này không đồng nghĩa với việc transaction đã commit thành công.
+
+Do đó, chỉ tạo `replaceAllStrict()` gọi lại `set()` hiện tại vẫn chưa bảo đảm phát hiện lỗi transaction ở giai đoạn commit.
+
+Cần sửa tầng IndexedDB trước:
+
+- `set()` và `remove()` chỉ resolve khi `transaction.oncomplete`.
+- Xử lý `transaction.onerror` và `transaction.onabort`.
+- Có phương thức lịch sử không nuốt exception dành riêng cho Backup/Restore.
+- `getAll()` cần có phiên bản strict để phân biệt lỗi đọc và dữ liệu thực sự rỗng.
+
+Ngoài ra, IndexedDB và localStorage không thể tạo thành một transaction ACID chung. Vì vậy, nên gọi cơ chế hiện tại là *rollback-on-failure* hoặc *compensating rollback*, thay vì cam kết Atomic Restore tuyệt đối.
+
+Tham khảo: [backup.service.ts](https://github.com/rinaheart/tdytime/blob/main/src/core/backup/backup.service.ts?utm_source=chatgpt.com), [history.service.ts](https://github.com/rinaheart/tdytime/blob/main/src/core/schedule/history.service.ts?utm_source=chatgpt.com), [idb.ts](https://github.com/rinaheart/tdytime/blob/main/src/core/utils/idb.ts?utm_source=chatgpt.com).
+
+### **1.2. Upload: phát hiện chính xác**
+
+Tôi đồng ý với BUG-03.
+
+Trong `schedule.store.ts`:
+
+```
+processLoadedData: async (...) => {
+    set({ isProcessing: true });
+
+    // Xử lý dữ liệu...
+
+    localStorage.setItem(...);
+    await historyService.save(...);
+
+    // Không có try/catch/finally bao quanh toàn bộ luồng
+},
+```
+
+Trong khi đó:
+
+```
+handleFileUpload: (content, t, lang) => {
+    // ...
+
+    get().processLoadedData(parsedJson, t, lang);
+},
+```
+
+Hàm bên ngoài không chờ Promise của hàm bên trong.
+
+Do vậy, lỗi phát sinh sau khi Promise bắt đầu thực thi không được xử lý bởi `catch` của `handleFileUpload`.
+
+Một vấn đề khác là `WelcomeView` kiểm tra `data` hiện tại sau khi gọi upload. Nếu đã có lịch cũ, ứng dụng có thể chuyển về `/today` dù lịch mới chưa được xử lý thành công.
+
+Đề xuất chuyển sang:
+
+```
+handleFileUpload: async (...): Promise<boolean> => {
+    // Parse và validate
+
+    try {
+        await get().processLoadedData(...);
+        return true;
+    } catch (error) {
+        // Trả về thất bại
+        return false;
+    }
+}
+```
+
+Đồng thời, `processLoadedData` phải tự bảo đảm trạng thái `isProcessing` được reset trong `finally`.
+
+Tôi cũng đồng ý rằng Toast nên được đặt ở cấp Root nếu muốn hỗ trợ tất cả route, thay vì chỉ nằm trong `AppLayout`.
+
+## **2. Những phát hiện cần phản biện hoặc điều chỉnh**
+
+Đây là phần tôi không khuyến nghị tiếp nhận nguyên trạng.
+
+### **2.1. SEC-02: Prototype Pollution chưa được chứng minh**
+
+Cần chỉnh severity
+
+Báo cáo xác định JSON đầu vào thiếu:
+
+- Schema Validation.
+- Kiểm tra `__proto__`.
+- Kiểm tra `constructor`.
+- Kiểm tra `prototype`.
+
+Nhận định thiếu Schema Validation là chính xác.
+
+Tuy nhiên, gọi đây là lỗ hổng Prototype Pollution mức HIGH thì chưa đủ cơ sở.
+
+Bản thân:
+
+```
+const parsed = JSON.parse(content);
+```
+
+không tự động làm thay đổi `Object.prototype` chỉ vì JSON chứa khóa `__proto__`.
+
+Cần chứng minh được chuỗi khai thác:
+
+1. Dữ liệu không tin cậy đi vào ứng dụng.
+2. Khóa nguy hiểm đi qua một thao tác merge hoặc gán thuộc tính không an toàn.
+3. Thuộc tính prototype thực sự bị thay đổi.
+4. Thay đổi này dẫn đến tác động có thể khai thác.
+
+Trong các đoạn xử lý tôi đã đối chiếu, các thao tác spread object không tự chứng minh được lỗ hổng trên.
+
+**Đề xuất điều chỉnh:**
+
+Đổi tên phát hiện thành:
+
+`SEC-02 – Untrusted JSON Deserialization & Missing Structural Validation`
+
+Severity: MEDIUM cho đến khi chứng minh được Prototype Pollution.
+
+Các vấn đề cần ưu tiên thực tế:
+
+- JSON có cấu trúc không hợp lệ.
+- `weeks` rỗng.
+- `history[]` chứa phần tử không hợp lệ.
+- `abbreviations` có value không phải string.
+- Preferences chứa giá trị ngoài danh sách cho phép.
+- Nội dung Paste không giới hạn dung lượng.
+- Dữ liệu sai cấu trúc gây crash hoặc persistent crash loop.
+
+Đặc biệt, hàm kiểm tra cần bao phủ toàn bộ cấu trúc bên trong, không chỉ kiểm tra một vài thuộc tính ở cấp ngoài.
+
+### **2.2. BUG-07: Nhận định thiếu Tiết 10 chưa chính xác**
+
+Đây là một điểm sai đáng chú ý.
+
+Trong `constants.ts`, cấu hình hiện tại đã có:
+
+| Nhóm  | Các tiết được định nghĩa |
+| ----- | ------------------------ |
+| Sáng  | 1–5                      |
+| Chiều | 6–9                      |
+| Tối   | 11–13                    |
+
+Cả `PERIOD_TIMES` và `PERIOD_TIMES_TH` đều có Tiết 5.
+
+Trong khi đó, `PeriodStandardsCard.tsx` lại hiển thị:
+
+- Sáng: 1–4.
+- Chiều: 6–9.
+- Tối: 11–13.
+
+Như vậy:
+
+**Lỗi hiển thị thực sự là Tiết 5 có trong cấu hình nhưng không xuất hiện trên giao diện.**
+
+Tiết 10 không được định nghĩa trong hai bảng giờ chuẩn hiện tại.
+
+Không thể kết luận đây là lỗi chỉ vì cấu hình nhảy từ 9 sang 11. Có thể đây là quy ước thời khóa biểu của hệ thống UMS.
+
+Muốn khẳng định phải đối chiếu với dữ liệu UMS thực tế hoặc văn bản quy định giờ học.
+
+Tôi đề xuất:
+
+- Giữ nguyên nhận định về sự không đồng nhất giữa cấu hình và giao diện.
+- Sửa lỗi Tiết 5 bị bỏ qua.
+- Chỉ bổ sung Tiết 10 nếu xác nhận UMS thực sự sử dụng tiết này.
+- Không tự ý thêm Tiết 14, 15 khi chưa có căn cứ.
+
+Về hướng kỹ thuật, tôi đồng ý với đề xuất render bảng giờ từ một nguồn cấu hình duy nhất, thay vì hardcode riêng trong `PeriodStandardsCard`.
+
+### **2.3. DEBT-04: Nhận định Node.js 26 không chính xác**
+
+Báo cáo cho rằng Node 26 đang có bất nhất với chu kỳ LTS.
+
+Tại thời điểm kiểm tra, Node.js 26 đã chuyển sang Active LTS từ ngày **28/10/2026**.
+
+Do đó, việc CI và `.nvmrc` sử dụng Node 26 với nhãn LTS là phù hợp.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://nodejs.org\&sz=32)
+
+Node.js Releases+1
+
+
+
+Ngoài ra:
+
+```
+"engines": {
+    "node": ">=22.0.0"
+}
+```
+
+không mâu thuẫn với việc CI sử dụng Node 26.
+
+Vấn đề thực sự nằm ở ba điểm:
+
+| Thành phần        | Hiện trạng               |
+| ----------------- | ------------------------ |
+| package-lock.json | npm                      |
+| bun.lock          | Bun                      |
+| package.json      | Có khai báo engines.pnpm |
+| CI                | Chạy npm                 |
+
+Đây là sự thiếu nhất quán về package manager.
+
+Tôi đề xuất xác định rõ một package manager chính thức, khai báo `packageManager` trong `package.json` và đồng bộ các bước CI theo lựa chọn đó.
+
+Không nên xóa `bun.lock` chỉ vì nhìn thấy hai lockfile mà chưa xác định quy ước phát triển của dự án.
+
+### **2.4. BUG-12: Nhận định thời điểm mount PWA chưa đầy đủ**
+
+`App.tsx` không đơn thuần chờ 5,5 giây.
+
+Ứng dụng còn có:
+
+```
+window.addEventListener('pointerdown', activate, { once: true });
+window.addEventListener('keydown', activate, { once: true });
+```
+
+Nghĩa là `PWAUpdateHandler` có thể được mount ngay khi người dùng tương tác lần đầu.
+
+Do đó, kịch bản luôn chờ đủ 5,5 giây để đăng ký listener không chính xác.
+
+Tuy nhiên, vẫn tồn tại rủi ro: nếu sự kiện `beforeinstallprompt` xảy ra trước khi component được mount, ứng dụng có thể bỏ lỡ sự kiện.
+
+Tôi đề nghị giữ phát hiện này nhưng đổi cách diễn đạt thành:
+
+**Delayed listener registration may miss an early&#x20;**`beforeinstallprompt`**&#x20;event.**
+
+Không nên khẳng định trình duyệt luôn phát sự kiện trong 1–2 giây vì đây không phải thời hạn đảm bảo của nền tảng.
+
+### **2.5. DEBT-02: Nhận xét về test đúng hướng nhưng có chi tiết sai**
+
+Tôi đồng ý với kết luận rằng các test này chưa bảo đảm độ tin cậy như tên gọi.
+
+Tuy nhiên, báo cáo nói `multi-tab-sw-update.test.ts` không import bất kỳ production code nào là không chính xác.
+
+Tệp này có import `useExamStore` và có kiểm tra một số hành vi thực tế của store.
+
+Vấn đề là phần kiểm thử Service Worker:
+
+- Tự tạo các hàm mock.
+- Tự mô phỏng `controllerchange`.
+- Tự mô phỏng việc reload.
+- Không thực thi `PWAUpdateHandler.tsx`.
+- Không tương tác thực sự với `public/sw.js`.
+
+Do đó, nên kết luận:
+
+**Test có kiểm thử một số production module nhưng không kiểm thử thực chất lifecycle của Service Worker đa tab.**
+
+Với `full-backup-restore.test.ts`, nhận định của báo cáo chính xác hơn.
+
+Test rollback thay thế `historyService.save()` bằng mock Promise reject. Cách này bỏ qua chính logic bắt và nuốt lỗi bên trong implementation thực tế của `historyService.save()`.
+
+Đây là một ví dụ điển hình về test xanh nhưng không bảo đảm production behavior.
+
+### **2.6. BUG-11: Reset Abbreviations và Course Type cần xem lại ngữ nghĩa**
+
+Báo cáo cho rằng nhấn Reset không cập nhật store nên dữ liệu vẫn được giữ lại.
+
+Điều này đúng về mặt kỹ thuật, nhưng chưa chắc là lỗi nghiệp vụ.
+
+Hai component có trạng thái chỉnh sửa cục bộ và nút Save riêng. Có khả năng Reset chỉ có ý nghĩa đặt lại bản nháp trước khi người dùng xác nhận lưu.
+
+Điều thực sự chưa tốt là thông báo thành công xuất hiện ngay khi mới xóa dữ liệu cục bộ.
+
+Vì vậy, tôi đề xuất sửa phát hiện thành vấn đề nhất quán UX giữa:
+
+- Reset bản nháp.
+- Lưu trạng thái.
+- Thông báo kết quả.
+
+Không nên tự động thay đổi kiến trúc lưu dữ liệu nếu chưa xác nhận hành vi mong muốn.
+
+## **3. Phản biện về Security Headers và Cache**
+
+Đây là nhóm cần kiểm chứng thực tế nhất, bởi báo cáo có đưa ra kết luận mạnh về hạ tầng.
+
+### **3.1. SEC-01: Đúng về cấu hình repository, chưa đủ để kết luận production**
+
+Tôi xác nhận:
+
+- `wrangler.jsonc` hiện không khai báo security headers.
+- `vercel.json` có CSP nhưng thiếu một số chỉ thị phòng thủ.
+- Không có `public/_headers` trong repository tại thời điểm kiểm tra.
+
+Tuy nhiên, cần phân biệt:
+
+**Không có cấu hình trong repository không đồng nghĩa chắc chắn không có header ở response production.**
+
+Cloudflare có thể bổ sung headers thông qua các cấu hình ở cấp hạ tầng khác.
+
+Tôi cũng lưu ý hai chi tiết:
+
+**Một là, đề xuất&#x20;**`public/_headers`**&#x20;cho Workers Static Assets là hợp lệ.** Cloudflare hỗ trợ tệp `_headers` cho Workers Static Assets, không chỉ Pages. Tuy nhiên, các header này không tự áp dụng cho response do Worker code tạo ra.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://developers.cloudflare.com\&sz=32)
+
+Cloudflare Workers docs+1
+
+
+
+**Hai là, báo cáo nói Vercel không có HSTS cần được kiểm tra lại.**
+
+Theo tài liệu Vercel hiện tại, hệ thống có thể tự gửi `Strict-Transport-Security` với mặc định `max-age=63072000`. Vì vậy, không thể kết luận HSTS thực tế bị thiếu chỉ vì `vercel.json` không khai báo.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://vercel.com\&sz=32)
+
+vercel.com
+
+
+
+### **3.2. Có lỗi trong chính Code Example của báo cáo**
+
+Đây là điểm tôi muốn nhấn mạnh nhất về phần khuyến nghị.
+
+Báo cáo đề xuất trong `public/_headers`:
+
+```
+/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+```
+
+Theo tài liệu Cloudflare Workers Static Assets, khi một header được áp dụng nhiều lần, các giá trị có thể được nối với nhau bằng dấu phẩy.
+
+Tài liệu còn cảnh báo riêng trường hợp nhiều chỉ thị `Cache-Control` xung đột: kết quả có thể không đạt được hành vi mong muốn.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://developers.cloudflare.com\&sz=32)
+
+Cloudflare Workers docs
+
+
+
+Do đó, ví dụ trên có thể tạo ra `Cache-Control` với hai giá trị `max-age` xung đột.
+
+**Không nên đặt cùng một header Cache-Control ở cả rule tổng quát và rule con.**
+
+Hướng sửa tốt hơn:
+
+```
+/*
+  Content-Security-Policy: ...
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+```
+
+Để tài liệu HTML sử dụng chính sách cache mặc định của nền tảng.
+
+Điều này tránh xung đột Cache-Control giữa hai rule.
+
+### **3.3. PERF-01: Cần xác minh hành vi Vercel trước khi kết luận HIGH**
+
+Tôi đồng ý rằng hai rule trong `vercel.json` đang chồng lấn:
+
+- `/assets/:path*`
+- `/(.*)`
+
+Và cả hai cùng khai báo `Cache-Control`.
+
+Đây là một cấu hình đáng nghi ngờ.
+
+Tài liệu Vercel có mô tả xử lý thứ tự route và khuyến nghị wildcard/catch-all ở cuối. Tuy nhiên, báo cáo cần chứng minh chính xác hành vi xử lý hai header cùng tên khi các rule `headers` cùng khớp, thay vì chỉ suy luận rằng rule sau chắc chắn ghi đè.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://vercel.com\&sz=32)
+
+vercel.com
+
+
+
+Tôi đề xuất thực hiện kiểm tra trực tiếp response của deployment:
+
+```
+curl.exe -sSI "https://<vercel-domain>/assets/<hashed-file>.js"
+```
+
+Cần xác minh:
+
+```
+Cache-Control
+Content-Security-Policy
+Strict-Transport-Security
+X-Content-Type-Options
+X-Frame-Options
+Referrer-Policy
+```
+
+Sau đó mới kết luận mức độ ảnh hưởng.
+
+**Khuyến nghị cấu hình:** Rule tổng quát chỉ đảm nhiệm security headers; rule `/assets/*` chỉ đảm nhiệm cache dài hạn. Không để hai rule cùng định nghĩa Cache-Control.
+
+## **4. Những vấn đề quan trọng báo cáo chưa phát hiện hoặc chưa đánh giá đủ**
+
+Tôi cho rằng các điểm dưới đây đáng bổ sung.
+
+| Vấn đề                                                    | Phân tích                                                                                                                                 | Mức ưu tiên |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| Backup download báo thành công giả                        | `triggerDownload()` nuốt lỗi và không trả trạng thái; `handleExport()` vẫn gọi `onSuccess()`.                                             | Cao         |
+| Backup lịch sử không giữ nguyên metadata                  | Restore gọi `historyService.save(item.data)`, tạo lại `id` và `savedAt`.                                                                  | Cao         |
+| Thời gian trong `useScheduleFilter` bị đóng băng          | `now` được tạo qua `useMemo(() => new Date(), [])`, không cập nhật khi thời gian thực thay đổi.                                           | Trung bình  |
+| Schema version của dữ liệu chưa thống nhất                | Backup có format version nhưng các store và khóa lưu trữ chưa có cơ chế migration tập trung tương ứng.                                    | Trung bình  |
+| Chưa kiểm chứng khả năng phục hồi sau migration IndexedDB | `historyService.init()` có thể xóa dữ liệu localStorage sau khi `set()` resolve, trong khi `set()` hiện không chờ transaction hoàn thành. | Cao         |
+
+Tôi đặc biệt lưu ý trường hợp đầu tiên.
+
+`triggerDownload()` có thể âm thầm bỏ qua hoặc bắt lỗi. Nhưng `exportFullBackup()` vẫn trả về kết quả, khiến giao diện hiển thị thông báo sao lưu thành công.
+
+Điều này rất nguy hiểm vì người dùng có thể tin rằng mình đã có file backup trong khi thực tế không có.
+
+## **5. Đề xuất điều chỉnh roadmap**
+
+Tôi không khuyến nghị triển khai nguyên trạng roadmap Phase 0–3 của báo cáo.
+
+Lý do: một số hạng mục đang được gom chung, thời gian ước tính quá lạc quan và có nguy cơ xây dựng thêm abstraction không thực sự cần thiết.
+
+Tôi đề xuất chia lại như sau.
+
+**P0 — Data Integrity & Core Reliability**
+
+Release blocker
+
+Mục tiêu: Đảm bảo dữ liệu người dùng không bị mất, khôi phục sai hoặc báo thành công giả.
+
+- Sửa `idb.ts`: transaction completion và error propagation.
+- Sửa `history.service.ts`: strict operations, phân biệt lỗi với dữ liệu rỗng.
+- Sửa Backup/Restore: Theme, Accent, Language, Exam Data, History.
+- Giữ nguyên `id`, `savedAt` của lịch sử khi restore.
+- Sửa `triggerDownload()` để phản ánh chính xác kết quả tải file.
+- Hoàn thiện `resetAll()` để xóa tất cả dữ liệu.
+- Sửa upload lifecycle, `try/catch/finally` và redirect sau khi thành công.
+- Bổ sung schema validation và giới hạn Paste.
+
+**P1 — Business Logic & Time Consistency**
+
+High priority
+
+- Sửa `setUTCHours` trong xử lý ranh giới học kỳ.
+- Xây dựng nguồn thời gian dùng chung hoặc một clock hook thống nhất.
+- Sửa `TodayHeader` để cập nhật trạng thái lịch thi.
+- Sửa `isMainTeacher`, `nextTeaching`, `isWeekEmpty`.
+- Kiểm tra Period 5 và xác minh quy ước Period 10 với UMS.
+- Sửa trùng ID và dữ liệu timestamp không hợp lệ.
+- Sửa điều hướng tuần trống.
+
+**P2 — Security & Deployment**
+
+Hardening
+
+- Chuẩn hóa security headers trên Cloudflare và Vercel.
+- Sửa cấu hình Cache-Control, tránh rule chồng lấn.
+- Kiểm tra CSP thực tế trên deployment.
+- Xóa fallback `npm ci || npm install`.
+- Khai báo GitHub Actions permissions tối thiểu.
+- Pin third-party Actions bằng commit SHA.
+- Kiểm chứng headers và cache bằng CI hoặc deployment smoke test.
+
+**P3 — Performance & Technical Debt**
+
+Ongoing
+
+- Đo hiệu năng `ExamView` trước khi tối ưu.
+- Đánh giá tải i18n theo số liệu gzip thực tế.
+- Loại bỏ code chết, khóa i18n mồ côi.
+- Chuẩn hóa tài liệu kiến trúc.
+- Giảm barrel imports khi có bằng chứng ảnh hưởng bundle.
+- Cân nhắc Storage Registry tối giản.
+
+### **Một lưu ý về ARCH-02: Không nên over-engineering**
+
+Tôi đồng ý cần có một nguồn sự thật duy nhất về dữ liệu lưu trữ.
+
+Nhưng với TdyTime, không cần xây một hệ thống Storage Framework lớn.
+
+Chỉ cần một cấu trúc đơn giản:
+
+```
+src/core/storage/
+├── storage.keys.ts
+├── storage.types.ts
+├── storage.migrations.ts
+└── storage.registry.ts
+```
+
+Mỗi store chịu trách nhiệm về dữ liệu của mình, cung cấp các thao tác:
+
+```
+exportState()
+importState()
+resetState()
+```
+
+Backup Service và Reset Service sử dụng registry để gọi các thao tác này.
+
+Lợi ích là thống nhất vòng đời dữ liệu mà không tạo thêm một lớp abstraction quá phức tạp.
+
+**Tôi không khuyến nghị chuyển toàn bộ ứng dụng sang một storage adapter generic chỉ để giải quyết những vấn đề hiện tại.**
+
+## **6. Phản biện về Production Readiness**
+
+Tôi đồng ý TdyTime chưa nên được đánh giá là hoàn toàn sẵn sàng phát hành nếu chưa xử lý luồng dữ liệu.
+
+Nhưng tôi không đồng ý với việc sử dụng 7 lỗi HIGH làm căn cứ duy nhất để kết luận mức độ rủi ro tổng thể.
+
+Tôi đề nghị phân loại lại:
+
+| Phát hiện                                             | Severity tôi đề xuất             |
+| ----------------------------------------------------- | -------------------------------- |
+| BUG-01 — Backup error handling và backup không đầy đủ | HIGH                             |
+| BUG-02 — Backup/Restore không bảo đảm toàn vẹn        | HIGH                             |
+| BUG-03 — Upload bất đồng bộ và crash state            | HIGH                             |
+| BUG-04 — Reset không xóa toàn bộ dữ liệu              | HIGH                             |
+| SEC-01 — Security Headers                             | MEDIUM / cần xác minh deployment |
+| SEC-02 — JSON validation                              | MEDIUM                           |
+| PERF-01 — Cache rule overlap                          | MEDIUM / cần xác minh deployment |
+
+Như vậy, nhóm thực sự cần chặn phát hành tập trung ở **toàn vẹn dữ liệu và khả năng phục hồi**.
+
+Đây mới là rủi ro lớn nhất đối với sản phẩm hiện tại.
+
+Tôi cũng không đồng ý với ước tính Phase 0 chỉ 1–2 ngày nếu yêu cầu là sửa triệt để và kiểm thử đầy đủ.
+
+Có thể hoàn thành một số bản vá trong khoảng thời gian đó, nhưng không nên đánh đồng việc sửa code với việc chứng minh dữ liệu được bảo toàn qua tất cả tình huống lỗi.
+
+### **Tiêu chí bắt buộc trước khi PASS**
+
+Tôi đề xuất không sử dụng số ngày làm tiêu chí nghiệm thu, mà sử dụng các test scenario:
+
+| Scenario             | Điều kiện PASS                                                   |
+| -------------------- | ---------------------------------------------------------------- |
+| Full Backup          | Bao gồm lịch giảng, lịch sử, lịch thi và preferences.            |
+| Full Restore         | Dữ liệu sau khôi phục tương đương dữ liệu trước sao lưu.         |
+| Restore failure      | Lỗi IndexedDB không khiến ứng dụng báo khôi phục thành công giả. |
+| Rollback             | Dữ liệu gốc được phục hồi khi quá trình khôi phục thất bại.      |
+| Reset                | Không còn dữ liệu thuộc các store đã đăng ký.                    |
+| Upload invalid JSON  | Không crash, không kẹt `isProcessing`, không redirect sai.       |
+| Upload quota failure | Hiển thị lỗi và giữ nguyên dữ liệu hợp lệ trước đó.              |
+| PWA update           | Test thực sự trên mã nguồn production và Service Worker.         |
+| Deployment headers   | Xác minh trực tiếp response tại môi trường triển khai.           |
+
+## **7. Đánh giá cuối cùng**
+
+**Chất lượng báo cáo audit**
+
+Phân tích luồng dữ liệu
+
+Tốt
+
+Định vị lỗi trong mã nguồn
+
+Tốt
+
+Phân loại severity
+
+Cần hiệu chỉnh
+
+Kiểm chứng bảo mật
+
+Chưa đầy đủ
+
+Đề xuất khắc phục
+
+Có điểm thiếu sót
+
+Kiểm thử runtime
+
+Chưa thực hiện
+
+**Đánh giá của tôi:**
+
+Báo cáo này có thể sử dụng làm tài liệu nền để xử lý technical debt và các lỗi quan trọng của TdyTime. Tuy nhiên, cần hiệu chỉnh trước khi coi nó là kết luận kiểm toán cuối cùng.
+
+Tôi muốn nhấn mạnh ba quyết định kỹ thuật:
+
+1. **Ưu tiên Data Integrity trước Performance.** Không nên dành thời gian tối ưu những vòng lặp vài trăm bản ghi trong khi Backup/Restore vẫn có thể mất dữ liệu.
+2. **Sửa đúng tầng nguyên nhân.** Đặc biệt là IndexedDB transaction, storage lifecycle và các luồng bất đồng bộ. Không chỉ vá từng component.
+3. **Giữ kiến trúc gọn.** TdyTime là ứng dụng PWA client-side, không cần biến thành một hệ thống enterprise architecture chỉ để quản lý vài store.
+
+Cuối cùng, tôi đề xuất giữ báo cáo gốc nhưng bổ sung một phiên bản **Audit Review & Revalidation**, phân biệt rõ ba trạng thái:
+
+- Confirmed: Đã xác nhận bằng mã nguồn và luồng thực thi.
+- Needs Verification: Có dấu hiệu nhưng cần test runtime hoặc kiểm chứng deployment.
+- Rejected / Revised: Nhận định sai hoặc severity không phù hợp.
+
+Đây là cách tốt hơn để biến báo cáo audit thành một kế hoạch cải thiện codebase có thể nghiệm thu, thay vì chỉ có một danh sách dài 30 lỗi.
