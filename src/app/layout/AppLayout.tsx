@@ -14,7 +14,6 @@ import {
 import { useShallow } from 'zustand/react/shallow';
 import { useUIStore } from '@/core/stores/ui.store';
 import { useScheduleStore } from '@/core/stores/schedule.store';
-import { Toast } from '@/ui/primitives/Toast';
 import { APP_VERSION } from '@/core/constants';
 import { formatSemester } from '@/core/schedule/schedule.utils';
 import ThemePicker from '@/ui/composites/ThemePicker';
@@ -223,9 +222,6 @@ const AppLayout: React.FC = () => {
                     })}
                 </div>
             </nav>
-
-            {/* Global Toast Notification */}
-            <Toast />
         </div>
     );
 };

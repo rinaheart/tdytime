@@ -82,7 +82,7 @@ const CourseTypeCard: React.FC<CourseTypeCardProps> = ({ onSuccess }) => {
                     <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">{t('settings.courseType.description')}</p>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
-                    <button type="button" onClick={() => { setTempOverrides({}); onSuccess(t('settings.toast.thresholdsReset')); }} className="px-3 py-1.5 min-h-[36px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer flex items-center gap-2">
+                    <button type="button" onClick={() => { setTempOverrides({}); onSuccess(t('settings.toast.courseTypeReset')); }} className="px-3 py-1.5 min-h-[36px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer flex items-center gap-2">
                         <RotateCcw size={14} /> {t('settings.courseType.reset')}
                     </button>
                     <button type="button" onClick={() => handleSetAll(CourseType.LT)} className="px-3 py-1.5 min-h-[36px] bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400 text-xs font-bold rounded-xl border border-accent-200 dark:border-accent-800 hover:bg-accent-100 transition-colors cursor-pointer flex items-center gap-2">

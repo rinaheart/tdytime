@@ -64,21 +64,31 @@
                   : Promise.resolve();
               })
               .then(function () {
-                if (!sessionStorage.getItem('__tdy_dev_sw_cleared__')) {
-                  sessionStorage.setItem('__tdy_dev_sw_cleared__', '1');
-                  window.location.reload();
-                }
+                try {
+                  if (!sessionStorage.getItem('__tdy_dev_sw_cleared__')) {
+                    sessionStorage.setItem('__tdy_dev_sw_cleared__', '1');
+                    window.location.reload();
+                  }
+                } catch (e) {}
               });
           }
         });
       }
 
       // On page load or when changing themes, best to add inline in `head` to avoid FOUC
-      if (localStorage.getItem('color-theme') === 'dark' || (!('color-theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      try {
+        var storedTheme = null;
+        var hasStoredTheme = false;
+        try {
+          storedTheme = localStorage.getItem('color-theme');
+          hasStoredTheme = storedTheme !== null;
+        } catch (e) {}
+        if (storedTheme === 'dark' || (!hasStoredTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
           document.documentElement.classList.add('dark');
-      } else {
-          document.documentElement.classList.remove('dark')
-      }
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+      } catch (e) {}
     </script>
   </head>
   <body>

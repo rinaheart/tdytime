@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useScheduleStore } from '@/core/stores/schedule.store';
 import { FilterBar, EmptyState } from '@/ui';
-import { isCurrentWeek } from '@/core/schedule/schedule.utils';
+import { isCurrentWeek, getCurrentWeekRange } from '@/core/schedule/schedule.utils';
 import { useScheduleFilter } from '@/core/hooks/useScheduleFilter';
 import { useWeeklyData } from './useWeeklyData';
 import WeekNavigation from './WeekNavigation';
@@ -12,6 +12,7 @@ import type { FlatSession } from '@/core/schedule/schedule.index';
 
 const WeeklyView: React.FC = () => {
     const { t } = useTranslation();
+    const hasWeeks = useScheduleStore((s) => (s.data?.weeks?.length ?? 0) > 0);
     const currentWeekIndex = useScheduleStore((s) => s.currentWeekIndex);
     const abbreviations = useScheduleStore((s) => s.abbreviations);
     const teacherName = useScheduleStore((s) => s.data?.metadata?.teacher || '');
@@ -32,14 +33,19 @@ const WeeklyView: React.FC = () => {
 
     const [viewMode, setViewMode] = useState<'horizontal' | 'vertical'>(window.innerWidth < 768 ? 'vertical' : 'horizontal');
 
-    const isCurrent = useMemo(() => {
-        if (!weekRange) return false;
-        return isCurrentWeek(weekRange, now);
+    const effectiveWeekRange = useMemo(() => {
+        if (weekRange) return weekRange;
+        return getCurrentWeekRange(now);
     }, [weekRange, now]);
+
+    const isCurrent = useMemo(() => {
+        if (!effectiveWeekRange) return false;
+        return isCurrentWeek(effectiveWeekRange, now);
+    }, [effectiveWeekRange, now]);
 
     const isWeekEmpty = unfilteredTotal === 0;
 
-    if (currentWeekIndex === -1 && !hasSessions) {
+    if (!hasWeeks) {
         return <h1 className="p-8 text-center text-base font-bold text-slate-600 dark:text-slate-400">{t('weekly.noData')}</h1>;
     }
 
@@ -68,10 +74,10 @@ const WeeklyView: React.FC = () => {
             {isAfterSemester && (currentWeekIndex + 1 > maxWeekIdx) ? (
                 <EmptyState type="AFTER_SEMESTER" variant="weekly" />
             ) : isWeekEmpty ? (
-                <EmptyState type="NO_SESSIONS" isWeekEmpty={true} currentWeekRange={weekRange} variant="weekly" />
+                <EmptyState type="NO_SESSIONS" isWeekEmpty={true} currentWeekRange={effectiveWeekRange} variant="weekly" />
             ) : !hasSessions && hasActiveFilters ? (
                 /* Active filters returned zero sessions for this week */
-                <EmptyState type="NO_SESSIONS" isWeekEmpty={true} currentWeekRange={weekRange} variant="weekly" />
+                <EmptyState type="NO_SESSIONS" isWeekEmpty={true} currentWeekRange={effectiveWeekRange} variant="weekly" />
             ) : (
                 <div className={`transition-all duration-300 ${viewMode === 'vertical' ? 'max-w-4xl mx-auto' : 'max-w-full'}`}>
                     {viewMode === 'horizontal' ? (

@@ -6,10 +6,41 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Clock } from 'lucide-react';
+import { PERIOD_TIMES } from '@/core/config/constants';
 
 interface PeriodStandardsCardProps {
     hideHeader?: boolean;
 }
+
+const pad2 = (value: number): string => String(value).padStart(2, '0');
+
+const formatPeriodRange = (slot: { start: [number, number]; end: [number, number] }): string =>
+    `${pad2(slot.start[0])}:${pad2(slot.start[1])} - ${pad2(slot.end[0])}:${pad2(slot.end[1])}`;
+
+const getShiftPeriods = (minPeriod: number, maxPeriod: number): Array<[number, string]> =>
+    Object.entries(PERIOD_TIMES)
+        .map(([num, slot]) => [Number(num), slot] as const)
+        .filter(([num]) => num >= minPeriod && num <= maxPeriod)
+        .sort(([a], [b]) => a - b)
+        .map(([num, slot]) => [num, formatPeriodRange(slot)]);
+
+const SHIFT_SECTIONS = [
+    {
+        key: 'morning',
+        headingClass: 'text-blue-700 dark:text-blue-400 border-blue-600 dark:border-blue-400',
+        periods: getShiftPeriods(1, 5),
+    },
+    {
+        key: 'afternoon',
+        headingClass: 'text-sky-700 dark:text-sky-400 border-sky-600 dark:border-sky-400',
+        periods: getShiftPeriods(6, 9),
+    },
+    {
+        key: 'evening',
+        headingClass: 'text-indigo-700 dark:text-indigo-400 border-indigo-600 dark:border-indigo-400',
+        periods: getShiftPeriods(11, 13),
+    },
+] as const;
 
 const PeriodStandardsCard: React.FC<PeriodStandardsCardProps> = ({ hideHeader = false }) => {
     const { t } = useTranslation();
@@ -28,23 +59,7 @@ const PeriodStandardsCard: React.FC<PeriodStandardsCardProps> = ({ hideHeader = 
                 </h2>
             )}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {([
-                    {
-                        key: 'morning',
-                        headingClass: 'text-blue-700 dark:text-blue-400 border-blue-600 dark:border-blue-400',
-                        periods: [[1, '07:00 - 07:45'], [2, '07:55 - 08:40'], [3, '08:50 - 09:35'], [4, '09:45 - 10:30']]
-                    },
-                    {
-                        key: 'afternoon',
-                        headingClass: 'text-sky-700 dark:text-sky-400 border-sky-600 dark:border-sky-400',
-                        periods: [[6, '13:30 - 14:15'], [7, '14:25 - 15:10'], [8, '15:20 - 16:05'], [9, '16:15 - 17:00']]
-                    },
-                    {
-                        key: 'evening',
-                        headingClass: 'text-indigo-700 dark:text-indigo-400 border-indigo-600 dark:border-indigo-400',
-                        periods: [[11, '17:10 - 17:55'], [12, '18:00 - 18:45'], [13, '18:50 - 19:35']]
-                    },
-                ] as const).map(({ key, headingClass, periods }) => (
+                {SHIFT_SECTIONS.map(({ key, headingClass, periods }) => (
                     <div key={key} className="space-y-3 bg-slate-50 dark:bg-slate-800 p-4 rounded-lg border border-slate-200 dark:border-slate-700">
                         <h3 className={`text-xs font-black uppercase tracking-widest border-l-2 pl-2 ${headingClass}`}>
                             {t(`about.${key}`)}

@@ -197,6 +197,18 @@ const WelcomeView: React.FC = () => {
 
     const processContent = useCallback(async (content: string) => {
         await loadLanguage(i18n.language);
+
+        const MAX_CONTENT_BYTES = 2 * 1024 * 1024;
+        if (
+            content.length > MAX_CONTENT_BYTES ||
+            (typeof TextEncoder !== 'undefined' && new TextEncoder().encode(content).length > MAX_CONTENT_BYTES)
+        ) {
+            const msg = t('upload.errors.fileTooLarge', 'File quá lớn. Vui lòng chọn file dưới 2MB.');
+            useScheduleStore.getState().setError(msg);
+            useUIStore.getState().setToast(msg, 'error');
+            return;
+        }
+
         // Try parsing as Exam Schedule first (lazy-loaded on demand)
         try {
             const { parseExamText } = await import('@/core/exam/exam.parser');
@@ -214,8 +226,8 @@ const WelcomeView: React.FC = () => {
             // Ignore error and fallthrough to HTML schedule parse
         }
 
-        handleFileUpload(content, t, i18n.language);
-        if (useScheduleStore.getState().data) {
+        const ok = await handleFileUpload(content, t, i18n.language);
+        if (ok) {
             navigate('/today', { replace: true });
         }
     }, [handleFileUpload, t, i18n.language, navigate, setExamData]);
@@ -223,16 +235,24 @@ const WelcomeView: React.FC = () => {
     const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
-        
+        e.target.value = '';
+
         if (file.size > 2 * 1024 * 1024) {
-            useUIStore.getState().setToast(t('upload.errors.fileTooLarge', 'File quá lớn. Vui lòng chọn file dưới 2MB.'), 'error');
+            const msg = t('upload.errors.fileTooLarge', 'File quá lớn. Vui lòng chọn file dưới 2MB.');
+            useScheduleStore.getState().setError(msg);
+            useUIStore.getState().setToast(msg, 'error');
             return;
         }
 
         const reader = new FileReader();
+        reader.onerror = () => {
+            const msg = t('error.noData');
+            useScheduleStore.getState().setError(msg);
+            useUIStore.getState().setToast(msg, 'error');
+        };
         reader.onload = (event) => {
-            const content = event.target?.result as string;
-            if (content) void processContent(content);
+            const content = typeof event.target?.result === 'string' ? event.target.result : '';
+            void processContent(content);
         };
         reader.readAsText(file);
     }, [processContent, t]);
@@ -244,14 +264,21 @@ const WelcomeView: React.FC = () => {
         if (!file) return;
 
         if (file.size > 2 * 1024 * 1024) {
-            useUIStore.getState().setToast(t('upload.errors.fileTooLarge', 'File quá lớn. Vui lòng chọn file dưới 2MB.'), 'error');
+            const msg = t('upload.errors.fileTooLarge', 'File quá lớn. Vui lòng chọn file dưới 2MB.');
+            useScheduleStore.getState().setError(msg);
+            useUIStore.getState().setToast(msg, 'error');
             return;
         }
 
         const reader = new FileReader();
+        reader.onerror = () => {
+            const msg = t('error.noData');
+            useScheduleStore.getState().setError(msg);
+            useUIStore.getState().setToast(msg, 'error');
+        };
         reader.onload = (event) => {
-            const content = event.target?.result as string;
-            if (content) void processContent(content);
+            const content = typeof event.target?.result === 'string' ? event.target.result : '';
+            void processContent(content);
         };
         reader.readAsText(file);
     }, [processContent, t]);

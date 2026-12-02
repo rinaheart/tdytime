@@ -26,7 +26,7 @@ const TodayView: React.FC = () => {
 
     return (
         <div className="max-w-3xl mx-auto pb-6 animate-in fade-in duration-300">
-            <TodayHeader dayOfWeekIdx={dayOfWeekIdx} dateInfo={dateInfo} greeting={greeting} />
+            <TodayHeader dayOfWeekIdx={dayOfWeekIdx} dateInfo={dateInfo} greeting={greeting} nowTs={now.getTime()} />
 
             <section aria-label="Lịch hôm nay" className="mt-0">
                 {/* Semester Completion Banner (Unified Style) */}

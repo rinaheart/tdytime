@@ -8,6 +8,7 @@ import { RouterProvider } from 'react-router-dom';
 import { router } from './router';
 import { useScheduleStore } from '@/core/stores/schedule.store';
 import { yieldToMain } from '@/core/utils/scheduler';
+import { Toast } from '@/ui/primitives/Toast';
 
 const LazyPWAUpdateHandler = lazy(() =>
     import('./PWAUpdateHandler').then((m) => ({ default: m.PWAUpdateHandler }))
@@ -55,6 +56,7 @@ const App: React.FC = () => {
                 </Suspense>
             )}
             <RouterProvider router={router} />
+            <Toast />
         </>
     );
 };

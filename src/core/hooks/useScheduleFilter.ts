@@ -1,6 +1,7 @@
 import { useState, useMemo, useDeferredValue } from 'react';
 import { useScheduleStore } from '../stores/schedule.store';
 import { createSessionFilter, type FilterState } from '../schedule/schedule.utils';
+import { useDayClock } from './useCalculatedTime';
 
 /**
  * useScheduleFilter — Core hook for managing schedule search and filtering.
@@ -22,7 +23,7 @@ export function useScheduleFilter(_deprecatedWeeks?: unknown, initialTeacher = '
     const deferredFilters = useDeferredValue(filters);
     const [isFilterOpen, setIsFilterOpen] = useState(false);
     const toggleFilter = () => setIsFilterOpen((v) => !v);
-    const now = useMemo(() => new Date(), []);
+    const now = useDayClock();
 
     const filterFn = useMemo(() => createSessionFilter(deferredFilters), [deferredFilters]);
 
@@ -31,6 +32,7 @@ export function useScheduleFilter(_deprecatedWeeks?: unknown, initialTeacher = '
             filters.search !== '' ||
             filters.className !== '' ||
             filters.room !== '' ||
+            filters.sessionTime !== '' ||
             (filters.teacher !== '' && filters.teacher !== initialTeacher),
         [filters, initialTeacher],
     );
@@ -61,10 +63,12 @@ export function useScheduleFilter(_deprecatedWeeks?: unknown, initialTeacher = '
         filterFn,
         hasActiveFilters,
         uniqueData,
+        // Timezone contract: semesterBounds timestamps use local browser wall-clock time;
+        // compare end-of-day using local setHours() consistently with startOfDay & buildScheduleIndex.
         isAfterSemester: useMemo(() => {
             if (!semesterBounds) return false;
             const endOfDay = new Date(semesterBounds.end);
-            endOfDay.setUTCHours(23, 59, 59, 999);
+            endOfDay.setHours(23, 59, 59, 999);
             return now.getTime() > endOfDay.getTime();
         }, [semesterBounds, now]),
         isBeforeSemester: useMemo(() => {

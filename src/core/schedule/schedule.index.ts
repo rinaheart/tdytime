@@ -155,8 +155,11 @@ export const buildScheduleIndex = (data: ScheduleData, config: BuildIndexConfig 
                     const timeRangeStr = resolvedRange ? formatTimeRange(startTs, endTs, { timezone }) : '00:00 - 23:59';
                     const [startTimeStr, endTimeStr] = timeRangeStr.split(' - ');
                     
-                    // Generate a stable ID
-                    const id = `w${week.weekNumber}-d${dayIdx}-${shiftKey}-${s.courseCode}-${rawSlot}`.toLowerCase();
+                    // Generate a stable, unique ID while preserving canonical prefix
+                    const roomSlug = String(s.room || '').trim().toLowerCase();
+                    const groupSlug = String(s.group || '').trim().toLowerCase();
+                    const classSlug = String(s.className || '').trim().toLowerCase();
+                    const id = `w${week.weekNumber}-d${dayIdx}-${shiftKey}-${s.courseCode}-${rawSlot}-${roomSlug}-${groupSlug}-${classSlug}-${index.length}`.toLowerCase();
 
                     index.push({
                         ...s,

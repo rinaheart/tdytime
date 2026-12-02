@@ -96,6 +96,8 @@ const processSlotRow = (
     session: 'morning' | 'afternoon' | 'evening',
     week: WeekSchedule,
 ) => {
+    const usedDayIds = new Set<string>();
+
     Array.from(row.querySelectorAll('td')).forEach((cell, dayIdx) => {
         if (dayIdx >= 7) return;
         const dayName = DAYS[dayIdx];
@@ -124,7 +126,8 @@ const processSlotRow = (
 
             const periodStart = slotMatch ? parseInt(slotMatch[1], 10) : 0;
             const periodEnd = slotMatch ? parseInt(slotMatch[2], 10) : 0;
-            const periods = periodEnd - periodStart + 1;
+            const isValidSlot = slotMatch !== null && periodStart > 0 && periodEnd >= periodStart;
+            const periods = isValidSlot ? periodEnd - periodStart + 1 : 0;
 
             const type =
                 COURSE_TYPE_TH_REGEX.test(groupCode) || courseName.startsWith('TT ')
@@ -132,8 +135,17 @@ const processSlotRow = (
                     : CourseType.LT;
             const timeSlot = `${periodStart}-${periodEnd}`;
 
+            const baseId = `${groupCode}-${dayName}-${timeSlot}`;
+            let sessionId = baseId;
+            let suffix = 1;
+            while (usedDayIds.has(sessionId)) {
+                suffix += 1;
+                sessionId = `${baseId}-${suffix}`;
+            }
+            usedDayIds.add(sessionId);
+
             const sessionObj = {
-                id: `${groupCode}-${dayName}-${timeSlot}`,
+                id: sessionId,
                 courseCode: groupCode,
                 courseName,
                 group,

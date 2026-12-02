@@ -44,7 +44,7 @@ const CORE_SHELL_TRANSLATIONS = {
             processing: 'Đang xử lý dữ liệu...',
             error: 'Lỗi',
             success: 'Thành công',
-            cancel: 'Quay lại',
+            cancel: 'Hủy',
             delete: 'Xóa dữ liệu',
             save: 'Lưu',
             reset: 'Đặt lại',

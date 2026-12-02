@@ -205,3 +205,33 @@ describe('parseScheduleHTML — 5_schedule_test_ultra_minimal.html', () => {
         expect(data).not.toBeNull();
     });
 });
+
+describe('parseScheduleHTML — edge cases (BUG-09)', () => {
+    it('returns periodCount 0 when data-content lacks valid Tiết and disambiguates duplicate same-day course/slot IDs', () => {
+        const html = `
+            <div class="hitec-information"><h5>TS. Nguyễn Văn A</h5></div>
+            <div class="hitec-year">Học kỳ: 1 năm học: 2026-2027</div>
+            <table class="table table-bordered">
+                <tbody>
+                    <tr><td class="hitec-td-tkbTuan" colspan="7">07/09/2026 - 13/09/2026</td></tr>
+                    <tr>
+                        <td>
+                            <a title="Môn A - Nhóm 1 - CNTT1" data-content="Phòng học: A101<br/>Giáo viên: Nguyễn Văn A"><strong>CS101-LT.</strong></a>
+                            <a title="Môn B - Nhóm 1 - CNTT1" data-content="Phòng học: B101<br/>Tiết: 1 - 3<br/>Giáo viên: Nguyễn Văn A"><strong>CS102-LT.</strong></a>
+                            <a title="Môn B - Nhóm 2 - CNTT2" data-content="Phòng học: B102<br/>Tiết: 1 - 3<br/>Giáo viên: Nguyễn Văn A"><strong>CS102-LT.</strong></a>
+                        </td>
+                        <td></td><td></td><td></td><td></td><td></td><td></td>
+                    </tr>
+                    <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                </tbody>
+            </table>
+        `;
+
+        const data = parseScheduleHTML(html);
+        const morning = data.weeks[0].days['Monday'].morning;
+        expect(morning).toHaveLength(3);
+        expect(morning[0].periodCount).toBe(0);
+        expect(new Set(morning.map((s) => s.id)).size).toBe(3);
+    });
+});

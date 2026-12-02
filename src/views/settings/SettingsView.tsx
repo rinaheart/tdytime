@@ -95,6 +95,10 @@ const SettingsView: React.FC = () => {
         setToast(msg, 'success');
     };
 
+    const showErrorToast = (msg: string) => {
+        setToast(msg, 'error');
+    };
+
     const tabs: { id: SettingsTabId; label: string; icon: React.ReactNode }[] = [
         {
             id: 'data',
@@ -359,7 +363,7 @@ const SettingsView: React.FC = () => {
 
                     {/* Backup/Restore & Danger Zone Bento Grid */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
-                        <BackupRestoreCard onSuccess={showSuccessToast} />
+                        <BackupRestoreCard onSuccess={showSuccessToast} onError={showErrorToast} />
                         <DangerZoneCard />
                     </div>
                 </div>

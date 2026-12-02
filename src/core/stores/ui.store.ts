@@ -17,7 +17,10 @@ interface UIState {
     sidebarCollapsed: boolean;
     toast: { message: string | null; type: 'success' | 'error' | 'info' };
     toggleDarkMode: () => void;
+    setDarkMode: (dark: boolean) => void;
+    restoreDarkMode: (rawTheme: string | null) => void;
     setAccentTheme: (theme: AccentTheme) => void;
+    restoreAccentTheme: (rawTheme: string | null) => void;
     toggleSidebar: () => void;
     setSidebarCollapsed: (collapsed: boolean) => void;
     setToast: (message: string, type?: 'success' | 'error' | 'info') => void;
@@ -39,6 +42,18 @@ function applyAccentTheme(theme: AccentTheme) {
     }
 }
 
+function applyDarkModeClass(dark: boolean) {
+    if (typeof document === 'undefined') return;
+    if (dark) document.documentElement.classList.add('dark');
+    else document.documentElement.classList.remove('dark');
+}
+
+function getSystemDarkPreference(): boolean {
+    return typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
 function isViewportCollapsed(): boolean {
     if (typeof window === 'undefined') return true;
     if (typeof window.matchMedia === 'function') {
@@ -53,7 +68,7 @@ export const useUIStore = createAtomicStore(
             try {
                 const saved = localStorage.getItem(STORAGE_KEYS.colorTheme);
                 if (saved) return saved === 'dark';
-                return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                return getSystemDarkPreference();
             } catch {
                 return false;
             }
@@ -75,16 +90,77 @@ export const useUIStore = createAtomicStore(
             set((state) => {
                 const newDark = !state.darkMode;
                 const theme = newDark ? 'dark' : 'light';
-                localStorage.setItem(STORAGE_KEYS.colorTheme, theme);
-                if (newDark) document.documentElement.classList.add('dark');
-                else document.documentElement.classList.remove('dark');
+                try {
+                    localStorage.setItem(STORAGE_KEYS.colorTheme, theme);
+                } catch {
+                    // Ignore storage failure
+                }
+                applyDarkModeClass(newDark);
                 return { darkMode: newDark };
             }),
 
+        setDarkMode: (dark: boolean) => {
+            const theme = dark ? 'dark' : 'light';
+            try {
+                localStorage.setItem(STORAGE_KEYS.colorTheme, theme);
+            } catch {
+                // Ignore storage failure
+            }
+            applyDarkModeClass(dark);
+            set({ darkMode: dark });
+        },
+
+        restoreDarkMode: (rawTheme: string | null) => {
+            if (rawTheme === 'dark' || rawTheme === 'light') {
+                const dark = rawTheme === 'dark';
+                try {
+                    localStorage.setItem(STORAGE_KEYS.colorTheme, rawTheme);
+                } catch {
+                    // Ignore storage failure
+                }
+                applyDarkModeClass(dark);
+                set({ darkMode: dark });
+                return;
+            }
+            try {
+                localStorage.removeItem(STORAGE_KEYS.colorTheme);
+            } catch {
+                // Ignore storage failure
+            }
+            const systemDark = getSystemDarkPreference();
+            applyDarkModeClass(systemDark);
+            set({ darkMode: systemDark });
+        },
+
         setAccentTheme: (theme: AccentTheme) => {
-            localStorage.setItem(STORAGE_KEYS.accentTheme, theme);
+            try {
+                localStorage.setItem(STORAGE_KEYS.accentTheme, theme);
+            } catch {
+                // Ignore storage failure
+            }
             applyAccentTheme(theme);
             set({ accentTheme: theme });
+        },
+
+        restoreAccentTheme: (rawTheme: string | null) => {
+            if (!rawTheme) {
+                try {
+                    localStorage.removeItem(STORAGE_KEYS.accentTheme);
+                } catch {
+                    // Ignore storage failure
+                }
+                applyAccentTheme(DEFAULT_THEME);
+                set({ accentTheme: DEFAULT_THEME });
+                return;
+            }
+            const resolved = resolveTheme(rawTheme);
+            try {
+                localStorage.setItem(STORAGE_KEYS.accentTheme, resolved);
+            } catch {
+                // Ignore storage failure
+            }
+            applyAccentTheme(resolved);
+            set({ accentTheme: resolved });
         },
 
         toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
@@ -98,9 +174,8 @@ export const useUIStore = createAtomicStore(
         resetAll: () => {
             localStorage.removeItem(STORAGE_KEYS.colorTheme);
             localStorage.removeItem(STORAGE_KEYS.accentTheme);
-            const systemDark = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches;
-            if (systemDark) document.documentElement.classList.add('dark');
-            else document.documentElement.classList.remove('dark');
+            const systemDark = getSystemDarkPreference();
+            applyDarkModeClass(systemDark);
             applyAccentTheme(DEFAULT_THEME);
 
             set({

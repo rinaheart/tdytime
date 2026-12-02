@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { ExamData, ExamSession } from '../exam/exam.types';
+import { STORAGE_KEYS } from '../config/constants';
 import { createAtomicStore } from './createAtomicStore';
 
 interface ExamState {
@@ -9,6 +10,7 @@ interface ExamState {
     
     // Actions
     setExamData: (teacherName: string, sessions: ExamSession[]) => void;
+    restoreExamData: (data: ExamData | null) => void;
     clearExamData: () => void;
 }
 
@@ -30,12 +32,16 @@ export const useExamStore = createAtomicStore(
                     });
                 },
 
+                restoreExamData: (data) => {
+                    set({ data, isInitialized: true });
+                },
+
                 clearExamData: () => {
                     set({ data: null, isInitialized: true });
                 },
             }),
             {
-                name: 'tdytime_exam_v1',
+                name: STORAGE_KEYS.examStorage,
                 storage: createJSONStorage(() => localStorage),
                 onRehydrateStorage: () => (state) => {
                     if (state) state.isInitialized = true;

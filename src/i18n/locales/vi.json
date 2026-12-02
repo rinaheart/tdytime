@@ -53,7 +53,6 @@
         "oneSession": "1 BUỔI DẠY",
         "completedItem": "Đã hoàn thành",
         "confirm": "Xác nhận",
-        "cancel": "Quay lại",
         "discard": "Bỏ qua",
         "confirmDiscardTitle": "Hủy thay đổi",
         "confirmDiscard": "Nội dung ghi chú đã thay đổi. Bạn có muốn bỏ qua các thay đổi này không?"
@@ -398,13 +397,16 @@
             "historyCount": "Số lịch trong lịch sử: {{count}}",
             "notesCount": "Số ghi chú buổi học: {{count}}",
             "abbreviationsCount": "Số từ viết tắt môn học: {{count}}",
+            "examCount": "Số ca coi thi: {{count}}",
             "exportedAt": "Thời điểm sao lưu: {{date}}",
             "confirmBtn": "Xác nhận khôi phục",
             "cancelBtn": "Hủy bỏ",
-            "exportSuccess": "Đã xuất file sao lưu thành công!",
+            "exportSuccess": "Đã tạo bản sao lưu và bắt đầu tải tệp .json!",
             "restoreSuccess": "Khôi phục dữ liệu thành công!",
             "restoreError": "Khôi phục thất bại: {{error}}",
-            "invalidFile": "File sao lưu không hợp lệ hoặc bị lỗi định dạng."
+            "invalidFile": "File sao lưu không hợp lệ hoặc bị lỗi định dạng.",
+            "fileTooLarge": "File sao lưu quá lớn (>10MB).",
+            "fileReadError": "Không thể đọc tệp sao lưu đã chọn."
         },
         "export": {
             "title": "Quản lý & Xuất file",
@@ -426,13 +428,15 @@
             "description": "Xóa toàn bộ dữ liệu và đưa ứng dụng về mặc định.",
             "confirmReset": "Bạn có chắc chắn muốn xóa tất cả và reset không?",
             "confirmButton": "Xác nhận xóa?",
-            "resetButton": "Reset Ứng dụng"
+            "resetButton": "Reset Ứng dụng",
+            "resetError": "Không thể xóa sạch dữ liệu lịch sử (IndexedDB). Vui lòng thử lại."
         },
         "toast": {
             "abbreviationsSaved": "Đã lưu tên viết tắt.",
             "abbreviationsSuggested": "Đã tạo gợi ý tên viết tắt.",
             "abbreviationsReset": "Đã xóa tất cả tên viết tắt! (Bấm Lưu để áp dụng)",
             "courseTypeSaved": "Đã lưu tùy chỉnh loại tiết giảng.",
+            "courseTypeReset": "Đã khôi phục phân loại mặc định (Hãy bấm Lưu để áp dụng)",
             "thresholdsSaved": "Đã cập nhật cài đặt cảnh báo.",
             "thresholdsReset": "Đã khôi phục mặc định (Hãy bấm Lưu để áp dụng)",
             "csvExported": "Xuất file CSV thành công.",
@@ -855,7 +859,8 @@
         "processing": "Đang xử lý dữ liệu...",
         "parseWeekNotFound": "⚠️ Không tìm thấy dữ liệu tuần (.hitec-td-tkbTuan). Vui lòng kiểm tra lại file HTML.",
         "parseTableNotFound": "⚠️ Không tìm thấy bảng thời khóa biểu (table.table-bordered).",
-        "parseNoWeeks": "⚠️ Không thể trích xuất dữ liệu theo tuần."
+        "parseNoWeeks": "⚠️ Không thể trích xuất dữ liệu theo tuần.",
+        "storageQuotaExceeded": "⚠️ Bộ nhớ trình duyệt đã đầy (QuotaExceeded). Vui lòng sao lưu hoặc xóa bớt dữ liệu cũ trước khi tải file mới."
     },
     "pwa": {
         "offlineReady": "Sẵn sàng hoạt động độc lập (Offline-First)",
@@ -957,5 +962,25 @@
         "configDetail": "Cấu hình chi tiết",
         "collapse": "Thu gọn",
         "resetFailed": "Reset thất bại. Vui lòng reload thủ công."
+    },
+    "backup": {
+        "errors": {
+            "emptyFile": "File sao lưu trống.",
+            "fileTooLarge": "File sao lưu quá lớn (>10MB).",
+            "invalidJson": "Định dạng JSON không hợp lệ.",
+            "invalidStructure": "Cấu trúc dữ liệu sao lưu không hợp lệ.",
+            "unsupportedFormat": "Định dạng tệp sao lưu không được hỗ trợ.",
+            "unsupportedVersion": "Phiên bản định dạng sao lưu không được hỗ trợ.",
+            "missingDataPayload": "Thiếu trường dữ liệu (data payload) trong tệp sao lưu.",
+            "invalidScheduleSchema": "Dữ liệu lịch giảng trong tệp sao lưu không hợp lệ.",
+            "invalidHistorySchema": "Dữ liệu lịch sử trong tệp sao lưu không hợp lệ.",
+            "invalidNotesSchema": "Dữ liệu ghi chú trong tệp sao lưu không hợp lệ.",
+            "invalidAbbreviationsSchema": "Dữ liệu từ viết tắt trong tệp sao lưu không hợp lệ.",
+            "invalidExamSchema": "Dữ liệu lịch coi thi trong tệp sao lưu không hợp lệ.",
+            "invalidPreferencesSchema": "Dữ liệu tùy chỉnh giao diện trong tệp sao lưu không hợp lệ.",
+            "historyReadFailed": "Không thể đọc dữ liệu lịch sử từ bộ nhớ trình duyệt (IndexedDB).",
+            "blobCreationFailed": "Không thể tạo tệp sao lưu JSON.",
+            "downloadFailed": "Không thể khởi tạo quá trình tải tệp sao lưu."
+        }
     }
 }

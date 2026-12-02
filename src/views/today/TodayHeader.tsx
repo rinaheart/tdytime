@@ -3,28 +3,80 @@
  * Includes conditional exam button based on exam proximity.
  */
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { CalendarCheck } from 'lucide-react';
 import { useExamStore } from '@/core/stores/exam.store';
+import { useScheduleStore } from '@/core/stores/schedule.store';
+import { computeCalculatedTime, useDayClock } from '@/core/hooks/useCalculatedTime';
 import { getExamProximity, getUpcomingExamCount, hasOngoingExam } from '@/core/exam/exam.utils';
 
 interface TodayHeaderProps {
     dayOfWeekIdx: number;
     dateInfo: { day: string; month: string; year: number };
     greeting: string;
+    nowTs?: number;
 }
 
 const EMPTY_ARRAY = [] as never[];
-const TodayHeader: React.FC<TodayHeaderProps> = ({ dayOfWeekIdx, dateInfo, greeting }) => {
+const TodayHeader: React.FC<TodayHeaderProps> = ({ dayOfWeekIdx, dateInfo, greeting, nowTs }) => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const examSessions = useExamStore((s) => s.data?.sessions) || EMPTY_ARRAY;
+    const isMockEnabled = useScheduleStore((s) => s.isMockEnabled);
+    const mockState = useScheduleStore((s) => s.mockState);
+    const dayClock = useDayClock();
 
-    const proximity = useMemo(() => getExamProximity(examSessions), [examSessions]);
-    const upcomingCount = useMemo(() => getUpcomingExamCount(examSessions, 7), [examSessions]);
-    const isOngoing = useMemo(() => hasOngoingExam(examSessions), [examSessions]);
+    const [examWakeupTs, setExamWakeupTs] = useState<number | null>(null);
+    const baseNowTs = nowTs ?? dayClock.getTime();
+    const effectiveNowTs = examWakeupTs !== null && examWakeupTs > baseNowTs ? examWakeupTs : baseNowTs;
+
+    // Wake up precisely at the next exam start/end boundary within 24h (mock-aware)
+    useEffect(() => {
+        if (examSessions.length === 0) return;
+
+        let timerId: ReturnType<typeof setTimeout> | null = null;
+        let cancelled = false;
+
+        const scheduleFrom = (referenceTs: number) => {
+            const horizon = referenceTs + 24 * 60 * 60 * 1000;
+            let nextBoundary = Number.POSITIVE_INFINITY;
+            for (const s of examSessions) {
+                if (s.startTime > referenceTs && s.startTime <= horizon && s.startTime < nextBoundary) {
+                    nextBoundary = s.startTime;
+                }
+                const endBoundary = s.endTime + 1;
+                if (endBoundary > referenceTs && endBoundary <= horizon && endBoundary < nextBoundary) {
+                    nextBoundary = endBoundary;
+                }
+            }
+
+            if (Number.isFinite(nextBoundary)) {
+                let delay = nextBoundary - referenceTs;
+                if (isMockEnabled && mockState && mockState.multiplier > 1) {
+                    delay = delay / mockState.multiplier;
+                }
+                const safeDelay = Math.max(250, Math.min(delay, 3600000));
+                timerId = setTimeout(() => {
+                    if (cancelled) return;
+                    const updatedTs = computeCalculatedTime(isMockEnabled, mockState).getTime();
+                    setExamWakeupTs(updatedTs);
+                    scheduleFrom(updatedTs);
+                }, safeDelay);
+            }
+        };
+
+        scheduleFrom(effectiveNowTs);
+        return () => {
+            cancelled = true;
+            if (timerId !== null) clearTimeout(timerId);
+        };
+    }, [examSessions, isMockEnabled, mockState, effectiveNowTs]);
+
+    const proximity = useMemo(() => getExamProximity(examSessions, effectiveNowTs), [examSessions, effectiveNowTs]);
+    const upcomingCount = useMemo(() => getUpcomingExamCount(examSessions, 7, effectiveNowTs), [examSessions, effectiveNowTs]);
+    const isOngoing = useMemo(() => hasOngoingExam(examSessions, effectiveNowTs), [examSessions, effectiveNowTs]);
 
     return (
         <header className="px-2 pt-1 pb-8 md:pb-10 flex justify-between items-start">

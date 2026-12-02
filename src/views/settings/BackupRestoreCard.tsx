@@ -10,7 +10,7 @@ import { backupService, type BackupFile, type BackupSummary } from '@/core/backu
 
 interface BackupRestoreCardProps {
     onSuccess: (message: string) => void;
-    onError?: (message: string) => void;
+    onError: (message: string) => void;
 }
 
 const BackupRestoreCard: React.FC<BackupRestoreCardProps> = ({ onSuccess, onError }) => {
@@ -25,6 +25,13 @@ const BackupRestoreCard: React.FC<BackupRestoreCardProps> = ({ onSuccess, onErro
     const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
 
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const resolveErrorMessage = (errorKeyOrMessage: string, fallbackKey = 'settings.backup.invalidFile') => {
+        if (errorKeyOrMessage.startsWith('backup.errors.')) {
+            return t(errorKeyOrMessage, { defaultValue: t(fallbackKey) });
+        }
+        return errorKeyOrMessage;
+    };
 
     const formatTimestamp = (isoString?: string) => {
         if (!isoString) return '';
@@ -50,8 +57,8 @@ const BackupRestoreCard: React.FC<BackupRestoreCardProps> = ({ onSuccess, onErro
             setLastBackupDate(result.summary.exportedAt);
             onSuccess(t('settings.backup.exportSuccess'));
         } catch (err: unknown) {
-            const msg = err instanceof Error ? err.message : 'Export failed';
-            onError?.(msg);
+            const rawMsg = err instanceof Error ? err.message : 'backup.errors.downloadFailed';
+            onError(resolveErrorMessage(rawMsg, 'backup.errors.downloadFailed'));
         } finally {
             setIsExporting(false);
         }
@@ -65,18 +72,27 @@ const BackupRestoreCard: React.FC<BackupRestoreCardProps> = ({ onSuccess, onErro
         e.target.value = '';
 
         if (file.size > 10 * 1024 * 1024) {
-            onError?.('File sao lưu quá lớn (>10MB).');
+            onError(t('settings.backup.fileTooLarge'));
             return;
         }
 
         const reader = new FileReader();
+        reader.onerror = () => {
+            onError(t('settings.backup.fileReadError'));
+        };
         reader.onload = (event) => {
-            const content = event.target?.result as string;
-            if (!content) return;
+            const content = typeof event.target?.result === 'string' ? event.target.result : '';
+            if (!content.trim()) {
+                onError(t('backup.errors.emptyFile'));
+                return;
+            }
 
             const validation = backupService.validateBackupContent(content);
             if (!validation.isValid || !validation.backup || !validation.summary) {
-                onError?.(validation.errorMessage || t('settings.backup.invalidFile'));
+                const msg = validation.errorKey
+                    ? t(validation.errorKey, { defaultValue: validation.errorMessage || t('settings.backup.invalidFile') })
+                    : validation.errorMessage || t('settings.backup.invalidFile');
+                onError(msg);
                 return;
             }
 
@@ -99,11 +115,12 @@ const BackupRestoreCard: React.FC<BackupRestoreCardProps> = ({ onSuccess, onErro
                 setPendingSummary(null);
                 onSuccess(t('settings.backup.restoreSuccess'));
             } else {
-                onError?.(t('settings.backup.restoreError', { error: result.error || 'Unknown' }));
+                const detail = result.error ? resolveErrorMessage(result.error) : 'Unknown';
+                onError(t('settings.backup.restoreError', { error: detail }));
             }
         } catch (err: unknown) {
-            const msg = err instanceof Error ? err.message : 'Restore error';
-            onError?.(t('settings.backup.restoreError', { error: msg }));
+            const rawMsg = err instanceof Error ? err.message : 'Restore error';
+            onError(t('settings.backup.restoreError', { error: resolveErrorMessage(rawMsg) }));
         } finally {
             setIsRestoring(false);
         }
@@ -249,6 +266,13 @@ const BackupRestoreCard: React.FC<BackupRestoreCardProps> = ({ onSuccess, onErro
                                     <Bookmark size={15} className="text-amber-500 shrink-0" />
                                     <span>{t('settings.backup.abbreviationsCount', { count: pendingSummary.abbreviationsCount })}</span>
                                 </div>
+
+                                {typeof pendingSummary.examCount === 'number' && pendingSummary.examCount > 0 && (
+                                    <div className="flex items-center gap-2 text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200/60 dark:border-slate-800">
+                                        <ShieldCheck size={15} className="text-accent-500 shrink-0" />
+                                        <span>{t('settings.backup.examCount', { count: pendingSummary.examCount })}</span>
+                                    </div>
+                                )}
 
                                 <div className="text-[11px] text-slate-400 dark:text-slate-500 pt-1 text-right">
                                     {t('settings.backup.exportedAt', { date: formatTimestamp(pendingSummary.exportedAt) })}

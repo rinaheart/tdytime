@@ -3,7 +3,7 @@
  * Orchestrates WeekAccordion items, filters, and current week jump.
  */
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -52,6 +52,38 @@ const SemesterView: React.FC = () => {
     );
     const [expandedWeeks, setExpandedWeeks] = useState<Record<number, boolean>>({});
     const [toast, setToast] = useState<string | null>(null);
+    const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const showToast = useCallback((message: string, duration = 3500) => {
+        if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
+        setToast(message);
+        toastTimerRef.current = setTimeout(() => {
+            setToast(null);
+            toastTimerRef.current = null;
+        }, duration);
+    }, []);
+
+    const scrollToWeekCard = useCallback((wIdx: number) => {
+        if (scrollTimerRef.current !== null) clearTimeout(scrollTimerRef.current);
+        scrollTimerRef.current = setTimeout(() => {
+            const element = document.getElementById(`week-card-${wIdx}`);
+            if (element && typeof element.scrollIntoView === 'function') {
+                element.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'center',
+                });
+            }
+            scrollTimerRef.current = null;
+        }, 50);
+    }, []);
+
+    useEffect(() => {
+        return () => {
+            if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
+            if (scrollTimerRef.current !== null) clearTimeout(scrollTimerRef.current);
+        };
+    }, []);
 
     const visibleWeekIndices = useMemo(() => {
         return weeksMetadata
@@ -71,18 +103,10 @@ const SemesterView: React.FC = () => {
                 ...prev,
                 [wIdx]: true,
             }));
-            setTimeout(() => {
-                const element = document.getElementById(`week-card-${wIdx}`);
-                if (element) {
-                    element.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'center',
-                    });
-                }
-            }, 100);
+            scrollToWeekCard(wIdx);
             window.history.replaceState({}, document.title);
         }
-    }, [location.state]);
+    }, [location.state, scrollToWeekCard]);
 
     const toggleWeek = (wIdx: number) => {
         setExpandedWeeks((prev) => ({
@@ -113,17 +137,10 @@ const SemesterView: React.FC = () => {
                     ...prev,
                     [currentWIdx]: true,
                 }));
-                const element = document.getElementById(`week-card-${currentWIdx}`);
-                if (element) {
-                    element.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'center',
-                    });
-                }
+                scrollToWeekCard(currentWIdx);
                 return;
             } else {
-                setToast(t('semester.toast.noSchedule', { range: weeksMetadata[currentWIdx].dateRange }));
-                setTimeout(() => setToast(null), 3500);
+                showToast(t('semester.toast.noSchedule', { range: weeksMetadata[currentWIdx].dateRange }), 3500);
                 return;
             }
         }
@@ -133,25 +150,17 @@ const SemesterView: React.FC = () => {
                 ...prev,
                 [0]: true,
             }));
-            const element = document.getElementById('week-card-0');
-            if (element) {
-                element.scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'center',
-                });
-            }
+            scrollToWeekCard(0);
             return;
         }
 
         if (isAfterSemester) {
-            setToast(t('semester.toast.ended'));
-            setTimeout(() => setToast(null), 3000);
+            showToast(t('semester.toast.ended'), 3000);
             return;
         }
 
         const weekRange = getCurrentWeekRange(now);
-        setToast(t('semester.toast.noSchedule', { range: weekRange }));
-        setTimeout(() => setToast(null), 3500);
+        showToast(t('semester.toast.noSchedule', { range: weekRange }), 3500);
     };
 
     if (weeksMetadata.length === 0) {
@@ -266,8 +275,8 @@ const SemesterView: React.FC = () => {
                     const isExpanded = expandedWeeks[wIdx] ?? isDefaultExpanded;
 
                     return (
-                        <LazyRender key={wIdx} placeholderHeight={80} rootMargin="1000px">
-                            <div className="w-full">
+                        <div key={wIdx} id={`week-card-${wIdx}`} className="w-full">
+                            <LazyRender placeholderHeight={80} rootMargin="1000px" forceRender={isExpanded}>
                                 <WeekAccordion
                                     weekSessions={weekSessions}
                                     weekIdx={wIdx}
@@ -280,8 +289,8 @@ const SemesterView: React.FC = () => {
                                     now={now}
                                     abbreviations={abbreviations!}
                                 />
-                            </div>
-                        </LazyRender>
+                            </LazyRender>
+                        </div>
                     );
                 })}
             </div>

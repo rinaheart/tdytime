@@ -7,13 +7,15 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useScheduleStore } from '@/core/stores';
+import { useScheduleStore, useUIStore } from '@/core/stores';
 
 const DangerZoneCard: React.FC = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const resetAll = useScheduleStore((s) => s.resetAll);
+    const setToast = useUIStore((s) => s.setToast);
     const [isConfirming, setIsConfirming] = useState(false);
+    const [isResetting, setIsResetting] = useState(false);
     const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => () => {
@@ -21,10 +23,23 @@ const DangerZoneCard: React.FC = () => {
     }, []);
 
     const handleClick = async () => {
+        if (isResetting) return;
         if (isConfirming) {
-            await resetAll();
-            setIsConfirming(false);
-            navigate('/', { replace: true });
+            if (timeoutRef.current) {
+                clearTimeout(timeoutRef.current);
+                timeoutRef.current = null;
+            }
+            setIsResetting(true);
+            try {
+                await resetAll();
+                setIsConfirming(false);
+                navigate('/', { replace: true });
+            } catch {
+                setIsConfirming(false);
+                setToast(t('settings.dangerZone.resetError'), 'error');
+            } finally {
+                setIsResetting(false);
+            }
         } else {
             setIsConfirming(true);
             timeoutRef.current = setTimeout(() => setIsConfirming(false), 3000);
@@ -43,7 +58,8 @@ const DangerZoneCard: React.FC = () => {
                 <button
                     type="button"
                     onClick={handleClick}
-                    className={`w-full h-12 border rounded-xl text-sm font-black transition-all flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${isConfirming
+                    disabled={isResetting}
+                    className={`w-full h-12 border rounded-xl text-sm font-black transition-all flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:opacity-50 ${isConfirming
                         ? 'bg-red-600 text-white border-red-600 hover:bg-red-700 shadow-sm'
                         : 'bg-red-50 dark:bg-red-900/10 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800 hover:bg-red-100 dark:hover:bg-red-900/20'
                         }`}

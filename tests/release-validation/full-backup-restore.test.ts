@@ -85,12 +85,13 @@ describe('PHASE 2 & 4: Full Backup Export & Atomic Restore Validation', () => {
     };
 
     it('1. Exports full backup with all data tiers and valid schema', async () => {
-        const downloadSpy = vi.spyOn(backupService, 'triggerDownload').mockImplementation(() => {});
+        const downloadSpy = vi.spyOn(backupService, 'triggerDownload').mockReturnValue(true);
 
         localStorage.setItem('last_schedule_data', JSON.stringify(sampleVietnameseSchedule));
         localStorage.setItem('global_abbreviations', JSON.stringify({ 'Giải phẫu học': 'GPH' }));
-        localStorage.setItem('tdytime_theme', 'dark');
-        localStorage.setItem('accent-theme', 'theme-emerald');
+        localStorage.setItem('color-theme', 'dark');
+        localStorage.setItem('accent-theme', 'themeGreen');
+        localStorage.setItem('language', 'vi');
         localStorage.setItem(
             'tdy_session_notes',
             JSON.stringify({
@@ -110,6 +111,8 @@ describe('PHASE 2 & 4: Full Backup Export & Atomic Restore Validation', () => {
         expect(result.file.data.notes?.['MED101-Mon-1-4']).toBe('Nhắc sinh viên chuẩn bị găng tay y tế.');
         expect(result.file.data.abbreviations['Giải phẫu học']).toBe('GPH');
         expect(result.file.data.preferences.theme).toBe('dark');
+        expect(result.file.data.preferences.accentTheme).toBe('themeGreen');
+        expect(result.file.data.preferences.language).toBe('vi');
 
         expect(result.summary.hasActiveSchedule).toBe(true);
         expect(result.summary.historyCount).toBe(1);
@@ -182,7 +185,8 @@ describe('PHASE 2 & 4: Full Backup Export & Atomic Restore Validation', () => {
                 },
                 preferences: {
                     theme: 'dark',
-                    accentTheme: 'theme-violet',
+                    accentTheme: 'themeViolet',
+                    language: 'vi',
                 },
             },
         };
@@ -206,10 +210,13 @@ describe('PHASE 2 & 4: Full Backup Export & Atomic Restore Validation', () => {
 
         const historyItems = await historyService.getAll();
         expect(historyItems.length).toBe(1);
+        expect(historyItems[0].id).toBe('hist-1');
+        expect(historyItems[0].savedAt).toBe(1756000000000);
         expect(historyItems[0].teacher).toBe('GS.TS. Trần Quốc Hùng 🇻🇳');
 
-        expect(localStorage.getItem('tdytime_theme')).toBe('dark');
-        expect(localStorage.getItem('accent-theme')).toBe('theme-violet');
+        expect(localStorage.getItem('color-theme')).toBe('dark');
+        expect(localStorage.getItem('accent-theme')).toBe('themeViolet');
+        expect(localStorage.getItem('language')).toBe('vi');
     });
 
     it('5. Atomic rollback: restores previous state if an error occurs during restore', async () => {
@@ -219,8 +226,9 @@ describe('PHASE 2 & 4: Full Backup Export & Atomic Restore Validation', () => {
             JSON.stringify({ state: { notes: { ORIGINAL_NOTE: 'Dữ liệu gốc' } }, version: 0 }),
         );
 
-        const originalSave = historyService.save;
-        historyService.save = vi.fn().mockRejectedValueOnce(new Error('Simulated IndexedDB Write Failure'));
+        const replaceSpy = vi
+            .spyOn(historyService, 'replaceAllStrict')
+            .mockRejectedValueOnce(new Error('Simulated IndexedDB Write Failure'));
 
         const faultyBackup: BackupFile = {
             format: BACKUP_FORMAT,
@@ -253,6 +261,6 @@ describe('PHASE 2 & 4: Full Backup Export & Atomic Restore Validation', () => {
         const rolledBackNotes = JSON.parse(localStorage.getItem('tdy_session_notes') || '{}');
         expect(rolledBackNotes.state.notes.ORIGINAL_NOTE).toBe('Dữ liệu gốc');
 
-        historyService.save = originalSave;
+        replaceSpy.mockRestore();
     });
 });

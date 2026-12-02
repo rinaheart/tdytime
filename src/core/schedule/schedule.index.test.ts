@@ -104,4 +104,32 @@ describe('buildScheduleIndex', () => {
         expect(result[1].courseCode).toBe('DAY1-PM');
         expect(result[2].courseCode).toBe('DAY2');
     });
+
+    it('generates distinct IDs for parallel sessions sharing courseCode and timeSlot across rooms/groups', () => {
+        const data = {
+            weeks: [
+                {
+                    weekNumber: 20,
+                    dateRange: '12/04/2026 - 18/04/2026',
+                    days: {
+                        Monday: {
+                            morning: [
+                                { courseCode: 'CS101', timeSlot: '1-3', room: 'A101', group: 'Nhóm 1', className: 'CNTT1', type: CourseType.LT },
+                                { courseCode: 'CS101', timeSlot: '1-3', room: 'A102', group: 'Nhóm 2', className: 'CNTT2', type: CourseType.LT },
+                            ],
+                            afternoon: [],
+                            evening: [],
+                            night: [],
+                        },
+                    },
+                },
+            ],
+        } as unknown as ScheduleData;
+
+        const result = buildScheduleIndex(data);
+        expect(result).toHaveLength(2);
+        expect(result[0].id).toContain('w20-d0-morning-cs101-1-3');
+        expect(result[1].id).toContain('w20-d0-morning-cs101-1-3');
+        expect(result[0].id).not.toBe(result[1].id);
+    });
 });

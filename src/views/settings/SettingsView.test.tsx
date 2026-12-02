@@ -13,10 +13,12 @@ import { MemoryRouter } from 'react-router-dom';
 import '@/i18n/config';
 import SettingsView from './SettingsView';
 import { useScheduleStore } from '@/core/stores/schedule.store';
+import { useUIStore } from '@/core/stores';
 import { CourseType } from '@/core/schedule/schedule.types';
 
 describe('SettingsView — Segmented Bento Hub & Clear Cache Verification', () => {
     beforeEach(() => {
+        useUIStore.setState({ toast: { message: null, type: 'success' } });
         useScheduleStore.setState({
             data: {
                 metadata: {
@@ -170,6 +172,9 @@ describe('SettingsView — Segmented Bento Hub & Clear Cache Verification', () =
         fireEvent.click(periodsTrigger);
         expect(screen.getByRole('dialog')).toBeDefined();
         expect(screen.getByText(/07:00 - 07:45/)).toBeDefined();
+        expect(screen.getByText(/10:40 - 11:25/)).toBeDefined();
+        expect(screen.getByText(/18:50 - 19:35/)).toBeDefined();
+        expect(screen.queryByText(/Tiết 10|Period 10/i)).toBeNull();
 
         // Close with Escape
         fireEvent.keyDown(window, { key: 'Escape' });
@@ -181,5 +186,29 @@ describe('SettingsView — Segmented Bento Hub & Clear Cache Verification', () =
         });
         fireEvent.click(changelogTrigger);
         expect(screen.getByRole('dialog')).toBeDefined();
+    });
+
+    it('5. CourseTypeCard Reset emits courseTypeReset toast and common.cancel resolves to Hủy/Cancel without duplicate override', async () => {
+        const i18n = (await import('@/i18n/config')).default;
+        expect(i18n.t('common.cancel', { lng: 'vi' })).toBe('Hủy');
+        expect(i18n.t('common.cancel', { lng: 'en' })).toBe('Cancel');
+        expect(i18n.t('common.back', { lng: 'vi' })).toBe('Quay lại');
+
+        render(
+            <MemoryRouter>
+                <SettingsView />
+            </MemoryRouter>,
+        );
+
+        const coursesTab = screen.getByRole('tab', { name: /Môn học|Courses/i });
+        fireEvent.click(coursesTab);
+
+        const resetButtons = screen.getAllByRole('button', { name: /Mặc định|Default|Reset/i });
+        // Second Reset button belongs to CourseTypeCard
+        fireEvent.click(resetButtons[resetButtons.length - 1]);
+
+        const toast = useUIStore.getState().toast;
+        expect(toast?.type).toBe('success');
+        expect(toast?.message).toMatch(/phân loại mặc định|course types to default/i);
     });
 });

@@ -22,6 +22,8 @@ import { parseScheduleHTML, sanitizeScheduleData } from '../schedule/parser';
 import { DEFAULT_THRESHOLDS, STORAGE_KEYS } from '../config/constants';
 import { yieldToMain } from '../utils/scheduler';
 import { useUIStore } from './ui.store';
+import { useExamStore } from './exam.store';
+import { useAnalyticsStore } from './analytics.store';
 import { createAtomicStore } from './createAtomicStore';
 
 let cachedDefaultTimezone: string | null = null;
@@ -61,7 +63,7 @@ interface ScheduleState {
 
     // Actions
     processLoadedData: (data: ScheduleData, t: (key: string, opts?: Record<string, unknown>) => string, lang: string) => Promise<void>;
-    handleFileUpload: (content: string, t: (key: string, opts?: Record<string, unknown>) => string, lang: string) => void;
+    handleFileUpload: (content: string, t: (key: string, opts?: Record<string, unknown>) => string, lang: string) => Promise<boolean>;
     jumpToCurrentWeek: (data: ScheduleData) => void;
     setCurrentWeekIndex: (idx: number | ((prev: number) => number)) => void;
     setThresholds: (thresholds: Thresholds) => void;
@@ -168,88 +170,118 @@ const scheduleStoreBase = create<ScheduleState>((set, get) => ({
     processLoadedData: async (parsedData, t, lang) => {
         set({ isProcessing: true });
 
-        const sanitizedData = sanitizeScheduleData(parsedData);
-        const now = new Date();
-        now.setHours(0, 0, 0, 0);
-
-        let message = '';
-        let targetWeekIdx = 0;
-
-        const firstWeekStart = parseDateFromRange(sanitizedData.weeks[0].dateRange, 'start');
-        const lastWeekEnd = parseDateFromRange(sanitizedData.weeks[sanitizedData.weeks.length - 1].dateRange, 'end');
-
-        if (firstWeekStart && lastWeekEnd) {
-            const locale = lang === 'vi' ? 'vi-VN' : 'en-US';
-            if (now > lastWeekEnd) {
-                message = t('success.loadedPast', { date: lastWeekEnd.toLocaleDateString(locale) });
-                targetWeekIdx = parsedData.weeks.length - 1;
-            } else if (now < firstWeekStart) {
-                message = t('success.loadedFuture', { date: firstWeekStart.toLocaleDateString(locale) });
-                targetWeekIdx = 0;
-            } else {
-                targetWeekIdx = findCurrentWeekIndex(parsedData);
-                message = t('success.loadedCurrent');
+        try {
+            if (!parsedData || !Array.isArray(parsedData.weeks) || parsedData.weeks.length === 0) {
+                throw new Error('error.invalidStructure');
             }
-        } else {
-            message = t('success.loaded');
+
+            const sanitizedData = sanitizeScheduleData(parsedData);
+            if (!Array.isArray(sanitizedData.weeks) || sanitizedData.weeks.length === 0) {
+                throw new Error('error.invalidStructure');
+            }
+
+            const now = new Date();
+            now.setHours(0, 0, 0, 0);
+
+            let message = '';
+            let targetWeekIdx = 0;
+
+            const firstWeekStart = parseDateFromRange(sanitizedData.weeks[0].dateRange, 'start');
+            const lastWeekEnd = parseDateFromRange(sanitizedData.weeks[sanitizedData.weeks.length - 1].dateRange, 'end');
+
+            if (firstWeekStart && lastWeekEnd) {
+                const locale = lang === 'vi' ? 'vi-VN' : 'en-US';
+                if (now > lastWeekEnd) {
+                    message = t('success.loadedPast', { date: lastWeekEnd.toLocaleDateString(locale) });
+                    targetWeekIdx = sanitizedData.weeks.length - 1;
+                } else if (now < firstWeekStart) {
+                    message = t('success.loadedFuture', { date: firstWeekStart.toLocaleDateString(locale) });
+                    targetWeekIdx = 0;
+                } else {
+                    targetWeekIdx = findCurrentWeekIndex(sanitizedData);
+                    message = t('success.loadedCurrent');
+                }
+            } else {
+                message = t('success.loaded');
+            }
+
+            const metrics = calculateMetrics(sanitizedData);
+
+            // Retain global abbreviations when loading a new file
+            const currentAbbr = get().abbreviations;
+            const mergedAbbr = { ...currentAbbr, ...(sanitizedData.abbreviations || {}) };
+            sanitizedData.abbreviations = mergedAbbr;
+
+            // Persist the newly sanitized data BEFORE mutating in-memory store state so QuotaExceededError preserves previous valid schedule
+            try {
+                localStorage.setItem(STORAGE_KEYS.activeSchedule, JSON.stringify(sanitizedData));
+            } catch {
+                throw new Error('error.storageQuotaExceeded');
+            }
+
+            await historyService.save(sanitizedData);
+
+            const sessions = buildScheduleIndex(sanitizedData, { timezone: get().userTimezone });
+            const historyList = await historyService.getAll();
+
+            set({
+                data: sanitizedData,
+                metrics,
+                overrides: sanitizedData.overrides || {},
+                abbreviations: mergedAbbr,
+                sessionsIndex: sessions,
+                semesterBounds: calculateSemesterBounds(sessions),
+                maxWeekIdx: calculateMaxWeekIdx(sessions),
+                error: null,
+                currentWeekIndex: targetWeekIdx,
+                isProcessing: false,
+                isInitialized: true,
+                historyList,
+            });
+
+            useUIStore.getState().setToast(message);
+        } finally {
+            set({ isProcessing: false });
         }
-
-        const metrics = calculateMetrics(sanitizedData);
-        
-        // Retain global abbreviations when loading a new file
-        const currentAbbr = get().abbreviations;
-        const mergedAbbr = { ...currentAbbr, ...(sanitizedData.abbreviations || {}) };
-        sanitizedData.abbreviations = mergedAbbr;
-
-        // Persist the newly sanitized data
-        localStorage.setItem(STORAGE_KEYS.activeSchedule, JSON.stringify(sanitizedData));
-        await historyService.save(sanitizedData);
-
-        const sessions = buildScheduleIndex(sanitizedData, { timezone: get().userTimezone });
-
-        set({
-            data: sanitizedData,
-            metrics,
-            overrides: sanitizedData.overrides || {},
-            abbreviations: mergedAbbr,
-            sessionsIndex: sessions,
-            semesterBounds: calculateSemesterBounds(sessions),
-            maxWeekIdx: calculateMaxWeekIdx(sessions),
-            error: null,
-            currentWeekIndex: targetWeekIdx,
-            isProcessing: false,
-            isInitialized: true,
-            historyList: await historyService.getAll(),
-        });
-        
-        useUIStore.getState().setToast(message);
     },
 
-    handleFileUpload: (content, t, lang) => {
+    handleFileUpload: async (content, t, lang) => {
         try {
-            if (!content || content.trim().length === 0) throw new Error(t('error.noData'));
+            if (!content || content.trim().length === 0) throw new Error('error.noData');
 
-            if (content.trim().startsWith('{')) {
-                const parsedJson = JSON.parse(content) as ScheduleData;
-                if (parsedJson.weeks && parsedJson.metadata) {
-                    get().processLoadedData(parsedJson, t, lang);
-                    return;
+            const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
+            if (
+                content.length > MAX_UPLOAD_BYTES ||
+                (typeof TextEncoder !== 'undefined' && new TextEncoder().encode(content).length > MAX_UPLOAD_BYTES)
+            ) {
+                throw new Error('upload.errors.fileTooLarge');
+            }
+
+            const trimmed = content.trim();
+            if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+                const parsedJson: unknown = JSON.parse(content);
+                if (!isValidUploadedSchedule(parsedJson)) {
+                    throw new Error('error.invalidStructure');
                 }
-                throw new Error(t('error.invalidStructure'));
+                await get().processLoadedData(parsedJson, t, lang);
+                return true;
             }
 
             const parsedData = parseScheduleHTML(content);
-            if (parsedData && parsedData.weeks.length > 0) {
-                get().processLoadedData(parsedData, t, lang);
-            } else {
-                throw new Error(t('error.noData'));
+            if (parsedData && Array.isArray(parsedData.weeks) && parsedData.weeks.length > 0) {
+                await get().processLoadedData(parsedData, t, lang);
+                return true;
             }
+            throw new Error('error.noData');
         } catch (err: unknown) {
-            const message = err instanceof Error ? t(err.message) : t('error.noData');
-            set({ 
+            const rawMessage = err instanceof Error ? err.message : 'error.noData';
+            const message = t(rawMessage);
+            set({
                 error: message,
-                isProcessing: false // Ensure processing is reset on error
+                isProcessing: false,
             });
+            useUIStore.getState().setToast(message, 'error');
+            return false;
         }
     },
 
@@ -394,10 +426,37 @@ const scheduleStoreBase = create<ScheduleState>((set, get) => ({
     },
 
     resetAll: async () => {
-        localStorage.removeItem(STORAGE_KEYS.activeSchedule);
-        localStorage.removeItem(STORAGE_KEYS.language);
-        await historyService.clear();
+        // 1. Strictly clear IndexedDB history first — propagate error if IDB transaction fails/aborts
+        await historyService.clearStrict();
+
+        // 2. Clear in-memory & persisted stores
+        useExamStore.getState().clearExamData();
+        useAnalyticsStore.getState().clearAnalytics();
         useUIStore.getState().resetAll();
+
+        // 3. Remove all registered application & legacy storage keys AFTER persist writes
+        const keysToRemove = [
+            STORAGE_KEYS.activeSchedule,
+            STORAGE_KEYS.abbreviations,
+            STORAGE_KEYS.history,
+            STORAGE_KEYS.examStorage,
+            STORAGE_KEYS.legacyExamStorage,
+            STORAGE_KEYS.analytics,
+            STORAGE_KEYS.lastBackupDate,
+            STORAGE_KEYS.legacySessionNotes,
+            STORAGE_KEYS.language,
+            STORAGE_KEYS.colorTheme,
+            STORAGE_KEYS.accentTheme,
+            STORAGE_KEYS.legacyTheme,
+            STORAGE_KEYS.legacyThemeAlt,
+            STORAGE_KEYS.legacyFontSize,
+            STORAGE_KEYS.installPromptDismissed,
+            STORAGE_KEYS.pwaDismissDate,
+            STORAGE_KEYS.debugLogs,
+        ];
+        for (const key of keysToRemove) {
+            localStorage.removeItem(key);
+        }
 
         set({
             data: null,
@@ -414,7 +473,7 @@ const scheduleStoreBase = create<ScheduleState>((set, get) => ({
             sessionsIndex: [],
             semesterBounds: null,
             maxWeekIdx: -1,
-            userTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            userTimezone: getDefaultTimezone(),
         });
     },
 }));
@@ -452,4 +511,28 @@ function findCurrentWeekIndex(data: ScheduleData): number {
     if (lastWeekEnd && now > lastWeekEnd) return data.weeks.length - 1;
 
     return -1; // Within semester bounds but week not explicitly in data (empty week gap)
+}
+
+const UPLOAD_FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function hasForbiddenKeys(obj: Record<string, unknown>): boolean {
+    return Object.keys(obj).some((key) => UPLOAD_FORBIDDEN_KEYS.has(key));
+}
+
+function isValidUploadedSchedule(value: unknown): value is ScheduleData {
+    if (!isPlainRecord(value) || hasForbiddenKeys(value)) return false;
+    if (!isPlainRecord(value.metadata) || hasForbiddenKeys(value.metadata)) return false;
+    if (!Array.isArray(value.weeks) || value.weeks.length === 0) return false;
+
+    for (const week of value.weeks) {
+        if (!isPlainRecord(week) || hasForbiddenKeys(week)) return false;
+        if (typeof week.dateRange !== 'string' || week.dateRange.trim().length === 0) return false;
+        if (!isPlainRecord(week.days) || hasForbiddenKeys(week.days)) return false;
+    }
+
+    return true;
 }

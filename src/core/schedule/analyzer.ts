@@ -38,52 +38,63 @@ export const calculateMetrics = (data: ScheduleData): Metrics => {
     // Internal helper for localized check if needed, or just use shared one
     const checkIsMain = (t: string) => isMainTeacher(t, mainTeacherName);
 
-    // Check if two time slots overlap
+    // Check if two time slots overlap (rejects empty/non-numeric/inverted slots)
     const isTimeOverlap = (slot1: string, slot2: string) => {
         const parseSlot = (s: string) => {
-            const nums = s.split('-').map(Number);
-            return nums.length === 2 ? { start: nums[0], end: nums[1] } : { start: nums[0], end: nums[0] };
+            const trimmed = (s || '').trim();
+            if (!trimmed) return null;
+            const parts = trimmed.split('-').map((p) => Number(p.trim()));
+            if (parts.length === 1 && Number.isFinite(parts[0]) && parts[0] > 0) {
+                return { start: parts[0], end: parts[0] };
+            }
+            if (
+                parts.length === 2 &&
+                Number.isFinite(parts[0]) &&
+                Number.isFinite(parts[1]) &&
+                parts[0] > 0 &&
+                parts[1] >= parts[0]
+            ) {
+                return { start: parts[0], end: parts[1] };
+            }
+            return null;
         };
         const s1 = parseSlot(slot1);
         const s2 = parseSlot(slot2);
+        if (!s1 || !s2) return false;
         return Math.max(s1.start, s2.start) <= Math.min(s1.end, s2.end);
     };
 
-    // --- Pass 1: Detect Conflicts ---
+    // --- Pass 1: Detect Conflicts (pure, without mutating input ScheduleData) ---
+    let totalConflictsCount = 0;
     data.weeks.forEach((w) => {
         Object.values(w.days).forEach((day) => {
             const parts = day as DaySchedule;
             const allDaySessions = [...parts.morning, ...parts.afternoon, ...parts.evening];
 
-            allDaySessions.forEach((s) => (s.hasConflict = false));
+            for (let i = 0; i < allDaySessions.length; i++) {
+                const s1 = allDaySessions[i];
+                for (let j = i + 1; j < allDaySessions.length; j++) {
+                    const s2 = allDaySessions[j];
+                    const hasValidOverlap = isTimeOverlap(s1.timeSlot, s2.timeSlot);
+                    if (!hasValidOverlap) continue;
 
-            allDaySessions.forEach((s1) => {
-                // Teacher overlap
-                const teacherConflicts = allDaySessions.filter(
-                    (s2) =>
-                        s1 !== s2 &&
+                    const isTeacherConflict =
                         s1.teacher === s2.teacher &&
                         s1.teacher !== 'Unknown' &&
                         s1.teacher !== CHUA_RO &&
-                        isTimeOverlap(s1.timeSlot, s2.timeSlot) &&
-                        (s1.room !== s2.room || s1.courseCode !== s2.courseCode || s1.group !== s2.group),
-                );
+                        (s1.room !== s2.room || s1.courseCode !== s2.courseCode || s1.group !== s2.group);
 
-                // Room overlap
-                const roomConflicts = allDaySessions.filter(
-                    (s2) =>
-                        s1 !== s2 &&
+                    const isRoomConflict =
                         s1.room === s2.room &&
                         s1.room !== CHUA_RO &&
                         s1.room !== 'Unknown' &&
-                        isTimeOverlap(s1.timeSlot, s2.timeSlot) &&
-                        (s1.courseCode !== s2.courseCode || s1.group !== s2.group || s1.teacher !== s2.teacher),
-                );
+                        (s1.courseCode !== s2.courseCode || s1.group !== s2.group || s1.teacher !== s2.teacher);
 
-                if (teacherConflicts.length > 0 || roomConflicts.length > 0) {
-                    s1.hasConflict = true;
+                    if (isTeacherConflict || isRoomConflict) {
+                        totalConflictsCount++;
+                    }
                 }
-            });
+            }
         });
     });
 
@@ -93,15 +104,7 @@ export const calculateMetrics = (data: ScheduleData): Metrics => {
     const heatmapData: number[][] = [];
 
     // --- Pass 2: Calculate Metrics (main teacher only) ---
-    let totalConflictsCount = 0;
     data.weeks.forEach((w) => {
-        // Count conflicts
-        Object.values(w.days).forEach((day) => {
-            const parts = day as DaySchedule;
-            [...parts.morning, ...parts.afternoon, ...parts.evening].forEach((s) => {
-                if (s.hasConflict) totalConflictsCount++;
-            });
-        });
 
         let weekTotal = 0;
         const currentWeekHeatmap: Record<string, number> = {};
@@ -224,55 +227,57 @@ export const calculateMetrics = (data: ScheduleData): Metrics => {
     if (totalConflictsCount > 0) {
         distinctWarnings.push({
             key: 'stats.warningsList.conflicts',
-            params: { count: Math.round(totalConflictsCount / 2) }
+            params: { count: totalConflictsCount }
         });
     }
 
     // --- Conclusions ---
     const conclusions: TranslationItem[] = [];
 
-    // Time distribution
-    const firstHalfWeeks = data.weeks.length / 2;
-    const firstHalfHours = Object.entries(hoursByWeek)
-        .filter(([w]) => parseInt(w) <= firstHalfWeeks)
-        .reduce((acc, [, h]) => acc + h, 0);
+    if (totalHours > 0) {
+        // Time distribution
+        const firstHalfWeeks = data.weeks.length / 2;
+        const firstHalfHours = Object.entries(hoursByWeek)
+            .filter(([w]) => parseInt(w, 10) <= firstHalfWeeks)
+            .reduce((acc, [, h]) => acc + h, 0);
 
-    if (firstHalfHours > totalHours * 0.6) {
-        conclusions.push({ key: 'stats.conclusionsList.earlyFocused' });
-    } else if (firstHalfHours < totalHours * 0.4) {
-        conclusions.push({ key: 'stats.conclusionsList.lateFocused' });
-    } else {
-        conclusions.push({ key: 'stats.conclusionsList.balanced' });
-    }
-
-    // Type dominance
-    if (typeDistribution[CourseType.TH] > typeDistribution[CourseType.LT]) {
-        conclusions.push({
-            key: 'stats.conclusionsList.practiceDominant',
-            params: { percent: Math.round((typeDistribution[CourseType.TH] / totalHours) * 100) }
-        });
-    } else {
-        conclusions.push({
-            key: 'stats.conclusionsList.theoryDominant',
-            params: { percent: Math.round((typeDistribution[CourseType.LT] / totalHours) * 100) }
-        });
-    }
-
-    // Peak time
-    const maxShift = Object.entries(shiftStats).sort((a, b) => b[1].hours - a[1].hours)[0][0];
-    const busyDayIndex = DAYS_OF_WEEK.indexOf(busiestDay.day);
-
-    conclusions.push({
-        key: 'stats.conclusionsList.peakTime',
-        params: {
-            shift: `shifts.${maxShift}`, // Nested key reference
-            day: `days.${busyDayIndex}` // Nested key reference
+        if (firstHalfHours > totalHours * 0.6) {
+            conclusions.push({ key: 'stats.conclusionsList.earlyFocused' });
+        } else if (firstHalfHours < totalHours * 0.4) {
+            conclusions.push({ key: 'stats.conclusionsList.lateFocused' });
+        } else {
+            conclusions.push({ key: 'stats.conclusionsList.balanced' });
         }
-    });
 
-    // Efficiency
-    if (singlePeriodCount > 0 || weekendCount > 0) {
-        conclusions.push({ key: 'stats.conclusionsList.optimizeNeeded' });
+        // Type dominance
+        if (typeDistribution[CourseType.TH] > typeDistribution[CourseType.LT]) {
+            conclusions.push({
+                key: 'stats.conclusionsList.practiceDominant',
+                params: { percent: Math.round((typeDistribution[CourseType.TH] / totalHours) * 100) }
+            });
+        } else {
+            conclusions.push({
+                key: 'stats.conclusionsList.theoryDominant',
+                params: { percent: Math.round((typeDistribution[CourseType.LT] / totalHours) * 100) }
+            });
+        }
+
+        // Peak time
+        const maxShift = Object.entries(shiftStats).sort((a, b) => b[1].hours - a[1].hours)[0][0];
+        const busyDayIndex = DAYS_OF_WEEK.indexOf(busiestDay.day);
+
+        conclusions.push({
+            key: 'stats.conclusionsList.peakTime',
+            params: {
+                shift: `shifts.${maxShift}`, // Nested key reference
+                day: `days.${busyDayIndex}` // Nested key reference
+            }
+        });
+
+        // Efficiency
+        if (singlePeriodCount > 0 || weekendCount > 0) {
+            conclusions.push({ key: 'stats.conclusionsList.optimizeNeeded' });
+        }
     }
 
     return {
@@ -292,7 +297,7 @@ export const calculateMetrics = (data: ScheduleData): Metrics => {
         classDistribution,
         subjectDistribution,
         coTeachers,
-        totalConflicts: Math.round(totalConflictsCount / 2),
+        totalConflicts: totalConflictsCount,
         warnings: distinctWarnings,
         conclusions,
         peakWeekHeatmap,

@@ -45,9 +45,19 @@ const TeachingStructureCard: React.FC = () => {
         const percs = shiftData.map((d) => (d.value / totalSessions) * 100);
         const formatted = percs.map((p) => parseFloat(p.toFixed(1)));
         const currentSum = formatted.reduce((a, b) => a + b, 0);
-        const diff = 100 - currentSum;
+        const diff = parseFloat((100 - currentSum).toFixed(1));
         if (diff !== 0) {
-            formatted[formatted.length - 1] = parseFloat((formatted[formatted.length - 1] + diff).toFixed(1));
+            let targetIdx = -1;
+            let maxVal = -1;
+            for (let i = 0; i < shiftData.length; i++) {
+                if (shiftData[i].value > 0 && formatted[i] + diff >= 0 && shiftData[i].value > maxVal) {
+                    maxVal = shiftData[i].value;
+                    targetIdx = i;
+                }
+            }
+            if (targetIdx !== -1) {
+                formatted[targetIdx] = parseFloat((formatted[targetIdx] + diff).toFixed(1));
+            }
         }
         return formatted.map((p) => p.toFixed(1));
     })();

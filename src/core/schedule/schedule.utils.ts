@@ -30,6 +30,7 @@ export const isMainTeacher = (tName: string, mainTeacherName: string) => {
     if (!tName || tName === CHUA_RO || tName === 'Unknown') return true;
     const main = normalizeTeacherName(mainTeacherName);
     const target = normalizeTeacherName(tName);
+    if (!main || !target) return false;
     return target.includes(main) || main.includes(target);
 };
 
@@ -149,6 +150,7 @@ export const createSessionFilter = (filters: FilterState) => {
         if (filters.className && session.className !== filters.className) return false;
         if (filters.room && session.room !== filters.room) return false;
         if (filters.teacher && !isMainTeacher(session.teacher, filters.teacher)) return false;
+        if (filters.sessionTime && session.sessionTime !== filters.sessionTime) return false;
         return true;
     };
 };

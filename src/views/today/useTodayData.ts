@@ -25,21 +25,30 @@ export const useTodayData = () => {
     const sessionsIndex = useScheduleStore(useShallow(s => s.sessionsIndex));
     const semesterBounds = useScheduleStore(useShallow(s => s.semesterBounds));
     const mockState = useScheduleStore(s => s.mockState);
+    const isMockEnabled = useScheduleStore(s => s.isMockEnabled);
     const teacherName = useScheduleStore(s => s.data?.metadata?.teacher || '');
     const weekData = useScheduleStore(useShallow(s => s.data?.weeks)) || EMPTY_ARRAY;
 
-    const [now, setNow] = useState(new Date());
+    const mockStartLocal = mockState?.startTimeLocal ?? null;
+    const mockStartMock = mockState?.startTimeMock ?? null;
+    const mockMultiplier = mockState?.multiplier ?? 1;
+
+    const [now, setNow] = useState(() =>
+        isMockEnabled && mockStartLocal !== null && mockStartMock !== null
+            ? new Date(mockStartMock + (Date.now() - mockStartLocal) * mockMultiplier)
+            : new Date(),
+    );
 
     /**
      * Logic to compute current time based on MockState if active.
      */
     const getCalculatedTime = useCallback(() => {
-        if (mockState) {
-            const elapsedReal = Date.now() - mockState.startTimeLocal;
-            return new Date(mockState.startTimeMock + elapsedReal * mockState.multiplier);
+        if (isMockEnabled && mockStartLocal !== null && mockStartMock !== null) {
+            const elapsedReal = Date.now() - mockStartLocal;
+            return new Date(mockStartMock + elapsedReal * mockMultiplier);
         }
         return new Date();
-    }, [mockState]);
+    }, [isMockEnabled, mockStartLocal, mockStartMock, mockMultiplier]);
 
     /**
      * Event-based Timer: Reschedules itself only when a state change is expected.
@@ -47,9 +56,11 @@ export const useTodayData = () => {
     useEffect(() => {
         let timerId: ReturnType<typeof setTimeout>;
 
-        const scheduleUpdate = () => {
+        const scheduleUpdate = (syncState = true) => {
             const currentNow = getCalculatedTime();
-            setNow(currentNow);
+            if (syncState) {
+                setNow((prev) => (prev.getTime() === currentNow.getTime() ? prev : currentNow));
+            }
 
             const currentTimeMs = currentNow.getTime();
             
@@ -74,21 +85,21 @@ export const useTodayData = () => {
 
             // 3. Calculate delay (accounting for mock multiplier)
             let delay = nextEventTime - currentTimeMs;
-            if (mockState && mockState.multiplier > 1) {
-                delay = delay / mockState.multiplier;
+            if (isMockEnabled && mockStartLocal !== null && mockMultiplier > 1) {
+                delay = delay / mockMultiplier;
             }
 
             // Cap delay to 1 hour to prevent extreme drifts, but > 1 minute
             const safeDelay = Math.max(1000, Math.min(delay, 3600000));
-            timerId = setTimeout(scheduleUpdate, safeDelay);
+            timerId = setTimeout(() => scheduleUpdate(true), safeDelay);
         };
 
-        scheduleUpdate();
+        scheduleUpdate(false);
 
         const handleSync = () => {
             if (document.visibilityState === 'visible') {
                 clearTimeout(timerId);
-                scheduleUpdate();
+                scheduleUpdate(true);
             }
         };
 
@@ -100,7 +111,7 @@ export const useTodayData = () => {
             document.removeEventListener('visibilitychange', handleSync);
             window.removeEventListener('focus', handleSync);
         };
-    }, [sessionsIndex, getCalculatedTime, mockState]);
+    }, [sessionsIndex, getCalculatedTime, isMockEnabled, mockStartLocal, mockMultiplier]);
 
     // Pre-calculate primitives for dependency arrays to satisfy ESLint exhaustive-deps
     const nowTs = now.getTime();
@@ -143,7 +154,7 @@ export const useTodayData = () => {
     const isWeekEmpty = useMemo(() => {
         if (currentWeekIdx === -1) return true;
         const weekSessions = sessionsIndex.filter(s => s.weekIdx === currentWeekIdx);
-        return !weekSessions.some(s => s.teacher.toLowerCase().includes(teacherName.toLowerCase()));
+        return !weekSessions.some(s => isMainTeacher(s.teacher, teacherName));
     }, [sessionsIndex, currentWeekIdx, teacherName]);
 
     const nextTeaching: NextTeachingInfo | null = useMemo(() => {
@@ -151,12 +162,19 @@ export const useTodayData = () => {
         todayEnd.setHours(23, 59, 59, 999);
         const endOfTodayTs = todayEnd.getTime();
 
-        // Find the first session that starts strictly after today
-        const next = sessionsIndex.find(s => s.startTs > endOfTodayTs);
+        // Find the first main-teacher session that starts strictly after today
+        const next = sessionsIndex.find(
+            s => s.startTs > endOfTodayTs && isMainTeacher(s.teacher, teacherName),
+        );
         if (!next) return null;
 
-        // Get all sessions for that future day
-        const nextSessions = sessionsIndex.filter(s => s.weekIdx === next.weekIdx && s.dayIdx === next.dayIdx);
+        // Get all main-teacher sessions for that future day
+        const nextSessions = sessionsIndex.filter(
+            s =>
+                s.weekIdx === next.weekIdx &&
+                s.dayIdx === next.dayIdx &&
+                isMainTeacher(s.teacher, teacherName),
+        );
 
         return {
             date: new Date(next.startTs),
@@ -164,7 +182,7 @@ export const useTodayData = () => {
             weekIdx: next.weekIdx - 1,
             dayIdx: next.dayIdx
         };
-    }, [sessionsIndex, nowTs]);
+    }, [sessionsIndex, nowTs, teacherName]);
 
     const displayState: DisplayState = useMemo(() => {
         if (sessionsIndex.length === 0) return 'NO_DATA';
@@ -173,10 +191,10 @@ export const useTodayData = () => {
         const startOfDay = new Date(nowTsLocal); startOfDay.setHours(0, 0, 0, 0);
         
         // 1. Semester End Priority (Day-gated transition)
-        // Only trigger AFTER_SEMESTER once the entire day of the last session has passed.
+        // Only trigger AFTER_SEMESTER once the entire day of the last session has passed (local wall-clock contract).
         if (semesterBounds?.end) {
             const endOfDay = new Date(semesterBounds.end);
-            endOfDay.setUTCHours(23, 59, 59, 999);
+            endOfDay.setHours(23, 59, 59, 999);
             if (nowTs > endOfDay.getTime()) {
                 return 'AFTER_SEMESTER';
             }

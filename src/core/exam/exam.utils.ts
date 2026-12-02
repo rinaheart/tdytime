@@ -15,13 +15,15 @@ export type ExamProximity = 'none' | 'distant' | 'upcoming' | 'today';
  * - 'upcoming': Exam within 7 days (but not today)
  * - 'today': Exam happening today (ongoing or starts today)
  */
-export const getExamProximity = (sessions: ExamSession[]): ExamProximity => {
+export const getExamProximity = (
+    sessions: ExamSession[],
+    now: number = Date.now(),
+): ExamProximity => {
     if (!sessions || sessions.length === 0) return 'none';
 
-    const now = Date.now();
-    const todayStart = new Date();
+    const todayStart = new Date(now);
     todayStart.setHours(0, 0, 0, 0);
-    const todayEnd = new Date();
+    const todayEnd = new Date(now);
     todayEnd.setHours(23, 59, 59, 999);
 
     const sevenDays = now + 7 * 24 * 60 * 60 * 1000;
@@ -52,8 +54,11 @@ export const getExamProximity = (sessions: ExamSession[]): ExamProximity => {
 /**
  * getUpcomingExamCount — Count exams within N days from now
  */
-export const getUpcomingExamCount = (sessions: ExamSession[], days: number = 7): number => {
-    const now = Date.now();
+export const getUpcomingExamCount = (
+    sessions: ExamSession[],
+    days: number = 7,
+    now: number = Date.now(),
+): number => {
     const threshold = now + days * 24 * 60 * 60 * 1000;
     let count = 0;
     for (let i = 0; i < sessions.length; i++) {
@@ -68,8 +73,10 @@ export const getUpcomingExamCount = (sessions: ExamSession[], days: number = 7):
 /**
  * hasOngoingExam — Check if any exam is happening right now
  */
-export const hasOngoingExam = (sessions: ExamSession[]): boolean => {
-    const now = Date.now();
+export const hasOngoingExam = (
+    sessions: ExamSession[],
+    now: number = Date.now(),
+): boolean => {
     return sessions.some(s => s.startTime <= now && s.endTime >= now);
 };
 

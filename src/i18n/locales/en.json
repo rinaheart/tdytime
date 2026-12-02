@@ -53,7 +53,6 @@
         "oneSession": "1 SESSION",
         "completedItem": "Completed",
         "confirm": "Confirm",
-        "cancel": "Cancel",
         "discard": "Discard",
         "confirmDiscardTitle": "Discard Changes",
         "confirmDiscard": "Your changes will be lost. Discard anyway?"
@@ -399,13 +398,16 @@
             "historyCount": "Timetable history items: {{count}}",
             "notesCount": "Session notes: {{count}}",
             "abbreviationsCount": "Custom abbreviations: {{count}}",
+            "examCount": "Exam supervision sessions: {{count}}",
             "exportedAt": "Backup created: {{date}}",
             "confirmBtn": "Confirm & Restore",
             "cancelBtn": "Cancel",
-            "exportSuccess": "Backup file downloaded successfully!",
+            "exportSuccess": "Backup created and .json download started!",
             "restoreSuccess": "Data restored successfully!",
             "restoreError": "Restore failed: {{error}}",
-            "invalidFile": "Invalid backup file or corrupted format."
+            "invalidFile": "Invalid backup file or corrupted format.",
+            "fileTooLarge": "Backup file is too large (>10MB).",
+            "fileReadError": "Unable to read the selected backup file."
         },
         "export": {
             "title": "Export Data",
@@ -427,13 +429,15 @@
             "description": "Destructive actions and system resets.",
             "confirmReset": "Are you sure you want to delete all data and reload?",
             "confirmButton": "Confirm Reset?",
-            "resetButton": "Clear Data & Reload"
+            "resetButton": "Clear Data & Reload",
+            "resetError": "Failed to clear history storage (IndexedDB). Please try again."
         },
         "toast": {
             "abbreviationsSaved": "Abbreviations saved.",
             "abbreviationsSuggested": "Abbreviations suggested.",
             "abbreviationsReset": "Abbreviations cleared. (Click Save to apply)",
             "courseTypeSaved": "Course type customization saved.",
+            "courseTypeReset": "Reset course types to default. (Click Save to apply)",
             "thresholdsSaved": "Warning thresholds updated.",
             "thresholdsReset": "Reset to defaults. (Click Save to apply)",
             "csvExported": "CSV exported successfully.",
@@ -856,7 +860,8 @@
         "processing": "Processing data...",
         "parseWeekNotFound": "⚠️ Week data not found (.hitec-td-tkbTuan). Please check HTML file.",
         "parseTableNotFound": "⚠️ Timetable table not found (table.table-bordered).",
-        "parseNoWeeks": "⚠️ No weekly data could be extracted."
+        "parseNoWeeks": "⚠️ No weekly data could be extracted.",
+        "storageQuotaExceeded": "⚠️ Browser storage quota exceeded. Please back up or clear old data before uploading a new file."
     },
     "pwa": {
         "offlineReady": "Offline-First Ready",
@@ -958,5 +963,25 @@
         "configDetail": "Detailed Config",
         "collapse": "Collapse",
         "resetFailed": "Reset failed. Please reload manually."
+    },
+    "backup": {
+        "errors": {
+            "emptyFile": "Backup file is empty.",
+            "fileTooLarge": "Backup file is too large (>10MB).",
+            "invalidJson": "Invalid JSON format.",
+            "invalidStructure": "Invalid backup data structure.",
+            "unsupportedFormat": "Unsupported backup file format.",
+            "unsupportedVersion": "Unsupported backup format version.",
+            "missingDataPayload": "Missing data payload in backup file.",
+            "invalidScheduleSchema": "Invalid teaching schedule schema in backup file.",
+            "invalidHistorySchema": "Invalid history schema in backup file.",
+            "invalidNotesSchema": "Invalid notes schema in backup file.",
+            "invalidAbbreviationsSchema": "Invalid abbreviations schema in backup file.",
+            "invalidExamSchema": "Invalid exam supervision schema in backup file.",
+            "invalidPreferencesSchema": "Invalid preferences schema in backup file.",
+            "historyReadFailed": "Failed to read history data from browser storage (IndexedDB).",
+            "blobCreationFailed": "Failed to create backup JSON file.",
+            "downloadFailed": "Failed to initiate backup file download."
+        }
     }
 }

@@ -3,7 +3,7 @@
  * Hash-based routing for PWA compatibility (back button works).
  */
 
-import React, { lazy, Suspense } from 'react';
+import React, { lazy, Suspense, useEffect } from 'react';
 import { createHashRouter, Navigate, useRouteError } from 'react-router-dom';
 import { useScheduleStore } from '../core/stores/schedule.store';
 import { useExamStore } from '../core/stores/exam.store';
@@ -65,11 +65,17 @@ const RequireData = ({ children }: { children: React.ReactNode }) => {
     const hasData = useScheduleStore((s) => !!s.data);
     const isInitExam = useExamStore((s) => s.isInitialized);
     const hasExamData = useExamStore((s) => !!s.data);
+    const currentLang = i18n.language || 'vi';
+
+    useEffect(() => {
+        if (isInitSchedule && isInitExam && (hasData || hasExamData)) {
+            void loadLanguage(currentLang);
+        }
+    }, [isInitSchedule, isInitExam, hasData, hasExamData, currentLang]);
 
     if (!isInitSchedule || !isInitExam) return <LoadingFallback />;
     if (!hasData && !hasExamData) return <Navigate to="/" replace />;
-    
-    void loadLanguage(i18n.language || 'vi');
+
     return <>{children}</>;
 };
 

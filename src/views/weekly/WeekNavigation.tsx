@@ -6,7 +6,8 @@ import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, Zap, Columns, LayoutTemplate, Search } from 'lucide-react';
 import { useScheduleStore } from '@/core/stores';
-import { isCurrentWeek, getCurrentWeekRange } from '@/core/schedule/schedule.utils';
+import { isCurrentWeek, getCurrentWeekRange, parseDateFromRange } from '@/core/schedule/schedule.utils';
+import { useDayClock } from '@/core/hooks/useCalculatedTime';
 
 const DATE_RANGE_REGEX = /\d{2}\/\d{2}\/\d{4}/g;
 
@@ -25,11 +26,40 @@ const WeekNavigation: React.FC<WeekNavigationProps> = ({ viewMode, onToggleViewM
     const setCurrentWeekIndex = useScheduleStore((s) => s.setCurrentWeekIndex);
     const jumpToCurrentWeek = useScheduleStore((s) => s.jumpToCurrentWeek);
 
-    const now = useMemo(() => new Date(), []);
+    const now = useDayClock();
     const weeks = useMemo(() => data?.weeks || [], [data?.weeks]);
     const week = currentWeekIndex === -1 ? undefined : weeks[currentWeekIndex];
-    const isFirst = currentWeekIndex <= 0;
-    const isLast = currentWeekIndex >= weeks.length - 1;
+
+    const gapNeighbors = useMemo(() => {
+        if (currentWeekIndex !== -1 || weeks.length === 0) {
+            return { prevIdx: -1, nextIdx: -1 };
+        }
+        const todayMidnight = new Date(now);
+        todayMidnight.setHours(0, 0, 0, 0);
+        const todayMs = todayMidnight.getTime();
+
+        let prevIdx = -1;
+        let nextIdx = -1;
+
+        weeks.forEach((w, idx) => {
+            const start = parseDateFromRange(w.dateRange, 'start');
+            const end = parseDateFromRange(w.dateRange, 'end');
+            if (end && end.getTime() < todayMs) {
+                prevIdx = idx;
+            }
+            if (nextIdx === -1 && start && start.getTime() > todayMs) {
+                nextIdx = idx;
+            }
+        });
+
+        if (prevIdx === -1 && nextIdx === -1 && weeks.length > 0) {
+            nextIdx = 0;
+        }
+        return { prevIdx, nextIdx };
+    }, [currentWeekIndex, weeks, now]);
+
+    const canGoPrev = currentWeekIndex === -1 ? gapNeighbors.prevIdx !== -1 : currentWeekIndex > 0;
+    const canGoNext = currentWeekIndex === -1 ? gapNeighbors.nextIdx !== -1 : currentWeekIndex < weeks.length - 1;
 
     const isCurrent = currentWeekIndex === -1 || (week ? isCurrentWeek(week.dateRange, now) : false);
 
@@ -103,16 +133,32 @@ const WeekNavigation: React.FC<WeekNavigationProps> = ({ viewMode, onToggleViewM
 
                 <div className="flex bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden h-11">
                     <button 
-                        onClick={() => setCurrentWeekIndex((i) => (i === -1 ? 0 : Math.max(0, i - 1)))} 
-                        disabled={isFirst && currentWeekIndex !== -1} 
+                        onClick={() =>
+                            setCurrentWeekIndex((i) =>
+                                i === -1
+                                    ? gapNeighbors.prevIdx !== -1
+                                        ? gapNeighbors.prevIdx
+                                        : 0
+                                    : Math.max(0, i - 1),
+                            )
+                        }
+                        disabled={!canGoPrev}
                         aria-label="Previous Week" 
                         className="px-4 h-full hover:bg-accent-50 dark:hover:bg-accent-950/40 text-accent-600 dark:text-accent-400 disabled:opacity-30 disabled:text-slate-400 border-r border-slate-200 dark:border-slate-800 transition-colors"
                     >
                         <ChevronLeft size={20} />
                     </button>
                     <button 
-                        onClick={() => setCurrentWeekIndex((i) => (i === -1 ? weeks.length - 1 : Math.min(weeks.length - 1, i + 1)))} 
-                        disabled={isLast} 
+                        onClick={() =>
+                            setCurrentWeekIndex((i) =>
+                                i === -1
+                                    ? gapNeighbors.nextIdx !== -1
+                                        ? gapNeighbors.nextIdx
+                                        : weeks.length - 1
+                                    : Math.min(weeks.length - 1, i + 1),
+                            )
+                        }
+                        disabled={!canGoNext}
                         aria-label="Next Week" 
                         className="px-4 h-full hover:bg-accent-50 dark:hover:bg-accent-950/40 text-accent-600 dark:text-accent-400 disabled:opacity-30 disabled:text-slate-400 transition-colors"
                     >

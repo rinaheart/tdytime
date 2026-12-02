@@ -69,7 +69,6 @@ const WeekAccordion: React.FC<WeekAccordionProps> = ({
 
     return (
         <div
-            id={`week-card-${weekIdx}`}
             className={`relative z-10 bg-white dark:bg-slate-900 rounded-2xl border transition-all duration-300 overflow-hidden ${
                 isCurrent
                     ? 'border-accent-500 dark:border-accent-400 ring-2 ring-accent-500/20 shadow-sm'
