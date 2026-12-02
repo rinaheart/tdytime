@@ -471,6 +471,16 @@
         "changelog": "Changelog",
         "history": [
             {
+                "version": "v2026.12.01",
+                "date": "2026-12-01",
+                "changes": [
+                    "Bảo toàn Toàn vẹn Dữ liệu & Khôi phục Nguyên tử (Release Gate P0): Hoàn thiện giao dịch an toàn cho IndexedDB (get/set/remove) kèm bộ hàm strict không nuốt lỗi, đồng bộ đầy đủ lịch giảng, lịch sử, lịch thi, từ điển viết tắt cùng theme/ngôn ngữ khi Sao lưu & Khôi phục, bổ sung cơ chế tự hoàn tác (compensating rollback) khi gặp lỗi ghi và dọn sạch 100% khóa lưu trữ khi Reset.",
+                    "Tối ưu Luồng Nạp Lịch & Thông báo Toàn cục: Xác thực cấu trúc JSON sâu, kiểm soát giới hạn dán và lỗi QuotaExceededError khi nhập lịch; chỉ chuyển hướng khi nạp thành công và đưa Toast lên cấp gốc.",
+                    "Đồng bộ Thời gian, Logic Thống kê & Điều hướng (P1): Bổ sung đồng hồ thời gian thực theo mốc sang ngày mới/visibilitychange, sửa ranh giới kết thúc học kỳ theo giờ địa phương, hiển thị đầy đủ Tiết 5, khắc phục làm tròn % ca trống/NaN, sửa nhảy tuần trống ở Lịch tuần, cuộn đến tuần hiện tại ở Học kỳ và chuẩn hóa nhãn Hủy.",
+                    "Tăng cường Bảo mật Triển khai & Vòng đời PWA (P2): Siết chặt CSP/Permissions-Policy cùng cấu hình cache /assets/* immutable đồng bộ cho Vercel (vercel.json) và Cloudflare (public/_headers), ghim commit SHA trong GitHub Actions CI, thay biến toàn cục PWA bằng bộ điều khiển định kiểu kèm bắt sớm sự kiện cài đặt ứng dụng."
+                ]
+            },
+            {
                 "version": "v2026.11.24",
                 "date": "2026-11-24",
                 "changes": [

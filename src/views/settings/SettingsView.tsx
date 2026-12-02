@@ -29,6 +29,7 @@ import {
     X,
 } from 'lucide-react';
 import { useScheduleStore, useUIStore } from '@/core/stores';
+import { pwaController, usePWAStore } from '@/core/pwa/pwa.controller';
 import { useAnalytics } from '@/core/hooks/useAnalytics';
 import { APP_LINKS } from '@/core/config/constants';
 import { Card, Badge } from '@/ui/primitives';
@@ -41,7 +42,7 @@ import AboutCard from './AboutCard';
 
 type SettingsTabId = 'courses' | 'data' | 'info';
 
-const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2026.11.24';
+const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2026.12.01';
 
 const SettingsView: React.FC = () => {
     const { t } = useTranslation();
@@ -54,22 +55,26 @@ const SettingsView: React.FC = () => {
     const [isOnline, setIsOnline] = useState<boolean>(() =>
         typeof navigator !== 'undefined' ? navigator.onLine : true
     );
-    const [isStandalone] = useState<boolean>(() =>
-        typeof window !== 'undefined' &&
-        ((typeof window.matchMedia === 'function' &&
-            window.matchMedia('(display-mode: standalone)').matches) ||
-            Boolean((window.navigator as unknown as { standalone?: boolean }).standalone))
-    );
+    const isStandalone = usePWAStore((s) => s.isInstalled);
     const [confirmClearCache, setConfirmClearCache] = useState(false);
     const [isClearingCache, setIsClearingCache] = useState(false);
     const [activeModal, setActiveModal] = useState<'periods' | 'changelog' | null>(null);
     const setToast = useUIStore((s) => s.setToast);
+    const clearCacheConfirmTimerRef = useRef<number | null>(null);
 
     const tabRefs = useRef<Record<SettingsTabId, HTMLButtonElement | null>>({
         courses: null,
         data: null,
         info: null,
     });
+
+    useEffect(() => {
+        return () => {
+            if (clearCacheConfirmTimerRef.current !== null) {
+                window.clearTimeout(clearCacheConfirmTimerRef.current);
+            }
+        };
+    }, []);
 
     useEffect(() => {
         const handleOnline = () => setIsOnline(true);
@@ -140,43 +145,33 @@ const SettingsView: React.FC = () => {
     const handleTriggerClearCache = async () => {
         if (!confirmClearCache) {
             setConfirmClearCache(true);
-            window.setTimeout(() => setConfirmClearCache(false), 4500);
+            if (clearCacheConfirmTimerRef.current !== null) {
+                window.clearTimeout(clearCacheConfirmTimerRef.current);
+            }
+            clearCacheConfirmTimerRef.current = window.setTimeout(() => {
+                setConfirmClearCache(false);
+                clearCacheConfirmTimerRef.current = null;
+            }, 4500);
             return;
         }
 
+        if (clearCacheConfirmTimerRef.current !== null) {
+            window.clearTimeout(clearCacheConfirmTimerRef.current);
+            clearCacheConfirmTimerRef.current = null;
+        }
         setIsClearingCache(true);
         trackInteraction('clear_pwa_cache', { source: 'settings_data_tab' });
-
-        const win = window as unknown as { clearPWACache?: () => Promise<void> };
-        if (win.clearPWACache) {
-            await win.clearPWACache();
-        } else {
-            if ('caches' in window) {
-                const keys = await window.caches.keys();
-                await Promise.all(keys.map((key) => window.caches.delete(key)));
-            }
-            window.location.reload();
-        }
+        await pwaController.clearCache();
     };
 
     const handleTriggerUpdateCheck = () => {
         trackInteraction('manual_pwa_update_check', { source: 'settings_data_tab' });
-        const win = window as unknown as { checkPWAUpdate?: () => void };
-        if (win.checkPWAUpdate) {
-            win.checkPWAUpdate();
-        } else {
-            window.location.reload();
-        }
+        void pwaController.checkUpdate();
     };
 
     const handleTriggerInstall = () => {
         trackInteraction('manual_pwa_install_click', { source: 'settings_data_tab' });
-        const win = window as unknown as { triggerPWAInstall?: () => void; installPWA?: () => void };
-        if (win.triggerPWAInstall) {
-            win.triggerPWAInstall();
-        } else if (win.installPWA) {
-            win.installPWA();
-        }
+        void pwaController.triggerInstall();
     };
 
     return (

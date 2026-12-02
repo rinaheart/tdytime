@@ -5,6 +5,39 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2026.12.01] - 2026-12-01
+
+### Added
+- **Kiểm soát Toàn vẹn Giao dịch IndexedDB & Bộ phương thức Strict (`src/core/utils/idb.ts`, `src/core/schedule/history.service.ts`):**
+  - Bổ sung bộ phương thức strict không nuốt lỗi (`getAllStrict()`, `replaceAllStrict()`, `clearStrict()`) phục vụ Sao lưu, Khôi phục và Reset toàn bộ hệ thống.
+  - Chuẩn hóa kết nối singleton IndexedDB kèm xử lý `onversionchange` và kiểm soát `transaction.oncomplete`/`onerror`/`onabort` cho cả thao tác đọc (`get`) lẫn ghi/xóa (`set`, `remove`).
+- **Bộ điều khiển PWA định kiểu & Bắt sự kiện cài đặt sớm (`src/core/pwa/pwa.controller.ts`, `src/main.tsx`):**
+  - Tập trung hóa trạng thái và điều phối vòng đời Service Worker (`usePWAStore`, `pwaController`), loại bỏ toàn bộ biến toàn cục không định kiểu trên `window`.
+  - Đăng ký sớm listener `beforeinstallprompt` và `appinstalled` ngay tại `main.tsx` bootstrap trước khi component lazy mount sau 5.5s, bảo đảm không bỏ lỡ gợi ý cài đặt đầu phiên.
+- **Đồng hồ Thời gian Thực Dùng Chung (`src/core/hooks/useTimeClock.ts`):**
+  - Đồng bộ hóa thời gian hiện tại theo mốc qua ngày mới, sự kiện `visibilitychange` và trạng thái giả lập (`isMockEnabled`), thay thế giá trị thời gian đóng băng khi mount.
+- **Cấu hình Security Headers cho Cloudflare Workers (`public/_headers`) & Bộ kiểm thử Nghiệm thu (`tests/release-validation/p0-data-integrity.test.tsx`, `tests/release-validation/multi-tab-sw-update.test.ts`):**
+  - Bổ sung `public/_headers` đồng bộ header bảo mật (`Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) tách biệt rule cache immutable `/assets/*` (tránh nối trùng lặp `Cache-Control`).
+  - Triển khai bộ integration test thực tế cho trọn vẹn 7 kịch bản Release Gate P0 (Sao lưu, Khôi phục, Báo lỗi IDB, Rollback bù trừ, An toàn di trú lịch sử, Reset sạch sẽ, Nạp JSON lỗi/vượt dung lượng) và vòng đời Service Worker đa tab thực tế trên mã production (`public/sw.js`).
+
+### Changed
+- **Sao lưu Đầy đủ, Khôi phục Nguyên tử & Tách Lỗi Tải Xuống (`src/core/backup/backup.service.ts`, `src/views/settings/BackupRestoreCard.tsx`, `src/views/settings/SettingsView.tsx`):**
+  - Mở rộng `BackupFile` schema lưu trữ và khôi phục đồng bộ `activeSchedule`, toàn bộ `history` (bảo toàn `id` và `savedAt`), `examData`, `abbreviations` và tùy chọn giao diện/ngôn ngữ (`colorTheme`, `accentTheme`, `language`).
+  - Bổ sung xác thực schema JSON chặt chẽ khi khôi phục/dán dữ liệu, cơ chế compensating rollback đầy đủ khi ghi IndexedDB hoặc `localStorage` thất bại giữa chừng, và chỉ ghi nhận `lastBackupDate` sau khi tạo Blob và khởi tạo tải xuống (`triggerDownload()`) thành công.
+- **Hợp nhất Khóa Lưu trữ Coi thi & Nạp Dữ liệu Bất đồng bộ (`src/core/stores/schedule.store.ts`, `src/core/stores/exam.store.ts`, `src/views/welcome/WelcomeView.tsx`, `src/app/App.tsx`):**
+  - Hợp nhất khóa lưu trữ `examStorage` (`tdytime_exam_v1`) có di trú bảo toàn dữ liệu hiện có, sửa `resetAll()` dọn sạch mọi store/key hợp lệ lẫn khóa cũ thông qua `historyService.clearStrict()`.
+  - Chuyển `handleFileUpload` thành `async` trả về `Promise<boolean>` có xử lý `QuotaExceededError`, đưa `<Toast />` lên cấp root và chỉ chuyển hướng khỏi `/` sau khi nạp lịch thành công.
+- **Siết chặt Workflow CI GitHub Actions (`.github/workflows/ci.yml`, `.github/workflows/audit.yml`):**
+  - Gỡ bỏ fallback `|| npm install`, chuyển sang `npm ci` nghiêm ngặt, giới hạn `permissions: contents: read` và khóa toàn bộ GitHub Actions bên thứ ba theo commit SHA 40 ký tự đầy đủ.
+
+### Fixed
+- **Logic Thời gian, Biểu mẫu Tiết giảng & Điều hướng Giao diện (`useScheduleFilter.ts`, `TodayHeader.tsx`, `PeriodStandardsCard.tsx`, `TeachingStructureCard.tsx`, `analyzer.ts`, `parser.ts`, `exam.utils.ts`, `WeeklyView.tsx`, `SemesterView.tsx`, `src/i18n/config.ts`):**
+  - Chuyển tính ranh giới kết thúc học kỳ sang giờ địa phương `setHours(23, 59, 59, 999)` (`BUG-07`), chuẩn hóa `isMainTeacher`, `nextTeaching`, `isWeekEmpty` và hiển thị đầy đủ Tiết 5 từ nguồn cấu hình duy nhất.
+  - Sửa lỗi chia cho 0 (`NaN%`), phân bổ sai sai số làm tròn vào ca học có 0 buổi, thay đổi dữ liệu trực tiếp trong `analyzer.ts`, trùng ID buổi học trong parser, trạng thái `NaN` ở lịch thi, điều hướng tuần trống trên Lịch tuần (`BUG-06`), cuộn `#week-card-N` ngoài `LazyRender` ở Học kỳ (`BUG-05`) và sửa khóa trùng `common.cancel` (`Hủy` thay vì `Quay lại`).
+- **Tối ưu Thứ tự Rule Cache, Siết CSP & Vòng đời Timer PWA (`vercel.json`, `PWAUpdateHandler.tsx`, `pwa.controller.ts`):**
+  - Đặt rule `/(.*)` trước `/assets/:path*` trong `vercel.json` để tránh ghi đè `Cache-Control: public, max-age=31536000, immutable`; loại bỏ `'wasm-unsafe-eval'`, hash thừa và nguồn ảnh ngoài trong CSP; thêm `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`, `form-action 'self'` và `Permissions-Policy`.
+  - Khắc phục rò rỉ bộ đếm thời gian trong quản lý PWA và đảm bảo React `StrictMode` double-mount không làm gián đoạn tác vụ Kiểm tra cập nhật/đồng bộ đang chạy.
+
 ## [2026.11.24] - 2026-11-24
 
 ### Added

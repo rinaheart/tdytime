@@ -3,15 +3,17 @@
  * Mounts router and initializes stores.
  */
 
-import React, { lazy, Suspense, useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { RouterProvider } from 'react-router-dom';
 import { router } from './router';
 import { useScheduleStore } from '@/core/stores/schedule.store';
 import { yieldToMain } from '@/core/utils/scheduler';
+import { lazyWithRetry } from '@/core/utils/lazyWithRetry';
 import { Toast } from '@/ui/primitives/Toast';
 
-const LazyPWAUpdateHandler = lazy(() =>
-    import('./PWAUpdateHandler').then((m) => ({ default: m.PWAUpdateHandler }))
+const LazyPWAUpdateHandler = lazyWithRetry(
+    () => import('./PWAUpdateHandler').then((m) => ({ default: m.PWAUpdateHandler })),
+    { autoReloadOnFailure: false },
 );
 
 const App: React.FC = () => {

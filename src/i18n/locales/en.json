@@ -472,6 +472,16 @@
         "changelog": "Changelog",
         "history": [
             {
+                "version": "v2026.12.01",
+                "date": "2026-12-01",
+                "changes": [
+                    "Data Integrity & Atomic Restore (Release Gate P0): Hardened IndexedDB transaction completion checks (get/set/remove) and strict history APIs, synchronized schedule, history, exam data, abbreviations, theme, and language preferences across Backup/Restore with full compensating rollback on partial failure, and ensured complete key cleanup in Reset.",
+                    "Safe Schedule Upload Lifecycle & Root Toast: Enforced deep JSON validation, paste limits, and QuotaExceededError handling during import, preventing premature navigation on failure with root-level toast notifications.",
+                    "Time Consistency, Analytics & Navigation Fixes (P1): Introduced shared live clock syncing across day rollover and visibilitychange, fixed local-timezone semester end boundaries, restored Period 5 in period standards, eliminated NaN/zero-shift rounding errors, fixed Weekly gap-week jumping, Semester scroll-to-current week, and Cancel button label conflicts.",
+                    "Deployment Security & PWA Lifecycle Hardening (P2): Hardened CSP/Permissions-Policy and non-overlapping immutable /assets/* caching across Vercel (vercel.json) and Cloudflare (public/_headers), pinned GitHub Actions to 40-char commit SHAs, and replaced untyped window PWA globals with a typed pwaController supporting early install prompt capture."
+                ]
+            },
+            {
                 "version": "v2026.11.24",
                 "date": "2026-11-24",
                 "changes": [

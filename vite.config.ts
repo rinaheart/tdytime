@@ -129,7 +129,16 @@ export default defineConfig(({ command, mode }) => {
 
     return {
     optimizeDeps: {
-        include: ['react', 'react-dom'],
+        include: [
+            'react',
+            'react-dom',
+            'react/jsx-dev-runtime',
+            'react-router-dom',
+            'zustand',
+            'i18next',
+            'react-i18next',
+            'lucide-react',
+        ],
     },
 
     define: {

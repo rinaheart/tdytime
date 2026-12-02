@@ -14,10 +14,13 @@ import '@/i18n/config';
 import SettingsView from './SettingsView';
 import { useScheduleStore } from '@/core/stores/schedule.store';
 import { useUIStore } from '@/core/stores';
+import { pwaController } from '@/core/pwa/pwa.controller';
 import { CourseType } from '@/core/schedule/schedule.types';
 
 describe('SettingsView — Segmented Bento Hub & Clear Cache Verification', () => {
     beforeEach(() => {
+        vi.restoreAllMocks();
+        pwaController.resetForTests();
         useUIStore.setState({ toast: { message: null, type: 'success' } });
         useScheduleStore.setState({
             data: {
@@ -110,10 +113,8 @@ describe('SettingsView — Segmented Bento Hub & Clear Cache Verification', () =
         expect(useScheduleStore.getState().overrides['KTYH101']).toBe(CourseType.TH);
     });
 
-    it('3. 2-step Clear Cache button on default Data & PWA tab requires confirmation and calls window.clearPWACache without wiping schedule store', async () => {
-        const clearPWACacheMock = vi.fn().mockResolvedValue(undefined);
-        (window as unknown as { clearPWACache?: () => Promise<void> }).clearPWACache =
-            clearPWACacheMock;
+    it('3. 2-step Clear Cache button on default Data & PWA tab requires confirmation and calls pwaController.clearCache without wiping schedule store', async () => {
+        const clearCacheSpy = vi.spyOn(pwaController, 'clearCache').mockResolvedValue(undefined);
 
         render(
             <MemoryRouter>
@@ -126,21 +127,19 @@ describe('SettingsView — Segmented Bento Hub & Clear Cache Verification', () =
             name: /Xóa bộ nhớ đệm|Clear Cache/i,
         });
 
-        // Step 1 click: arms confirmation, does not call clearPWACache yet
+        // Step 1 click: arms confirmation, does not call pwaController.clearCache yet
         fireEvent.click(clearBtn);
-        expect(clearPWACacheMock).not.toHaveBeenCalled();
+        expect(clearCacheSpy).not.toHaveBeenCalled();
         expect(
             screen.getByRole('button', { name: /Bấm lần nữa để xóa Cache|Tap again to Clear Cache/i })
         ).toBeDefined();
 
-        // Step 2 click: executes clearPWACache while keeping schedule data intact
+        // Step 2 click: executes pwaController.clearCache while keeping schedule data intact
         fireEvent.click(
             screen.getByRole('button', { name: /Bấm lần nữa để xóa Cache|Tap again to Clear Cache/i })
         );
-        expect(clearPWACacheMock).toHaveBeenCalledTimes(1);
+        expect(clearCacheSpy).toHaveBeenCalledTimes(1);
         expect(useScheduleStore.getState().data?.allCourses).toHaveLength(1);
-
-        delete (window as unknown as { clearPWACache?: () => Promise<void> }).clearPWACache;
     });
 
     it('4. Info tab opens Period Standards and Changelog modals on demand and closes with Escape', () => {

@@ -55,8 +55,11 @@ describe('PWA & Lighthouse CI Audit Verification (Zero-Dependency TdyTripZ Archi
         expect(workflowYaml).toContain('push:');
         expect(workflowYaml).toContain('"main"');
         expect(workflowYaml).toContain("node-version: '26'");
+        expect(workflowYaml).toContain('permissions:\n  contents: read');
+        expect(workflowYaml).toContain('npm ci');
+        expect(workflowYaml).not.toContain('npm install');
         expect(workflowYaml).toContain('npm run build');
-        expect(workflowYaml).toContain('treosh/lighthouse-ci-action@v12');
+        expect(workflowYaml).toContain('treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18');
         expect(workflowYaml).toContain('./lighthouserc.json');
         expect(workflowYaml).toContain('total-blocking-time');
         expect(workflowYaml).toContain('150');
@@ -64,10 +67,22 @@ describe('PWA & Lighthouse CI Audit Verification (Zero-Dependency TdyTripZ Archi
         expect(workflowYaml).toContain('deployment_status:');
         expect(workflowYaml).toContain('GITHUB_STEP_SUMMARY');
         expect(workflowYaml).toContain('lighthouse-metrics-summary.json');
-        expect(workflowYaml).toContain('actions/upload-artifact@v4');
+        expect(workflowYaml).toContain('actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02');
 
         const ciYaml = readFileSync(resolve(ROOT_DIR, '.github/workflows/ci.yml'), 'utf-8');
         expect(ciYaml).toContain("node-version: '26'");
+        expect(ciYaml).toContain('permissions:\n  contents: read');
+        expect(ciYaml).toContain('npm ci');
+        expect(ciYaml).not.toContain('npm install');
+
+        // Verify every third-party / GitHub Action in both workflows uses a 40-char commit SHA (no mutable @v* tags)
+        for (const yamlContent of [workflowYaml, ciYaml]) {
+            const usesMatches = Array.from(yamlContent.matchAll(/uses:\s*([^\s#]+)/g)).map((m) => m[1]);
+            expect(usesMatches.length).toBeGreaterThan(0);
+            for (const actionRef of usesMatches) {
+                expect(actionRef).toMatch(/^[^@]+@[0-9a-f]{40}$/);
+            }
+        }
 
         const lhrcPath = resolve(ROOT_DIR, 'lighthouserc.json');
         expect(existsSync(lhrcPath)).toBe(true);
@@ -170,23 +185,36 @@ describe('PWA & Lighthouse CI Audit Verification (Zero-Dependency TdyTripZ Archi
         expect(constantsCode).toContain("'exceljs-'");
     });
 
-    it('6. Update/Sync action re-fetches critical calendar data and forces a Native Service Worker update check', () => {
+    it('6. Update/Sync action re-fetches critical calendar data and uses typed pwaController without window globals', () => {
         const viJson = JSON.parse(readFileSync(resolve(ROOT_DIR, 'src/i18n/locales/vi.json'), 'utf-8'));
         const enJson = JSON.parse(readFileSync(resolve(ROOT_DIR, 'src/i18n/locales/en.json'), 'utf-8'));
         expect(viJson.pwa.update_check).toBe('Cập nhật/Đồng bộ');
         expect(enJson.pwa.update_check).toBe('Update/Sync');
 
+        const controllerCode = readFileSync(resolve(ROOT_DIR, 'src/core/pwa/pwa.controller.ts'), 'utf-8');
         const handlerCode = readFileSync(resolve(ROOT_DIR, 'src/app/PWAUpdateHandler.tsx'), 'utf-8');
+        const settingsCode = readFileSync(resolve(ROOT_DIR, 'src/views/settings/SettingsView.tsx'), 'utf-8');
+        const mainCode = readFileSync(resolve(ROOT_DIR, 'src/main.tsx'), 'utf-8');
         const constantsCode = readFileSync(resolve(ROOT_DIR, 'src/core/config/constants.ts'), 'utf-8');
+
         expect(handlerCode).not.toContain('virtual:pwa-register');
-        expect(handlerCode).toContain('useScheduleStore.getState().initFromStorage()');
-        expect(handlerCode).toContain('useExamStore.persist?.rehydrate?.()');
-        expect(handlerCode).toContain('await registration.update()');
-        expect(handlerCode).toContain('PWA_CONFIG.messages.skipWaiting');
-        expect(handlerCode).toContain('PWA_CONFIG.messages.clearCache');
+        expect(controllerCode).toContain('useScheduleStore.getState().initFromStorage()');
+        expect(controllerCode).toContain('useExamStore.persist?.rehydrate?.()');
+        expect(controllerCode).toContain('await registration.update()');
+        expect(controllerCode).toContain('PWA_CONFIG.messages.skipWaiting');
+        expect(controllerCode).toContain('PWA_CONFIG.messages.clearCache');
+        expect(controllerCode).toContain('initEarlyInstallListeners');
         expect(constantsCode).toContain("skipWaiting: 'SKIP_WAITING'");
         expect(constantsCode).toContain("clearCache: 'CLEAR_CACHE'");
-        expect(handlerCode).toContain('win.clearPWACache = clearCacheFn');
+
+        expect(mainCode).toContain('pwaController.initEarlyInstallListeners()');
+        expect(handlerCode).toContain('pwaController');
+        expect(handlerCode).toContain('usePWAStore');
+        expect(settingsCode).toContain('pwaController');
+
+        for (const source of [controllerCode, handlerCode, settingsCode]) {
+            expect(source).not.toMatch(/\b(win|window)\.(clearPWACache|checkPWAUpdate|triggerPWAInstall|installPWA)\b/);
+        }
     });
 
     it('7. package.json and package-lock.json are strictly synchronized (prevents npm ci failures) and README badge supports CalVer', () => {
@@ -212,5 +240,61 @@ describe('PWA & Lighthouse CI Audit Verification (Zero-Dependency TdyTripZ Archi
         const readme = readFileSync(resolve(ROOT_DIR, 'README.md'), 'utf-8');
         expect(readme).not.toContain('img.shields.io/github/package-json/v/');
         expect(readme).toContain('img.shields.io/badge/dynamic/json');
+    });
+
+    it('8. vercel.json and public/_headers enforce hardened CSP, consistent security headers, and non-overridden immutable /assets/* cache', () => {
+        const html = readFileSync(resolve(ROOT_DIR, 'index.html'), 'utf-8');
+        const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
+        expect(scriptMatch).not.toBeNull();
+        const activeInlineHash = 'sha256-' + createHash('sha256').update(scriptMatch![1]).digest('base64');
+
+        const vercelConfig = JSON.parse(readFileSync(resolve(ROOT_DIR, 'vercel.json'), 'utf-8')) as {
+            headers: Array<{ source: string; headers: Array<{ key: string; value: string }> }>;
+        };
+        const catchAllIdx = vercelConfig.headers.findIndex((r) => r.source === '/(.*)');
+        const assetsIdx = vercelConfig.headers.findIndex((r) => r.source === '/assets/:path*');
+        expect(catchAllIdx).toBeGreaterThanOrEqual(0);
+        expect(assetsIdx).toBeGreaterThan(catchAllIdx);
+
+        const vercelCatchAll = Object.fromEntries(
+            vercelConfig.headers[catchAllIdx].headers.map((h) => [h.key, h.value]),
+        );
+        const vercelAssets = Object.fromEntries(
+            vercelConfig.headers[assetsIdx].headers.map((h) => [h.key, h.value]),
+        );
+
+        expect(vercelAssets['Cache-Control']).toBe('public, max-age=31536000, immutable');
+        expect(vercelCatchAll['X-Content-Type-Options']).toBe('nosniff');
+        expect(vercelCatchAll['X-Frame-Options']).toBe('DENY');
+        expect(vercelCatchAll['Referrer-Policy']).toBe('strict-origin-when-cross-origin');
+        expect(vercelCatchAll['Permissions-Policy']).toBe('camera=(), microphone=(), geolocation=(), payment=()');
+
+        const vercelCsp = vercelCatchAll['Content-Security-Policy'];
+        expect(vercelCsp).toContain(activeInlineHash);
+        expect(vercelCsp).not.toContain('wasm-unsafe-eval');
+        expect(vercelCsp).not.toContain('sha256-yflXydKkaYwhCLZBCHxBc0S3IaVycjv35HZaZryNUIE=');
+        expect(vercelCsp).not.toMatch(/img-src[^;]*https:/);
+        expect(vercelCsp).toContain("object-src 'none'");
+        expect(vercelCsp).toContain("base-uri 'self'");
+        expect(vercelCsp).toContain("frame-ancestors 'none'");
+        expect(vercelCsp).toContain("form-action 'self'");
+
+        const cfHeadersPath = resolve(ROOT_DIR, 'public/_headers');
+        expect(existsSync(cfHeadersPath)).toBe(true);
+        const cfHeadersRaw = readFileSync(cfHeadersPath, 'utf-8');
+        const [globalBlock, assetsBlock] = cfHeadersRaw.split('/assets/*');
+        expect(globalBlock).toBeDefined();
+        expect(assetsBlock).toBeDefined();
+
+        expect(globalBlock).toContain(`Content-Security-Policy: ${vercelCsp}`);
+        expect(globalBlock).toContain('X-Content-Type-Options: nosniff');
+        expect(globalBlock).toContain('X-Frame-Options: DENY');
+        expect(globalBlock).toContain('Referrer-Policy: strict-origin-when-cross-origin');
+        expect(globalBlock).toContain('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()');
+        // Prevent Cloudflare Workers Static Assets Cache-Control concatenation across /* and /assets/*
+        expect(globalBlock).not.toContain('Cache-Control:');
+        expect(globalBlock).not.toContain('includeSubDomains');
+        expect(globalBlock).not.toContain('preload');
+        expect(assetsBlock).toContain('Cache-Control: public, max-age=31536000, immutable');
     });
 });

@@ -8,6 +8,7 @@ import './styles/global.css';
 import { yieldToMain } from './core/utils/scheduler';
 import { PWA_CONFIG, STORAGE_KEYS } from './core/config/constants';
 import { createLogger } from './core/utils/logger';
+import { pwaController } from './core/pwa/pwa.controller';
 
 const log = createLogger('Bootstrap');
 
@@ -43,6 +44,7 @@ async function recoverFromStaleChunkError(): Promise<boolean> {
 }
 
 if (typeof window !== 'undefined') {
+    pwaController.initEarlyInstallListeners();
     window.addEventListener('vite:preloadError', (event) => {
         event.preventDefault();
         void recoverFromStaleChunkError();
