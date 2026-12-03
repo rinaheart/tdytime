@@ -13,6 +13,9 @@
  */
 
 const CACHE_NAME = 'tdytime-pwa-v2026.12.01';
+const SHARE_TARGET_CACHE = 'tdytime-share-target-v1';
+const SHARE_TARGET_KEY = '/__share-target-payload';
+const MAX_SHARE_TARGET_BYTES = 2 * 1024 * 1024;
 
 const PRECACHE_URLS = [
   '/',
@@ -104,7 +107,7 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) => {
-        const oldKeys = keys.filter((key) => key !== CACHE_NAME).sort();
+        const oldKeys = keys.filter((key) => key !== CACHE_NAME && key !== SHARE_TARGET_CACHE).sort();
         // Retain at most 1 adjacent previous cache (N-1) so open tabs mid-session
         // can still load lazy chunks offline without throwing ChunkLoadError.
         const keysToDelete = oldKeys.length > 1 ? oldKeys.slice(0, oldKeys.length - 1) : [];
@@ -130,11 +133,95 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+async function handleShareTargetPost(request) {
+  let payload = {
+    status: 'empty',
+    content: '',
+    fileName: '',
+    mimeType: '',
+    receivedAt: Date.now(),
+  };
+
+  try {
+    const formData = await request.formData();
+    const sharedFile = formData.get('schedule');
+    const sharedText = formData.get('text');
+
+    if (sharedFile && typeof sharedFile === 'object' && typeof sharedFile.text === 'function') {
+      if (typeof sharedFile.size === 'number' && sharedFile.size > MAX_SHARE_TARGET_BYTES) {
+        payload = {
+          status: 'too_large',
+          content: '',
+          fileName: typeof sharedFile.name === 'string' ? sharedFile.name : '',
+          mimeType: typeof sharedFile.type === 'string' ? sharedFile.type : '',
+          receivedAt: Date.now(),
+        };
+      } else {
+        const text = await sharedFile.text();
+        const byteLength = new TextEncoder().encode(text).length;
+        if (byteLength > MAX_SHARE_TARGET_BYTES) {
+          payload.status = 'too_large';
+        } else if (text.trim().length > 0) {
+          payload = {
+            status: 'ok',
+            content: text,
+            fileName: typeof sharedFile.name === 'string' ? sharedFile.name : '',
+            mimeType: typeof sharedFile.type === 'string' ? sharedFile.type : '',
+            receivedAt: Date.now(),
+          };
+        }
+      }
+    } else if (typeof sharedText === 'string' && sharedText.trim().length > 0) {
+      const byteLength = new TextEncoder().encode(sharedText).length;
+      if (byteLength > MAX_SHARE_TARGET_BYTES) {
+        payload.status = 'too_large';
+      } else {
+        payload = {
+          status: 'ok',
+          content: sharedText,
+          fileName: '',
+          mimeType: 'text/plain',
+          receivedAt: Date.now(),
+        };
+      }
+    }
+  } catch {
+    payload.status = 'empty';
+  }
+
+  try {
+    const cache = await caches.open(SHARE_TARGET_CACHE);
+    await cache.put(
+      SHARE_TARGET_KEY,
+      new Response(JSON.stringify(payload), {
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+        },
+      })
+    );
+  } catch {
+    // Non-fatal: app will show a clean fallback message if Cache Storage is unavailable
+  }
+
+  return Response.redirect('/#/?shareTarget=1', 303);
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET') return;
-
   const url = new URL(request.url);
+
+  // Android PWA Web Share Target handler (same-origin POST /share-target)
+  if (
+    request.method === 'POST' &&
+    url.origin === self.location.origin &&
+    url.pathname === '/share-target'
+  ) {
+    event.respondWith(handleShareTargetPost(request));
+    return;
+  }
+
+  if (request.method !== 'GET') return;
 
   // Skip version check endpoint, Vite dev internals, and API routes
   if (

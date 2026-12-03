@@ -28,11 +28,13 @@ import {
     Upload,
     X,
 } from 'lucide-react';
-import { useScheduleStore, useUIStore } from '@/core/stores';
+import { useScheduleStore, useExamStore, useUIStore } from '@/core/stores';
 import { pwaController, usePWAStore } from '@/core/pwa/pwa.controller';
 import { useAnalytics } from '@/core/hooks/useAnalytics';
 import { APP_LINKS } from '@/core/config/constants';
+import { loadLanguage } from '@/i18n/config';
 import { Card, Badge } from '@/ui/primitives';
+import MobileQuickImportCard from '../welcome/MobileQuickImportCard';
 import AbbreviationsCard from './AbbreviationsCard';
 import CourseTypeCard from './CourseTypeCard';
 import BackupRestoreCard from './BackupRestoreCard';
@@ -45,10 +47,13 @@ type SettingsTabId = 'courses' | 'data' | 'info';
 const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2026.12.01';
 
 const SettingsView: React.FC = () => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const navigate = useNavigate();
     const { trackInteraction } = useAnalytics();
     const hasCourses = useScheduleStore((s) => Boolean(s.data && s.data.allCourses.length > 0));
+    const isProcessingSchedule = useScheduleStore((s) => s.isProcessing);
+    const handleFileUpload = useScheduleStore((s) => s.handleFileUpload);
+    const setExamData = useExamStore((s) => s.setExamData);
 
     // Default to 'data' (Dữ liệu & PWA) tab so users can immediately check for updates or clear cache
     const [activeTab, setActiveTab] = useState<SettingsTabId>('data');
@@ -102,6 +107,34 @@ const SettingsView: React.FC = () => {
 
     const showErrorToast = (msg: string) => {
         setToast(msg, 'error');
+    };
+
+    const handleQuickImportContent = async (content: string) => {
+        await loadLanguage(i18n.language);
+
+        try {
+            const { parseExamText } = await import('@/core/exam/exam.parser');
+            const exams = parseExamText(content);
+            if (exams && exams.length > 0) {
+                setExamData('', exams);
+                showSuccessToast(
+                    t('exam.toastSuccess', {
+                        count: exams.length,
+                        defaultValue: `Đã nhận diện ${exams.length} buổi coi thi.`,
+                    })
+                );
+                navigate('/exam');
+                return;
+            }
+        } catch {
+            // Fall through to HTML/JSON schedule parser
+        }
+
+        const ok = await handleFileUpload(content, t, i18n.language);
+        if (ok) {
+            trackInteraction('mobile_quick_import_success');
+            navigate('/today');
+        }
     };
 
     const tabs: { id: SettingsTabId; label: string; icon: React.ReactNode }[] = [
@@ -355,6 +388,13 @@ const SettingsView: React.FC = () => {
                             )}
                         </div>
                     </Card>
+
+                    {/* Mobile Quick Import (iOS Shortcuts & Android PWA Share Target) */}
+                    <MobileQuickImportCard
+                        onImportContent={handleQuickImportContent}
+                        onRequestManualPaste={() => navigate('/', { state: { forceUpload: true } })}
+                        isProcessing={isProcessingSchedule}
+                    />
 
                     {/* Backup/Restore & Danger Zone Bento Grid */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">

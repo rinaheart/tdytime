@@ -1,0 +1,304 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import {
+    SHARE_TARGET_CACHE,
+    SHARE_TARGET_KEY,
+    MAX_SHARE_IMPORT_BYTES,
+    SHARE_PAYLOAD_TTL_MS,
+    BOOKMARKLET_READY_TYPE,
+    BOOKMARKLET_PAYLOAD_TYPE,
+    buildBookmarkletCode,
+    buildIosShortcutImportUrl,
+    consumeSharedPayload,
+    getMobileImportTrigger,
+    isTrustedScheduleOrigin,
+    readClipboardScheduleText,
+    startBookmarkletHandshake,
+} from './shareTarget.service';
+
+class MemoryCache {
+    private store = new Map<string, Response>();
+    async match(key: string) {
+        return this.store.get(key) ?? undefined;
+    }
+    async put(key: string, res: Response) {
+        this.store.set(key, res);
+    }
+    async delete(key: string) {
+        return this.store.delete(key);
+    }
+}
+
+describe('shareTarget.service', () => {
+    let cacheMap: Map<string, MemoryCache>;
+    const originalCaches = globalThis.caches;
+    const originalOpenerDescriptor = Object.getOwnPropertyDescriptor(window, 'opener');
+
+    beforeEach(() => {
+        cacheMap = new Map();
+        const mockCaches = {
+            open: async (name: string) => {
+                if (!cacheMap.has(name)) cacheMap.set(name, new MemoryCache());
+                return cacheMap.get(name)!;
+            },
+        };
+        Object.defineProperty(globalThis, 'caches', {
+            value: mockCaches,
+            configurable: true,
+            writable: true,
+        });
+    });
+
+    afterEach(() => {
+        Object.defineProperty(globalThis, 'caches', {
+            value: originalCaches,
+            configurable: true,
+            writable: true,
+        });
+        if (originalOpenerDescriptor) {
+            Object.defineProperty(window, 'opener', originalOpenerDescriptor);
+        } else {
+            Object.defineProperty(window, 'opener', {
+                value: null,
+                configurable: true,
+                writable: true,
+            });
+        }
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+    });
+
+    it('parses mobile import triggers from query string', () => {
+        expect(getMobileImportTrigger('?shareTarget=1')).toBe('share-target');
+        expect(getMobileImportTrigger('?import=clipboard')).toBe('clipboard');
+        expect(getMobileImportTrigger('?import=bookmarklet')).toBe('bookmarklet');
+        expect(getMobileImportTrigger('?launchFile=1')).toBe('launch-file');
+        expect(getMobileImportTrigger('?foo=bar')).toBeNull();
+        expect(getMobileImportTrigger('')).toBeNull();
+    });
+
+    it('builds safe http/https deep-link URLs and rejects unsafe schemes', () => {
+        expect(buildIosShortcutImportUrl('https://time.tdy.io.vn')).toBe(
+            'https://time.tdy.io.vn/#/?import=clipboard'
+        );
+        expect(buildIosShortcutImportUrl('javascript:alert(1)')).toBe(
+            'https://time.tdy.io.vn/#/?import=clipboard'
+        );
+    });
+
+    it('builds a safe single-line Bookmarklet with strict origin verification and fallback', () => {
+        const snippet = buildBookmarkletCode('https://time.tdy.io.vn');
+        expect(snippet.startsWith('javascript:(function(){')).toBe(true);
+        expect(snippet).not.toContain('\n');
+        expect(snippet).toContain('"https://time.tdy.io.vn"');
+        expect(snippet).toContain('e.origin!==o||e.source!==w');
+        expect(snippet).toContain(BOOKMARKLET_READY_TYPE);
+        expect(snippet).toContain(BOOKMARKLET_PAYLOAD_TYPE);
+
+        // Unsafe origin falls back to canonical production origin
+        const safeFallback = buildBookmarkletCode('javascript:alert(1)');
+        expect(safeFallback).toContain('"https://time.tdy.io.vn"');
+        expect(safeFallback).not.toContain('alert(1)');
+    });
+
+    it('classifies trusted UMS and self origins accurately', () => {
+        expect(isTrustedScheduleOrigin('https://cd.huemed-univ.edu.vn', 'https://time.tdy.io.vn')).toBe(true);
+        expect(isTrustedScheduleOrigin('https://ums.huemed-univ.edu.vn', 'https://time.tdy.io.vn')).toBe(true);
+        expect(isTrustedScheduleOrigin('https://time.tdy.io.vn', 'https://time.tdy.io.vn')).toBe(true);
+        expect(isTrustedScheduleOrigin('http://cd.huemed-univ.edu.vn', 'https://time.tdy.io.vn')).toBe(false);
+        expect(isTrustedScheduleOrigin('https://evil-huemed-univ.edu.vn', 'https://time.tdy.io.vn')).toBe(false);
+        expect(isTrustedScheduleOrigin('https://example.com', 'https://time.tdy.io.vn')).toBe(false);
+        expect(isTrustedScheduleOrigin('null', 'https://time.tdy.io.vn')).toBe(false);
+    });
+
+    it('completes postMessage bookmarklet handshake only with matching opener and nonce', () => {
+        let sentNonce = '';
+        const fakeOpener = {
+            postMessage: vi.fn((msg: { type: string; nonce: string }) => {
+                if (msg.type === BOOKMARKLET_READY_TYPE) {
+                    sentNonce = msg.nonce;
+                }
+            }),
+        } as unknown as Window;
+
+        Object.defineProperty(window, 'opener', {
+            value: fakeOpener,
+            configurable: true,
+            writable: true,
+        });
+
+        const onResult = vi.fn();
+        const cleanup = startBookmarkletHandshake(onResult, 5000);
+
+        expect(fakeOpener.postMessage).toHaveBeenCalledTimes(1);
+        expect(sentNonce.length).toBeGreaterThan(4);
+
+        // Wrong source is ignored
+        window.dispatchEvent(
+            new MessageEvent('message', {
+                origin: 'https://cd.huemed-univ.edu.vn',
+                source: {} as Window,
+                data: { type: BOOKMARKLET_PAYLOAD_TYPE, nonce: sentNonce, html: '<html>spoof</html>' },
+            })
+        );
+        expect(onResult).not.toHaveBeenCalled();
+
+        // Wrong nonce is ignored
+        window.dispatchEvent(
+            new MessageEvent('message', {
+                origin: 'https://cd.huemed-univ.edu.vn',
+                source: fakeOpener,
+                data: { type: BOOKMARKLET_PAYLOAD_TYPE, nonce: 'wrong-nonce', html: '<html>spoof</html>' },
+            })
+        );
+        expect(onResult).not.toHaveBeenCalled();
+
+        // Valid opener + matching nonce succeeds
+        window.dispatchEvent(
+            new MessageEvent('message', {
+                origin: 'https://cd.huemed-univ.edu.vn',
+                source: fakeOpener,
+                data: { type: BOOKMARKLET_PAYLOAD_TYPE, nonce: sentNonce, html: '<html>live-ums</html>' },
+            })
+        );
+        expect(onResult).toHaveBeenCalledTimes(1);
+        expect(onResult).toHaveBeenCalledWith({
+            ok: true,
+            content: '<html>live-ums</html>',
+            sourceOrigin: 'https://cd.huemed-univ.edu.vn',
+            trustedOrigin: true,
+        });
+
+        cleanup();
+    });
+
+    it('rejects bookmarklet handshake when opener is missing, payload > 2MB, or timed out', () => {
+        // Missing opener
+        Object.defineProperty(window, 'opener', { value: null, configurable: true, writable: true });
+        const noOpenerCb = vi.fn();
+        startBookmarkletHandshake(noOpenerCb, 1000);
+        expect(noOpenerCb).toHaveBeenCalledWith({ ok: false, reason: 'no_opener' });
+
+        // Oversized payload > 2MB
+        let nonce = '';
+        const fakeOpener = {
+            postMessage: vi.fn((msg: { nonce: string }) => {
+                nonce = msg.nonce;
+            }),
+        } as unknown as Window;
+        Object.defineProperty(window, 'opener', { value: fakeOpener, configurable: true, writable: true });
+
+        const oversizedCb = vi.fn();
+        const cleanupLarge = startBookmarkletHandshake(oversizedCb, 5000);
+        window.dispatchEvent(
+            new MessageEvent('message', {
+                origin: 'https://cd.huemed-univ.edu.vn',
+                source: fakeOpener,
+                data: {
+                    type: BOOKMARKLET_PAYLOAD_TYPE,
+                    nonce,
+                    html: 'x'.repeat(MAX_SHARE_IMPORT_BYTES + 10),
+                },
+            })
+        );
+        expect(oversizedCb).toHaveBeenCalledWith({ ok: false, reason: 'too_large' });
+        cleanupLarge();
+
+        // Timeout
+        vi.useFakeTimers();
+        const timeoutCb = vi.fn();
+        const cleanupTimeout = startBookmarkletHandshake(timeoutCb, 2000);
+        vi.advanceTimersByTime(2001);
+        expect(timeoutCb).toHaveBeenCalledWith({ ok: false, reason: 'timeout' });
+        cleanupTimeout();
+    });
+
+    it('consumes a valid shared payload once and deletes it immediately from Cache Storage', async () => {
+        const cache = await globalThis.caches.open(SHARE_TARGET_CACHE);
+        await cache.put(
+            SHARE_TARGET_KEY,
+            new Response(
+                JSON.stringify({
+                    status: 'ok',
+                    content: '<table class="table-bordered"><tr><td class="hitec-td-tkbTuan">07/09/2026 - 13/09/2026</td></tr></table>',
+                    fileName: 'tkb.html',
+                    mimeType: 'text/html',
+                    receivedAt: Date.now(),
+                })
+            )
+        );
+
+        const first = await consumeSharedPayload();
+        expect(first.ok).toBe(true);
+        if (first.ok) {
+            expect(first.fileName).toBe('tkb.html');
+            expect(first.content).toContain('hitec-td-tkbTuan');
+        }
+
+        expect(await cache.match(SHARE_TARGET_KEY)).toBeUndefined();
+        const second = await consumeSharedPayload();
+        expect(second).toEqual({ ok: false, reason: 'not_found' });
+    });
+
+    it('rejects expired payloads (> 5 minutes) and purges them', async () => {
+        const cache = await globalThis.caches.open(SHARE_TARGET_CACHE);
+        await cache.put(
+            SHARE_TARGET_KEY,
+            new Response(
+                JSON.stringify({
+                    status: 'ok',
+                    content: '<html>old</html>',
+                    receivedAt: Date.now() - SHARE_PAYLOAD_TTL_MS - 1000,
+                })
+            )
+        );
+
+        const res = await consumeSharedPayload();
+        expect(res).toEqual({ ok: false, reason: 'expired' });
+        expect(await cache.match(SHARE_TARGET_KEY)).toBeUndefined();
+    });
+
+    it('rejects oversized payloads (> 2MB) from both Share Target and Clipboard', async () => {
+        const cache = await globalThis.caches.open(SHARE_TARGET_CACHE);
+        await cache.put(
+            SHARE_TARGET_KEY,
+            new Response(
+                JSON.stringify({
+                    status: 'too_large',
+                    content: '',
+                    receivedAt: Date.now(),
+                })
+            )
+        );
+
+        const shareRes = await consumeSharedPayload();
+        expect(shareRes).toEqual({ ok: false, reason: 'too_large' });
+
+        const hugeText = 'a'.repeat(MAX_SHARE_IMPORT_BYTES + 10);
+        Object.defineProperty(navigator, 'clipboard', {
+            value: { readText: vi.fn().mockResolvedValue(hugeText) },
+            configurable: true,
+        });
+        const clipRes = await readClipboardScheduleText();
+        expect(clipRes).toEqual({ ok: false, reason: 'too_large' });
+    });
+
+    it('classifies clipboard empty, denied, and valid reads accurately', async () => {
+        Object.defineProperty(navigator, 'clipboard', {
+            value: { readText: vi.fn().mockResolvedValue('   ') },
+            configurable: true,
+        });
+        expect(await readClipboardScheduleText()).toEqual({ ok: false, reason: 'empty' });
+
+        Object.defineProperty(navigator, 'clipboard', {
+            value: { readText: vi.fn().mockRejectedValue(new DOMException('Denied')) },
+            configurable: true,
+        });
+        expect(await readClipboardScheduleText()).toEqual({ ok: false, reason: 'denied' });
+
+        Object.defineProperty(navigator, 'clipboard', {
+            value: { readText: vi.fn().mockResolvedValue('<html>valid</html>') },
+            configurable: true,
+        });
+        expect(await readClipboardScheduleText()).toEqual({ ok: true, content: '<html>valid</html>' });
+    });
+});

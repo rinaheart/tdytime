@@ -15,6 +15,13 @@ import ThemePicker from '@/ui/composites/ThemePicker';
 import { changeLanguage, loadLanguage } from '@/i18n/config';
 import { useExamStore } from '@/core/stores/exam.store';
 import { useUIStore } from '@/core/stores/ui.store';
+import {
+    consumeSharedPayload,
+    getMobileImportTrigger,
+    registerFileLaunchConsumer,
+    startBookmarkletHandshake,
+} from '@/core/pwa/shareTarget.service';
+import MobileQuickImportCard from './MobileQuickImportCard';
 
 // ============================================
 // Sub-components
@@ -189,11 +196,22 @@ const WelcomeView: React.FC = () => {
 
     const [isDragging, setIsDragging] = useState(false);
     const [showPaste, setShowPaste] = useState(false);
+    const [isConsumingShare, setIsConsumingShare] = useState(false);
+    const [settledBookmarkletKey, setSettledBookmarkletKey] = useState<string | null>(null);
+    const [pendingBookmarklet, setPendingBookmarklet] = useState<{
+        content: string;
+        sourceOrigin: string;
+    } | null>(null);
 
-    // Redirect if data exists AND we are not forcing an upload
+    const importTrigger = useMemo(() => getMobileImportTrigger(location.search), [location.search]);
+    const hasExistingData = Boolean(data);
+    const isAwaitingBookmarklet =
+        importTrigger === 'bookmarklet' && settledBookmarkletKey !== location.key && !pendingBookmarklet;
+
+    // Redirect if data exists AND we are not forcing an upload or handling an inbound mobile share/shortcut
     React.useEffect(() => {
-        if (data && !isForceUpload) navigate('/today', { replace: true });
-    }, [data, isForceUpload, navigate]);
+        if (data && !isForceUpload && !importTrigger) navigate('/today', { replace: true });
+    }, [data, isForceUpload, importTrigger, navigate]);
 
     const processContent = useCallback(async (content: string) => {
         await loadLanguage(i18n.language);
@@ -231,6 +249,106 @@ const WelcomeView: React.FC = () => {
             navigate('/today', { replace: true });
         }
     }, [handleFileUpload, t, i18n.language, navigate, setExamData]);
+
+    // Auto-consume Android PWA Web Share Target payload on /#/?shareTarget=1
+    React.useEffect(() => {
+        if (importTrigger !== 'share-target') return;
+        let cancelled = false;
+
+        const run = async () => {
+            setIsConsumingShare(true);
+            try {
+                const res = await consumeSharedPayload();
+                if (cancelled) return;
+
+                if (res.ok) {
+                    await processContent(res.content);
+                    return;
+                }
+
+                const msg =
+                    res.reason === 'too_large'
+                        ? t('upload.errors.fileTooLarge', 'File quá lớn. Vui lòng chọn file dưới 2MB.')
+                        : res.reason === 'expired'
+                          ? t('mobileImport.errors.shareExpired', 'Dữ liệu chia sẻ đã hết hạn. Vui lòng chia sẻ lại từ tệp lịch HTML.')
+                          : t('mobileImport.errors.shareEmpty', 'Không nhận được nội dung lịch hợp lệ từ mục chia sẻ. Hãy chia sẻ tệp .html hoặc dùng nút Dán nhanh.');
+
+                useScheduleStore.getState().setError(msg);
+                useUIStore.getState().setToast(msg, 'error');
+                navigate('/', { replace: true, state: { forceUpload: hasExistingData } });
+            } finally {
+                if (!cancelled) setIsConsumingShare(false);
+            }
+        };
+
+        void run();
+        return () => {
+            cancelled = true;
+        };
+    }, [importTrigger, processContent, t, navigate, hasExistingData]);
+
+    // Receive direct UMS DOM HTML via secure postMessage handshake on /#/?import=bookmarklet
+    React.useEffect(() => {
+        if (importTrigger !== 'bookmarklet') return;
+        let cancelled = false;
+        const navKey = location.key;
+
+        const cleanup = startBookmarkletHandshake((res) => {
+            if (cancelled) return;
+            setSettledBookmarkletKey(navKey);
+
+            if (res.ok) {
+                if (res.trustedOrigin || !hasExistingData) {
+                    void processContent(res.content);
+                } else {
+                    setPendingBookmarklet({
+                        content: res.content,
+                        sourceOrigin: res.sourceOrigin,
+                    });
+                }
+                return;
+            }
+
+            const msg =
+                res.reason === 'too_large'
+                    ? t('upload.errors.fileTooLarge', 'File quá lớn. Vui lòng chọn file dưới 2MB.')
+                    : res.reason === 'timeout'
+                      ? t(
+                            'mobileImport.errors.bookmarkletTimeout',
+                            'Không nhận được phản hồi từ trang UMS. Hãy mở lại trang lịch giảng UMS và bấm Bookmarklet TdyTime.'
+                        )
+                      : t(
+                            'mobileImport.errors.bookmarkletNoOpener',
+                            'Liên kết này cần được mở trực tiếp từ Bookmarklet trên trang lịch giảng UMS (hoặc dùng nút Dán & Cập nhật bên dưới).'
+                        );
+
+            useScheduleStore.getState().setError(msg);
+            useUIStore.getState().setToast(msg, 'error');
+            navigate('/', { replace: true, state: { forceUpload: hasExistingData } });
+        });
+
+        return () => {
+            cancelled = true;
+            cleanup();
+        };
+    }, [importTrigger, location.key, processContent, t, navigate, hasExistingData]);
+
+    // Consume PWA File Handlers (`window.launchQueue`) when opening .html/.json directly
+    React.useEffect(() => {
+        registerFileLaunchConsumer(
+            async (content) => {
+                await processContent(content);
+            },
+            (reason) => {
+                const msg =
+                    reason === 'too_large'
+                        ? t('upload.errors.fileTooLarge', 'File quá lớn. Vui lòng chọn file dưới 2MB.')
+                        : t('error.noData');
+                useScheduleStore.getState().setError(msg);
+                useUIStore.getState().setToast(msg, 'error');
+            }
+        );
+    }, [processContent, t]);
 
     const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -307,9 +425,9 @@ const WelcomeView: React.FC = () => {
                 <div className="flex items-center justify-between h-full px-3 md:px-6">
                     {/* Left: Back button or App Name */}
                     <div className="flex items-center gap-2">
-                        {data && isForceUpload ? (
+                        {data && (isForceUpload || importTrigger !== null) ? (
                             <button
-                                onClick={() => navigate(-1)}
+                                onClick={() => navigate('/today', { replace: true })}
                                 className="flex items-center gap-2 px-3 h-8 md:h-9 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium text-sm transition-colors cursor-pointer"
                             >
                                 <ArrowLeft size={18} /> <span className="hidden sm:inline">{t('common.back')}</span>
@@ -374,6 +492,73 @@ const WelcomeView: React.FC = () => {
                     </p>
                 </div>
 
+                {/* Share Target / Bookmarklet consuming banner */}
+                {(isConsumingShare || isAwaitingBookmarklet) && (
+                    <div
+                        role="status"
+                        className="w-full mb-4 p-3.5 bg-accent-50 dark:bg-accent-950/30 border border-accent-200 dark:border-accent-800 text-accent-700 dark:text-accent-300 rounded-2xl text-xs font-bold text-center"
+                    >
+                        {isAwaitingBookmarklet
+                            ? t('mobileImport.awaitingBookmarklet', 'Đang nhận trực tiếp lịch giảng từ trang UMS...')
+                            : t('mobileImport.consumingShare', 'Đang nhận lịch giảng từ mục chia sẻ...')}
+                    </div>
+                )}
+
+                {/* Explicit 1-tap confirmation when bookmarklet arrives from a non-default origin over existing data */}
+                {pendingBookmarklet && (
+                    <div
+                        role="region"
+                        aria-label={t('mobileImport.confirmOriginTitle', 'Xác nhận cập nhật lịch giảng')}
+                        className="w-full mb-4 p-4 bg-white dark:bg-slate-900 border border-accent-400 dark:border-accent-500 rounded-2xl shadow-sm space-y-3"
+                    >
+                        <div className="space-y-1">
+                            <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                                {t('mobileImport.confirmOriginTitle', 'Xác nhận cập nhật lịch giảng')}
+                            </p>
+                            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                                {t('mobileImport.confirmOriginDesc', {
+                                    origin: pendingBookmarklet.sourceOrigin,
+                                    defaultValue: `Đã nhận dữ liệu trang web từ ${pendingBookmarklet.sourceOrigin}. Bạn có muốn nạp và cập nhật lịch hiện tại không?`,
+                                })}
+                            </p>
+                        </div>
+                        <div className="flex gap-2">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setPendingBookmarklet(null);
+                                    navigate('/', { replace: true, state: { forceUpload: hasExistingData } });
+                                }}
+                                className="min-h-[44px] px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
+                            >
+                                {t('common.cancel')}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const payload = pendingBookmarklet.content;
+                                    setPendingBookmarklet(null);
+                                    void processContent(payload);
+                                }}
+                                className="flex-1 min-h-[44px] px-4 rounded-xl bg-accent-action hover:bg-accent-action-hover text-accent-on-action text-xs font-bold transition-colors cursor-pointer"
+                            >
+                                {t('mobileImport.confirmOriginAction', 'Xác nhận cập nhật lịch')}
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                {/* Promoted 1-tap Clipboard card when launched from iOS Shortcut deep-link */}
+                {importTrigger === 'clipboard' && !showPaste && (
+                    <MobileQuickImportCard
+                        onImportContent={processContent}
+                        onRequestManualPaste={() => setShowPaste(true)}
+                        isProcessing={isProcessing || isConsumingShare || isAwaitingBookmarklet}
+                        highlightClipboard={true}
+                        className="mb-4"
+                    />
+                )}
+
                 {/* Error */}
                 {error && (
                     <div className="w-full mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 rounded-xl text-sm">
@@ -420,10 +605,20 @@ const WelcomeView: React.FC = () => {
                 {!showPaste && (
                     <button
                         onClick={() => setShowPaste(true)}
-                        className="mt-3 text-xs text-accent-600 dark:text-accent-400 hover:text-accent-700 dark:hover:text-accent-300 flex items-center gap-1 font-semibold transition-colors"
+                        className="mt-3 text-xs text-accent-600 dark:text-accent-400 hover:text-accent-700 dark:hover:text-accent-300 flex items-center gap-1 font-semibold transition-colors cursor-pointer"
                     >
                         <FileText size={12} /> {t('app.pasteTitle')}
                     </button>
+                )}
+
+                {/* Mobile Quick Import (iOS Shortcut & Android PWA Share Target) */}
+                {importTrigger !== 'clipboard' && !showPaste && (
+                    <MobileQuickImportCard
+                        onImportContent={processContent}
+                        onRequestManualPaste={() => setShowPaste(true)}
+                        isProcessing={isProcessing || isConsumingShare}
+                        className="mt-5"
+                    />
                 )}
 
                 {/* History */}

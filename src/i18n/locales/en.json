@@ -993,5 +993,67 @@
             "blobCreationFailed": "Failed to create backup JSON file.",
             "downloadFailed": "Failed to initiate backup file download."
         }
+    },
+    "mobileImport": {
+        "sectionLabel": "Direct schedule import from UMS web",
+        "title": "Import Directly from UMS Web (No HTML File)",
+        "subtitle": "Use the 1-tap Bookmarklet (Android Chrome, iOS Safari, Desktop) or Apple Shortcuts (iOS) — no file downloads and no UMS password needed.",
+        "shortcutReadyTitle": "Ready to update from Shortcut",
+        "shortcutReadyDesc": "Tap the button below to paste your copied UMS schedule and update immediately without picking a file.",
+        "pasteButton": "Paste & Update from Clipboard",
+        "readingClipboard": "Reading schedule from Clipboard...",
+        "copyBookmarkletBtn": "Copy 1-Tap Bookmarklet",
+        "bookmarkletCopied": "Bookmarklet Copied!",
+        "guideToggle": "Bookmarklet & iOS Shortcut Setup Guide",
+        "privacyNote": "Runs directly inside your browser — no passwords or schedules are ever sent to any relay server.",
+        "consumingShare": "Receiving shared timetable...",
+        "awaitingBookmarklet": "Receiving live timetable directly from UMS...",
+        "confirmOriginTitle": "Confirm Schedule Update",
+        "confirmOriginDesc": "Received webpage data from {{origin}}. Do you want to import and update your current schedule?",
+        "confirmOriginAction": "Confirm Schedule Update",
+        "platformTabsLabel": "Select direct import method",
+        "bookmarkletTab": "Bookmarklet (All Devices)",
+        "iosTab": "iOS (Apple Shortcuts)",
+        "copyJs": "Copy code",
+        "copyUrl": "Copy URL",
+        "copied": "Copied",
+        "bookmarkletSetupTitle": "One-time setup (Android Chrome, iOS Safari, Desktop):",
+        "bookmarkletUseTitle": "Whenever your schedule changes (no HTML file needed):",
+        "bookmarkletSteps": {
+            "step1": "Tap \"Copy 1-Tap Bookmarklet\" above to copy the javascript:... snippet.",
+            "step2": "Bookmark the current page in your browser and give it a short name, such as TdyTime.",
+            "step3": "Edit that bookmark → delete the old URL and paste the copied Bookmarklet code → Save."
+        },
+        "bookmarkletUsage": {
+            "android": "Android (Chrome/Edge): On the UMS timetable page → tap the address bar, type \"TdyTime\" → tap the starred bookmark suggestion.",
+            "ios": "iOS (Safari): On the UMS timetable page → tap the Bookmarks (book) icon → tap \"TdyTime\".",
+            "desktop": "Desktop: On the UMS timetable page → click \"TdyTime\" on your Bookmarks Bar."
+        },
+        "bookmarkletNotesTitle": "Important Bookmarklet Notes",
+        "bookmarkletNotes": {
+            "androidAddressBar": "On Chrome Android, do NOT tap the bookmark inside the Bookmarks menu (it won't run on UMS) — type \"TdyTime\" in the address bar and tap the starred result instead.",
+            "popupFallback": "If your browser blocks pop-ups, the Bookmarklet automatically copies the UMS schedule to your Clipboard — just open TdyTime and tap \"Paste & Update\".",
+            "iosPwa": "If you use TdyTime installed on the iOS Home Screen (PWA), prefer the \"iOS (Apple Shortcuts)\" tab to update directly inside the PWA sandbox."
+        },
+        "iosSteps": {
+            "step1": "Open the Shortcuts app → create a new shortcut → tap (i) and enable \"Show in Share Sheet\", accepting only \"Safari web pages\".",
+            "step2": "Add the \"Run JavaScript on Web Page\" action and paste the snippet below:",
+            "step3": "Add the \"Copy to Clipboard\" action using the JavaScript result from step 2.",
+            "step4": "If using TdyTime in Safari: add \"Open URLs\" with the link below. If using the Home Screen PWA: add \"Show Notification\" instead, then switch to TdyTime and tap \"Paste & Update\"."
+        },
+        "iosNotesTitle": "Important iOS Notes",
+        "iosNotes": {
+            "allowScripts": "One-time setting: iOS Settings → Shortcuts → Advanced → enable \"Allow Running Scripts\".",
+            "storageSandbox": "iOS isolates storage between Safari and Home Screen PWAs: if you use the Home Screen PWA icon, skip \"Open URLs\" (which opens Safari) and switch back to the PWA before tapping \"Paste & Update\".",
+            "semester": "Select the target semester directly on the UMS timetable page before tapping Share."
+        },
+        "errors": {
+            "clipboardEmpty": "Your clipboard is empty. Run the Bookmarklet or Shortcut on the UMS timetable page first.",
+            "clipboardDenied": "Automatic clipboard access was blocked. Please paste directly into the box below.",
+            "shareExpired": "The shared timetable payload expired. Please share the HTML file again.",
+            "shareEmpty": "No valid timetable content was received from Share. Please share an .html file or use Paste.",
+            "bookmarkletTimeout": "No response received from the UMS page. Return to the UMS timetable page and tap the TdyTime Bookmarklet again.",
+            "bookmarkletNoOpener": "This link must be launched from the TdyTime Bookmarklet on the UMS timetable page (or use Paste & Update below)."
+        }
     }
 }
