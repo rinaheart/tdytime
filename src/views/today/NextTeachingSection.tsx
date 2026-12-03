@@ -11,6 +11,7 @@ import { useScheduleStore } from '@/core/stores';
 import { getPeriodTimes } from '@/core/constants';
 import { formatRoom, formatClassDisplay } from '@/core/schedule/schedule.utils';
 import type { CourseSession } from '@/core/schedule/schedule.types';
+import { InlinePracticeIndicator } from '@/views/shared/SessionCard';
 import type { NextTeachingInfo, DisplayState } from './today.types';
 
 interface NextTeachingSectionProps {
@@ -100,16 +101,38 @@ const NextTeachingSection: React.FC<NextTeachingSectionProps> = ({ nextTeaching,
                         </div>
                     </div>
 
-                    <div className="flex-1 min-w-0 pr-2">
-                        <h3 className={`text-base leading-snug line-clamp-2 mb-1 ${showHighlight ? 'font-bold text-slate-900 dark:text-white' : 'font-medium text-slate-700 dark:text-slate-300'}`}>
-                            {abbreviations[nextTeaching.sessions[0].courseName] || nextTeaching.sessions[0].courseName}
-                        </h3>
-                        <div className="flex items-center gap-1.5 text-xs font-medium mt-1.5">
-                            <span className={`truncate ${showHighlight ? 'font-bold text-slate-700 dark:text-slate-200' : 'font-bold text-slate-600 dark:text-slate-400'}`}>{formatRoom(nextTeaching.sessions[0].room)}</span>
-                            <span className="opacity-40 shrink-0">•</span>
-                            <span className="truncate text-slate-600 dark:text-slate-400 font-medium">{formatClassDisplay(nextTeaching.sessions[0])}</span>
-                        </div>
-                    </div>
+                    {(() => {
+                        const firstSession = nextTeaching.sessions[0];
+                        const firstRoom = formatRoom(firstSession.room);
+                        const firstClass = formatClassDisplay(firstSession);
+                        const hasPrecedingMeta = Boolean(firstRoom || firstClass);
+
+                        return (
+                            <div className="flex-1 min-w-0 pr-2">
+                                <h3 className={`text-base leading-snug line-clamp-2 mb-1 ${showHighlight ? 'font-bold text-slate-900 dark:text-white' : 'font-medium text-slate-700 dark:text-slate-300'}`}>
+                                    {abbreviations[firstSession.courseName] || firstSession.courseName}
+                                </h3>
+                                <div className="flex items-center gap-1.5 text-xs font-medium mt-1.5 min-w-0">
+                                    {firstRoom && (
+                                        <span className={`truncate max-w-[50%] shrink-0 ${showHighlight ? 'font-bold text-slate-700 dark:text-slate-200' : 'font-bold text-slate-600 dark:text-slate-400'}`}>
+                                            {firstRoom}
+                                        </span>
+                                    )}
+                                    {firstRoom && firstClass && (
+                                        <span aria-hidden="true" className="text-slate-400 dark:text-slate-500 select-none shrink-0">
+                                            ·
+                                        </span>
+                                    )}
+                                    {firstClass && (
+                                        <span className="truncate min-w-0 text-slate-600 dark:text-slate-400 font-medium">
+                                            {firstClass}
+                                        </span>
+                                    )}
+                                    <InlinePracticeIndicator type={firstSession.type} withSeparator={hasPrecedingMeta} />
+                                </div>
+                            </div>
+                        );
+                    })()}
                 </div>
 
                 <div className="flex items-center gap-2 pt-3.5 border-t border-slate-100 dark:border-slate-800/50">

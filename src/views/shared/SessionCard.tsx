@@ -1,11 +1,11 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Clock } from 'lucide-react';
 import { getPeriodTimes } from '@/core/constants';
 import { formatRoom, formatClassDisplay } from '@/core/schedule/schedule.utils';
 import type { CourseSession } from '@/core/schedule/schedule.types';
 import type { FlatSession } from '@/core/schedule/schedule.index';
 import { Badge } from '@/ui/primitives';
-import { TypeBadge } from '@/ui/composites';
 
 export type SessionCardData = CourseSession | FlatSession;
 
@@ -19,6 +19,58 @@ export interface SessionCardProps {
     startTimeStr?: string;
     endTimeStr?: string;
 }
+
+/** Determine whether a session is a Practice (TH) session after normalizing whitespace and case */
+export const isPracticeSession = (type?: string): boolean =>
+    typeof type === 'string' && type.trim().toUpperCase() === 'TH';
+
+export interface InlinePracticeIndicatorProps {
+    type?: string;
+    withSeparator?: boolean;
+    mutedSurface?: boolean;
+}
+
+/**
+ * Unboxed inline metadata marker shown only for Practice (TH) sessions.
+ * Theory (LT) sessions are intentionally hidden by default to reduce visual noise.
+ */
+export const InlinePracticeIndicator: React.FC<InlinePracticeIndicatorProps> = ({
+    type,
+    withSeparator = true,
+    mutedSurface = false,
+}) => {
+    const { t } = useTranslation();
+
+    if (!isPracticeSession(type)) {
+        return null;
+    }
+
+    const practiceLabel = t('stats.practice', { defaultValue: 'Thực hành' });
+
+    return (
+        <span className="inline-flex items-center gap-1.5 shrink-0 font-sans">
+            {withSeparator && (
+                <span
+                    aria-hidden="true"
+                    className="text-slate-400 dark:text-slate-500 select-none"
+                >
+                    ·
+                </span>
+            )}
+            <abbr
+                title={practiceLabel}
+                aria-label={practiceLabel}
+                className={`no-underline font-bold tracking-wide uppercase ${
+                    mutedSurface
+                        ? 'text-amber-800 dark:text-amber-300'
+                        : 'text-amber-700 dark:text-amber-400'
+                }`}
+            >
+                TH
+            </abbr>
+        </span>
+    );
+};
 
 /** Legacy logic: Compute human-readable start/end time from period range if strings missing */
 const getTimeStrings = (session: SessionCardData) => {
@@ -71,6 +123,7 @@ const WeeklyCard: React.FC<{
         startTimeStr,
         endTimeStr,
     });
+    const classDisplay = formatClassDisplay(session);
 
     return (
         <div
@@ -92,11 +145,9 @@ const WeeklyCard: React.FC<{
             <h3 className="text-[12px] font-bold text-slate-800 dark:text-slate-100 leading-tight mb-1.5 line-clamp-2 min-h-[2.4em] overflow-hidden min-w-0">
                 {displayName}
             </h3>
-            <div className="mt-auto text-[11px] text-slate-600 dark:text-slate-400 font-medium flex items-center justify-between gap-1 overflow-hidden min-w-0">
-                <div className="flex-1 min-w-0 truncate">{formatClassDisplay(session)}</div>
-                <div className="flex items-center gap-1">
-                    <TypeBadge type={session.type} compact={true} />
-                </div>
+            <div className="mt-auto text-[11px] text-slate-600 dark:text-slate-400 font-medium flex items-center gap-1.5 overflow-hidden min-w-0">
+                {classDisplay && <span className="truncate min-w-0">{classDisplay}</span>}
+                <InlinePracticeIndicator type={session.type} withSeparator={Boolean(classDisplay)} />
             </div>
             {showTeacher && (
                 <div className="mt-2.5 -mx-2.5 -mb-2.5 px-2.5 py-1.5 bg-accent-50 dark:bg-accent-900/40 rounded-b-md text-[11px] font-bold border-t border-accent-100/50 dark:border-accent-800/30">
@@ -123,11 +174,14 @@ const CompletedCard: React.FC<{
             className={`bg-slate-100 dark:bg-slate-800/80 rounded-2xl p-3 border border-slate-200 dark:border-slate-700 opacity-75 transition-all ${className}`}
         >
             <div className="flex flex-col gap-0.5">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-400 font-num">
-                    <Clock size={12} strokeWidth={1.75} />
-                    <span>{startTime}</span>
-                    <span className="text-slate-400 dark:text-slate-500 font-light mx-px">-</span>
-                    <span>{endTime}</span>
+                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-400">
+                    <span className="inline-flex items-center gap-1.5 font-num">
+                        <Clock size={12} strokeWidth={1.75} />
+                        <span>{startTime}</span>
+                        <span className="text-slate-400 dark:text-slate-500 font-light mx-px">-</span>
+                        <span>{endTime}</span>
+                    </span>
+                    <InlinePracticeIndicator type={session.type} withSeparator={true} mutedSurface={true} />
                 </div>
                 <div className="text-sm font-semibold text-slate-700 dark:text-slate-300 truncate">
                     {displayName} — {session.className}
@@ -149,6 +203,9 @@ const TodayCard: React.FC<{
         startTimeStr,
         endTimeStr,
     });
+    const roomDisplay = formatRoom(session.room);
+    const classDisplay = formatClassDisplay(session);
+    const hasPrecedingMeta = Boolean(roomDisplay || classDisplay);
 
     return (
         <div
@@ -181,15 +238,18 @@ const TodayCard: React.FC<{
             >
                 {displayName}
             </h3>
-            <div className="border-t border-slate-100 dark:border-slate-800 pt-2 mt-2 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
-                <div className="flex items-center gap-2 truncate">
-                    <span className="font-semibold">{formatRoom(session.room)}</span>
-                    <span>•</span>
-                    <span className="truncate">{formatClassDisplay(session)}</span>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                    <TypeBadge type={session.type} compact={true} />
-                </div>
+            <div className="border-t border-slate-100 dark:border-slate-800 pt-2 mt-2 flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 min-w-0">
+                {roomDisplay && <span className="font-semibold shrink-0 max-w-[50%] truncate">{roomDisplay}</span>}
+                {roomDisplay && classDisplay && (
+                    <span
+                        aria-hidden="true"
+                        className="text-slate-400 dark:text-slate-500 select-none shrink-0"
+                    >
+                        ·
+                    </span>
+                )}
+                {classDisplay && <span className="truncate min-w-0">{classDisplay}</span>}
+                <InlinePracticeIndicator type={session.type} withSeparator={hasPrecedingMeta} />
             </div>
         </div>
     );
