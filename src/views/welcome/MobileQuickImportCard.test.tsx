@@ -10,6 +10,7 @@ import {
     BOOKMARKLET_PAYLOAD_TYPE,
     BOOKMARKLET_READY_TYPE,
     IOS_SHORTCUT_JS_SNIPPET,
+    encodeHashSchedulePayload,
 } from '@/core/pwa/shareTarget.service';
 
 const existingSchedule: ScheduleData = {
@@ -58,6 +59,8 @@ describe('MobileQuickImportCard & WelcomeView mobile import triggers', () => {
             data: null,
             error: null,
             isProcessing: false,
+            isInitialized: true,
+            pendingImport: null,
             historyList: [],
         });
     });
@@ -219,6 +222,57 @@ describe('MobileQuickImportCard & WelcomeView mobile import triggers', () => {
             expect(screen.getByText(/https:\/\/example\.com/i)).toBeDefined();
             expect(
                 screen.getByRole('button', { name: /Xác nhận cập nhật lịch|Confirm Schedule Update/i })
+            ).toBeDefined();
+        });
+    });
+
+    it('imports zero-opener ?import=hash&p=... gzip payload directly without window.opener and opens diff preview for same semester', async () => {
+        useScheduleStore.setState({ data: existingSchedule, isInitialized: true });
+        Object.defineProperty(window, 'opener', { value: null, configurable: true, writable: true });
+
+        const incomingHtml =
+            '<div class="hitec-information"><h5>TS. Nguyễn Văn A</h5></div>' +
+            '<span class="hitec-year">Học kỳ: 1, năm học: 2026-2027</span>' +
+            '<table class="table-bordered"><tbody>' +
+            '<tr><td class="hitec-td-tkbTuan" colspan="7">07/09/2026 - 13/09/2026</td></tr>' +
+            '<tr><td><a title="Giải phẫu học - Nhóm 1 - Y4A" data-content="Phòng học: P.999<br />Tiết: 1 - 3<br />Giáo viên: TS. Nguyễn Văn A"><strong>CS101</strong></a></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>' +
+            '<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>' +
+            '<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>' +
+            '</tbody></table>';
+
+        const encoded = await encodeHashSchedulePayload(incomingHtml);
+        expect(encoded).not.toBeNull();
+
+        render(
+            <MemoryRouter initialEntries={[`/?import=hash&p=${encoded}`]}>
+                <WelcomeView />
+            </MemoryRouter>
+        );
+
+        await waitFor(() => {
+            const pending = useScheduleStore.getState().pendingImport;
+            expect(pending).not.toBeNull();
+            expect(pending?.diff.entries.length).toBeGreaterThan(0);
+        });
+    });
+
+    it('shows helpful guidance instead of parseWeekNotFound when clipboard contains the bookmarklet snippet itself', async () => {
+        Object.defineProperty(navigator, 'clipboard', {
+            value: { readText: vi.fn().mockResolvedValue('javascript:(function(){alert(1)})();') },
+            configurable: true,
+        });
+
+        render(
+            <MemoryRouter initialEntries={['/']}>
+                <WelcomeView />
+            </MemoryRouter>
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: /Dán & Cập nhật|Paste & Update/i }));
+
+        await waitFor(() => {
+            expect(
+                screen.getByText(/mã Bookmarklet|Bookmarklet code/i)
             ).toBeDefined();
         });
     });

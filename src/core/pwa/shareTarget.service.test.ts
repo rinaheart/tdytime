@@ -6,10 +6,14 @@ import {
     SHARE_PAYLOAD_TTL_MS,
     BOOKMARKLET_READY_TYPE,
     BOOKMARKLET_PAYLOAD_TYPE,
+    MAX_HASH_PAYLOAD_CHARS,
     buildBookmarkletCode,
     buildIosShortcutImportUrl,
     consumeSharedPayload,
+    decodeHashSchedulePayload,
+    encodeHashSchedulePayload,
     getMobileImportTrigger,
+    isBookmarkletCodeText,
     isTrustedScheduleOrigin,
     readClipboardScheduleText,
     startBookmarkletHandshake,
@@ -71,9 +75,16 @@ describe('shareTarget.service', () => {
         expect(getMobileImportTrigger('?shareTarget=1')).toBe('share-target');
         expect(getMobileImportTrigger('?import=clipboard')).toBe('clipboard');
         expect(getMobileImportTrigger('?import=bookmarklet')).toBe('bookmarklet');
+        expect(getMobileImportTrigger('?import=hash&p=H4sI')).toBe('hash');
         expect(getMobileImportTrigger('?launchFile=1')).toBe('launch-file');
         expect(getMobileImportTrigger('?foo=bar')).toBeNull();
         expect(getMobileImportTrigger('')).toBeNull();
+    });
+
+    it('detects accidental bookmarklet code text in clipboard/paste', () => {
+        expect(isBookmarkletCodeText('javascript:(function(){})()')).toBe(true);
+        expect(isBookmarkletCodeText('  JAVASCRIPT:void(0)')).toBe(true);
+        expect(isBookmarkletCodeText('<table class="table-bordered"></table>')).toBe(false);
     });
 
     it('builds safe http/https deep-link URLs and rejects unsafe schemes', () => {
@@ -85,19 +96,51 @@ describe('shareTarget.service', () => {
         );
     });
 
-    it('builds a safe single-line Bookmarklet with strict origin verification and fallback', () => {
+    it('builds a syntactically valid single-line Bookmarklet with zero % chars, gzip hash handoff, proactive clipboard copy, and postMessage fallback', () => {
         const snippet = buildBookmarkletCode('https://time.tdy.io.vn');
         expect(snippet.startsWith('javascript:(function(){')).toBe(true);
         expect(snippet).not.toContain('\n');
+        // Zero literal '%' so browser bookmark URL percent-decoding cannot corrupt the JS
+        expect(snippet).not.toContain('%');
         expect(snippet).toContain('"https://time.tdy.io.vn"');
         expect(snippet).toContain('e.origin!==o||e.source!==w');
+        expect(snippet).toContain('/#/?import=hash&p=');
+        expect(snippet).toContain('CompressionStream');
+        expect(snippet).toContain('/giangvien/Teaching/TimeTable');
         expect(snippet).toContain(BOOKMARKLET_READY_TYPE);
         expect(snippet).toContain(BOOKMARKLET_PAYLOAD_TYPE);
+
+        // Verify the JS body parses cleanly as valid JavaScript
+        const body = snippet.slice('javascript:'.length);
+        expect(() => new Function(body)).not.toThrow();
 
         // Unsafe origin falls back to canonical production origin
         const safeFallback = buildBookmarkletCode('javascript:alert(1)');
         expect(safeFallback).toContain('"https://time.tdy.io.vn"');
         expect(safeFallback).not.toContain('alert(1)');
+    });
+
+    it('round-trips minimal UMS HTML through gzip base64url hash encoding and rejects invalid or oversized payloads', async () => {
+        const sampleHtml =
+            '<div class="hitec-information"><h5>TS. Nguyễn Văn A</h5></div>' +
+            '<span class="hitec-year">Học kỳ: 1, năm học: 2026-2027</span>' +
+            '<table class="table-bordered"><tbody><tr><td class="hitec-td-tkbTuan">07/09/2026 - 13/09/2026</td></tr></tbody></table>';
+
+        const encoded = await encodeHashSchedulePayload(sampleHtml);
+        expect(encoded).not.toBeNull();
+        expect(encoded!).toMatch(/^[A-Za-z0-9_-]+$/);
+
+        const decoded = await decodeHashSchedulePayload(encoded!);
+        expect(decoded).toEqual({ ok: true, content: sampleHtml });
+
+        // Reject invalid characters / empty / corrupted gzip
+        expect(await decodeHashSchedulePayload('')).toEqual({ ok: false, reason: 'invalid' });
+        expect(await decodeHashSchedulePayload('not+valid/base64=')).toEqual({ ok: false, reason: 'invalid' });
+        expect(await decodeHashSchedulePayload('AAAA')).toEqual({ ok: false, reason: 'invalid' });
+        expect(await decodeHashSchedulePayload('a'.repeat(MAX_HASH_PAYLOAD_CHARS + 1))).toEqual({
+            ok: false,
+            reason: 'too_large',
+        });
     });
 
     it('classifies trusted UMS and self origins accurately', () => {

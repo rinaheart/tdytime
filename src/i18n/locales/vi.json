@@ -471,6 +471,16 @@
         "changelog": "Changelog",
         "history": [
             {
+                "version": "v2026.12.03",
+                "date": "2026-12-03",
+                "changes": [
+                    "So sánh Khác biệt Lịch giảng (Schedule Diff): Tự động đối chiếu khi nạp lịch mới cùng giảng viên và cùng học kỳ, xem trước gom nhóm thông minh (Đổi phòng/giờ/ngày, Thêm mới, Đã hủy) mặc định từ hôm nay trở đi kèm tùy chọn xem cả học kỳ và lưu lại lần thay đổi gần nhất để xem lại trong Cài đặt.",
+                    "Nhận diện Lịch Trùng khớp (Không ghi đè Diff): Nếu dữ liệu lịch mới không có thay đổi nào so với lịch hiện tại, ứng dụng hiển thị thông báo dạng thông tin, giữ nguyên lịch đang dùng và không ghi đè bản ghi thay đổi gần nhất.",
+                    "Nạp Lịch Trực tiếp từ Web UMS (Mobile-First): Hỗ trợ Bookmarklet đa nền tảng (Android, iOS, Desktop) lấy dữ liệu trực tiếp từ trang lịch UMS đang mở không cần tải file HTML hay nhập mật khẩu, cùng Apple Shortcuts (iOS), PWA Share Target / File Handlers và nút 1 chạm Dán & Cập nhật.",
+                    "Tinh gọn Thẻ Buổi học (Bỏ Badge LT/TH): Chuyển sang hiển thị chữ nội tuyến không khung (· TH) chỉ hiện với buổi Thực hành và ẩn mặc định với Lý thuyết tại Hôm nay, Tuần và Học kỳ, giữ nguyên nút tùy chỉnh LT/TH trong Cài đặt."
+                ]
+            },
+            {
                 "version": "v2026.12.01",
                 "date": "2026-12-01",
                 "changes": [
@@ -1006,6 +1016,7 @@
         "guideToggle": "Hướng dẫn cài đặt Bookmarklet & iOS Shortcut",
         "privacyNote": "Chạy trực tiếp trên trình duyệt của bạn — không gửi mật khẩu hay lịch giảng qua máy chủ trung gian.",
         "consumingShare": "Đang nhận lịch giảng từ mục chia sẻ...",
+        "consumingHash": "Đang giải mã và nạp lịch giảng từ Bookmarklet...",
         "awaitingBookmarklet": "Đang nhận trực tiếp lịch giảng từ trang UMS...",
         "confirmOriginTitle": "Xác nhận cập nhật lịch giảng",
         "confirmOriginDesc": "Đã nhận dữ liệu trang web từ {{origin}}. Bạn có muốn nạp và cập nhật lịch hiện tại không?",
@@ -1049,10 +1060,12 @@
         "errors": {
             "clipboardEmpty": "Bảng nhớ tạm đang trống. Hãy chạy Bookmarklet hoặc Phím tắt trên trang lịch UMS trước khi dán.",
             "clipboardDenied": "Trình duyệt chưa cấp quyền đọc Clipboard tự động. Bạn hãy dán trực tiếp vào ô nhập bên dưới.",
+            "clipboardIsBookmarklet": "Bảng nhớ tạm đang chứa mã Bookmarklet, chưa phải dữ liệu lịch UMS. Hãy lưu mã này vào Dấu trang trình duyệt rồi chạy trên trang lịch giảng UMS trước.",
+            "hashInvalid": "Dữ liệu từ Bookmarklet không hợp lệ hoặc đã bị cắt bớt. Hãy chạy lại Bookmarklet trên trang lịch UMS (hoặc dùng nút Dán & Cập nhật bên dưới).",
             "shareExpired": "Dữ liệu chia sẻ đã hết hạn. Vui lòng chia sẻ lại từ tệp lịch HTML.",
             "shareEmpty": "Không nhận được nội dung lịch hợp lệ từ mục chia sẻ. Hãy chia sẻ tệp .html hoặc dùng nút Dán nhanh.",
             "bookmarkletTimeout": "Không nhận được phản hồi từ trang UMS. Hãy mở lại trang lịch giảng UMS và bấm Bookmarklet TdyTime.",
-            "bookmarkletNoOpener": "Liên kết này cần được mở trực tiếp từ Bookmarklet trên trang lịch giảng UMS (hoặc dùng nút Dán & Cập nhật bên dưới)."
+            "bookmarkletNoOpener": "PWA độc lập không nhận được kết nối trực tiếp từ Bookmarklet cũ. Hãy bấm 'Sao chép Bookmarklet 1 chạm' để cập nhật mã Bookmarklet mới (hỗ trợ Android PWA tự động), hoặc bấm 'Dán & Cập nhật' bên dưới."
         }
     },
     "scheduleDiff": {

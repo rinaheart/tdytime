@@ -31,7 +31,7 @@ import {
 } from '@/core/pwa/shareTarget.service';
 
 export interface MobileQuickImportCardProps {
-    onImportContent: (content: string) => Promise<void> | void;
+    onImportContent: (content: string) => Promise<unknown> | void;
     onRequestManualPaste?: () => void;
     isProcessing?: boolean;
     highlightClipboard?: boolean;

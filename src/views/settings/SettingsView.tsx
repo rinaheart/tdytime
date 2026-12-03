@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { useScheduleStore, useExamStore, useUIStore } from '@/core/stores';
 import { doesDiffMatchSchedule, summarizeDiffEntries } from '@/core/schedule';
+import { isBookmarkletCodeText } from '@/core/pwa/shareTarget.service';
 import { pwaController, usePWAStore } from '@/core/pwa/pwa.controller';
 import { useAnalytics } from '@/core/hooks/useAnalytics';
 import { APP_LINKS } from '@/core/config/constants';
@@ -46,7 +47,7 @@ import AboutCard from './AboutCard';
 
 type SettingsTabId = 'courses' | 'data' | 'info';
 
-const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2026.12.01';
+const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2026.12.03';
 
 const SettingsView: React.FC = () => {
     const { t, i18n } = useTranslation();
@@ -124,6 +125,17 @@ const SettingsView: React.FC = () => {
 
     const handleQuickImportContent = async (content: string) => {
         await loadLanguage(i18n.language);
+
+        if (isBookmarkletCodeText(content)) {
+            setToast(
+                t(
+                    'mobileImport.errors.clipboardIsBookmarklet',
+                    'Bảng nhớ tạm đang chứa mã Bookmarklet, chưa phải dữ liệu lịch UMS. Hãy lưu mã này vào Dấu trang trình duyệt rồi chạy trên trang lịch giảng UMS trước.'
+                ),
+                'info'
+            );
+            return;
+        }
 
         try {
             const { parseExamText } = await import('@/core/exam/exam.parser');

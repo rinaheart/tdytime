@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2026.12.03] - 2026-12-03
+
+### Added
+- **So sánh Khác biệt Lịch giảng (Schedule Diff Preview & Review) (`src/core/schedule/schedule.diff.ts`, `src/ui/composites/ScheduleDiffModal.tsx`, `src/core/stores/schedule.store.ts`, `src/views/settings/SettingsView.tsx`):**
+  - Xây dựng bộ đối chiếu xác định 3 bước (`computeScheduleDiff`) tự động kích hoạt khi nạp lịch mới cùng giảng viên và cùng học kỳ, phân loại thông minh thành 3 nhóm: **Đổi phòng / giờ / ngày**, **Buổi mới thêm** và **Buổi đã hủy** kèm tổng chênh lệch số tiết.
+  - Bổ sung hộp thoại xem trước thay đổi (Bottom Sheet trên di động, Dialog trên máy tính) trước khi xác nhận lưu, ưu tiên mặc định phạm vi **"Từ hôm nay trở đi"** kèm nút chuyển xem **"Toàn bộ học kỳ"**, bảo toàn 100% tùy chỉnh viết tắt và phân loại LT/TH hiện có.
+  - Lưu trữ bản ghi **Thay đổi lịch gần nhất** (`tdytime_last_schedule_diff_v1`) giúp mở xem lại nhanh trong Cài đặt (`Dữ liệu & PWA`) và tự động dọn sạch khi Reset toàn bộ ứng dụng.
+  - Bổ sung nhánh xử lý riêng khi dữ liệu lịch nạp vào trùng khớp hoàn toàn (không có thay đổi): bỏ qua hộp thoại so sánh, hiển thị thông báo dạng thông tin (`info` Toast), giữ nguyên lịch đang dùng và không ghi đè bản ghi thay đổi trước đó.
+- **Nạp Lịch Giảng Nhanh Trực tiếp từ Web UMS — Mobile-First (`src/core/pwa/shareTarget.service.ts`, `src/views/welcome/MobileQuickImportCard.tsx`, `public/sw.js`, `public/manifest.webmanifest`):**
+  - Triển khai **Bookmarklet đa nền tảng** (Android Chrome/Edge, iOS Safari, Desktop) lấy trực tiếp HTML trang lịch UMS đang mở qua bắt tay `postMessage` an toàn kèm dự phòng Clipboard tự động và xác nhận nguồn gốc khi nạp từ tên miền lạ, hoàn toàn không cần tải file `.html` hay nhập mật khẩu.
+  - Bổ sung quy trình **Apple Shortcuts (iOS Safari Share Sheet)**, **PWA Web Share Target** (Android), **File Handlers (`launchQueue`)** mở trực tiếp tệp `.html`/`.json` và nút 1 chạm **"Dán & Cập nhật"** ngay trên trang Chào mừng & Cài đặt.
+
+### Changed
+- **Tinh gọn Thẻ Buổi học — Bỏ Badge LT/TH (`src/views/shared/SessionCard.tsx`):**
+  - Thay thế badge đóng khung `LT`/`TH` trên thẻ buổi học tại các màn hình **Hôm nay**, **Tuần** và **Học kỳ** bằng chữ nội tuyến không khung kèm dấu phân cách (`· TH`) chỉ hiển thị với buổi Thực hành và ẩn mặc định với Lý thuyết, giữ nguyên bảng chuyển đổi LT/TH trong Cài đặt.
+- **Phân biệt Trực quan Thông báo Dạng Thông tin (`src/ui/primitives/Toast.tsx`):**
+  - Hiển thị biểu tượng `Info` riêng cho Toast loại `'info'` để phân biệt rõ giữa thông báo không có thay đổi với thông báo cập nhật thành công hoặc báo lỗi.
+
 ## [2026.12.01] - 2026-12-01
 
 ### Added

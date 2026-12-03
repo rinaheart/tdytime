@@ -17,10 +17,14 @@ import { useExamStore } from '@/core/stores/exam.store';
 import { useUIStore } from '@/core/stores/ui.store';
 import {
     consumeSharedPayload,
+    decodeHashSchedulePayload,
     getMobileImportTrigger,
+    isBookmarkletCodeText,
     registerFileLaunchConsumer,
     startBookmarkletHandshake,
 } from '@/core/pwa/shareTarget.service';
+import { isSameTeacherAndSemester } from '@/core/schedule';
+import { parseScheduleHTML } from '@/core/schedule/parser';
 import MobileQuickImportCard from './MobileQuickImportCard';
 
 // ============================================
@@ -184,6 +188,7 @@ const WelcomeView: React.FC = () => {
     const isForceUpload = location.state?.forceUpload === true;
 
     const data = useScheduleStore((s) => s.data);
+    const isInitialized = useScheduleStore((s) => s.isInitialized);
     const error = useScheduleStore((s) => s.error);
     const isProcessing = useScheduleStore((s) => s.isProcessing);
     const historyList = useScheduleStore((s) => s.historyList);
@@ -197,6 +202,7 @@ const WelcomeView: React.FC = () => {
     const [isDragging, setIsDragging] = useState(false);
     const [showPaste, setShowPaste] = useState(false);
     const [isConsumingShare, setIsConsumingShare] = useState(false);
+    const [isConsumingHash, setIsConsumingHash] = useState(false);
     const [settledBookmarkletKey, setSettledBookmarkletKey] = useState<string | null>(null);
     const [pendingBookmarklet, setPendingBookmarklet] = useState<{
         content: string;
@@ -216,6 +222,16 @@ const WelcomeView: React.FC = () => {
     const processContent = useCallback(async (content: string) => {
         await loadLanguage(i18n.language);
 
+        if (isBookmarkletCodeText(content)) {
+            const msg = t(
+                'mobileImport.errors.clipboardIsBookmarklet',
+                'Bảng nhớ tạm đang chứa mã Bookmarklet, chưa phải dữ liệu lịch UMS. Hãy lưu mã này vào Dấu trang trình duyệt rồi chạy trên trang lịch giảng UMS trước.'
+            );
+            useScheduleStore.getState().setError(msg);
+            useUIStore.getState().setToast(msg, 'info');
+            return 'error' as const;
+        }
+
         const MAX_CONTENT_BYTES = 2 * 1024 * 1024;
         if (
             content.length > MAX_CONTENT_BYTES ||
@@ -224,7 +240,7 @@ const WelcomeView: React.FC = () => {
             const msg = t('upload.errors.fileTooLarge', 'File quá lớn. Vui lòng chọn file dưới 2MB.');
             useScheduleStore.getState().setError(msg);
             useUIStore.getState().setToast(msg, 'error');
-            return;
+            return 'error' as const;
         }
 
         // Try parsing as Exam Schedule first (lazy-loaded on demand)
@@ -238,7 +254,7 @@ const WelcomeView: React.FC = () => {
                     'success'
                 );
                 navigate('/exam', { replace: true });
-                return;
+                return 'applied' as const;
             }
         } catch {
             // Ignore error and fallthrough to HTML schedule parse
@@ -250,11 +266,73 @@ const WelcomeView: React.FC = () => {
         if (outcome === 'no_changes' && importTrigger !== null && hasExistingData) {
             navigate('/today', { replace: true });
         }
+        return outcome;
     }, [prepareOrApplyUpload, t, i18n.language, navigate, setExamData, importTrigger, hasExistingData]);
+
+    // Auto-consume zero-opener gzip URL-fragment Bookmarklet payload on /#/?import=hash&p=...
+    React.useEffect(() => {
+        if (importTrigger !== 'hash' || !isInitialized) return;
+        let cancelled = false;
+
+        const run = async () => {
+            setIsConsumingHash(true);
+            try {
+                const params = new URLSearchParams(location.search);
+                const encoded = params.get('p') || '';
+                const decoded = await decodeHashSchedulePayload(encoded);
+                if (cancelled) return;
+
+                if (!decoded.ok) {
+                    const msg =
+                        decoded.reason === 'too_large'
+                            ? t('upload.errors.fileTooLarge', 'File quá lớn. Vui lòng chọn file dưới 2MB.')
+                            : t(
+                                  'mobileImport.errors.hashInvalid',
+                                  'Dữ liệu từ Bookmarklet không hợp lệ hoặc đã bị cắt bớt. Hãy chạy lại Bookmarklet trên trang lịch UMS (hoặc dùng nút Dán & Cập nhật bên dưới).'
+                              );
+                    useScheduleStore.getState().setError(msg);
+                    useUIStore.getState().setToast(msg, 'error');
+                    navigate('/', { replace: true, state: { forceUpload: hasExistingData } });
+                    return;
+                }
+
+                // If user already has an active schedule for a DIFFERENT teacher/semester, require explicit 1-tap confirmation
+                if (data) {
+                    try {
+                        const preview = parseScheduleHTML(decoded.content);
+                        if (!isSameTeacherAndSemester(data.metadata, preview.metadata)) {
+                            setPendingBookmarklet({
+                                content: decoded.content,
+                                sourceOrigin: `${preview.metadata.teacher} · ${formatSemester(preview.metadata.semester)} (${preview.metadata.academicYear})`,
+                            });
+                            navigate('/', { replace: true, state: { forceUpload: true } });
+                            return;
+                        }
+                    } catch {
+                        // Let processContent report the structured parse error cleanly
+                    }
+                }
+
+                const outcome = await processContent(decoded.content);
+                if (cancelled) return;
+                if (outcome === 'pending_diff' || outcome === 'error') {
+                    // Scrub the large hash payload from URL immediately while keeping Diff modal / error visible
+                    navigate('/', { replace: true, state: { forceUpload: hasExistingData } });
+                }
+            } finally {
+                if (!cancelled) setIsConsumingHash(false);
+            }
+        };
+
+        void run();
+        return () => {
+            cancelled = true;
+        };
+    }, [importTrigger, isInitialized, location.search, data, hasExistingData, processContent, t, navigate]);
 
     // Auto-consume Android PWA Web Share Target payload on /#/?shareTarget=1
     React.useEffect(() => {
-        if (importTrigger !== 'share-target') return;
+        if (importTrigger !== 'share-target' || !isInitialized) return;
         let cancelled = false;
 
         const run = async () => {
@@ -264,7 +342,10 @@ const WelcomeView: React.FC = () => {
                 if (cancelled) return;
 
                 if (res.ok) {
-                    await processContent(res.content);
+                    const outcome = await processContent(res.content);
+                    if (!cancelled && (outcome === 'pending_diff' || outcome === 'error')) {
+                        navigate('/', { replace: true, state: { forceUpload: hasExistingData } });
+                    }
                     return;
                 }
 
@@ -287,11 +368,11 @@ const WelcomeView: React.FC = () => {
         return () => {
             cancelled = true;
         };
-    }, [importTrigger, processContent, t, navigate, hasExistingData]);
+    }, [importTrigger, isInitialized, processContent, t, navigate, hasExistingData]);
 
     // Receive direct UMS DOM HTML via secure postMessage handshake on /#/?import=bookmarklet
     React.useEffect(() => {
-        if (importTrigger !== 'bookmarklet') return;
+        if (importTrigger !== 'bookmarklet' || !isInitialized) return;
         let cancelled = false;
         const navKey = location.key;
 
@@ -301,12 +382,17 @@ const WelcomeView: React.FC = () => {
 
             if (res.ok) {
                 if (res.trustedOrigin || !hasExistingData) {
-                    void processContent(res.content);
+                    void processContent(res.content).then((outcome) => {
+                        if (!cancelled && (outcome === 'pending_diff' || outcome === 'error')) {
+                            navigate('/', { replace: true, state: { forceUpload: hasExistingData } });
+                        }
+                    });
                 } else {
                     setPendingBookmarklet({
                         content: res.content,
                         sourceOrigin: res.sourceOrigin,
                     });
+                    navigate('/', { replace: true, state: { forceUpload: true } });
                 }
                 return;
             }
@@ -321,11 +407,11 @@ const WelcomeView: React.FC = () => {
                         )
                       : t(
                             'mobileImport.errors.bookmarkletNoOpener',
-                            'Liên kết này cần được mở trực tiếp từ Bookmarklet trên trang lịch giảng UMS (hoặc dùng nút Dán & Cập nhật bên dưới).'
+                            "PWA độc lập không nhận được kết nối trực tiếp từ Bookmarklet cũ. Hãy bấm 'Sao chép Bookmarklet 1 chạm' để cập nhật mã Bookmarklet mới (hỗ trợ Android PWA tự động), hoặc bấm 'Dán & Cập nhật' bên dưới."
                         );
 
             useScheduleStore.getState().setError(msg);
-            useUIStore.getState().setToast(msg, 'error');
+            useUIStore.getState().setToast(msg, 'info');
             navigate('/', { replace: true, state: { forceUpload: hasExistingData } });
         });
 
@@ -333,7 +419,7 @@ const WelcomeView: React.FC = () => {
             cancelled = true;
             cleanup();
         };
-    }, [importTrigger, location.key, processContent, t, navigate, hasExistingData]);
+    }, [importTrigger, isInitialized, location.key, processContent, t, navigate, hasExistingData]);
 
     // Consume PWA File Handlers (`window.launchQueue`) when opening .html/.json directly
     React.useEffect(() => {
@@ -494,15 +580,17 @@ const WelcomeView: React.FC = () => {
                     </p>
                 </div>
 
-                {/* Share Target / Bookmarklet consuming banner */}
-                {(isConsumingShare || isAwaitingBookmarklet) && (
+                {/* Share Target / Bookmarklet / Hash consuming banner */}
+                {(isConsumingShare || isConsumingHash || isAwaitingBookmarklet) && (
                     <div
                         role="status"
                         className="w-full mb-4 p-3.5 bg-accent-50 dark:bg-accent-950/30 border border-accent-200 dark:border-accent-800 text-accent-700 dark:text-accent-300 rounded-2xl text-xs font-bold text-center"
                     >
-                        {isAwaitingBookmarklet
-                            ? t('mobileImport.awaitingBookmarklet', 'Đang nhận trực tiếp lịch giảng từ trang UMS...')
-                            : t('mobileImport.consumingShare', 'Đang nhận lịch giảng từ mục chia sẻ...')}
+                        {isConsumingHash
+                            ? t('mobileImport.consumingHash', 'Đang giải mã và nạp lịch giảng từ Bookmarklet...')
+                            : isAwaitingBookmarklet
+                              ? t('mobileImport.awaitingBookmarklet', 'Đang nhận trực tiếp lịch giảng từ trang UMS...')
+                              : t('mobileImport.consumingShare', 'Đang nhận lịch giảng từ mục chia sẻ...')}
                     </div>
                 )}
 
@@ -555,7 +643,7 @@ const WelcomeView: React.FC = () => {
                     <MobileQuickImportCard
                         onImportContent={processContent}
                         onRequestManualPaste={() => setShowPaste(true)}
-                        isProcessing={isProcessing || isConsumingShare || isAwaitingBookmarklet}
+                        isProcessing={isProcessing || isConsumingShare || isConsumingHash || isAwaitingBookmarklet}
                         highlightClipboard={true}
                         className="mb-4"
                     />
@@ -618,7 +706,7 @@ const WelcomeView: React.FC = () => {
                     <MobileQuickImportCard
                         onImportContent={processContent}
                         onRequestManualPaste={() => setShowPaste(true)}
-                        isProcessing={isProcessing || isConsumingShare}
+                        isProcessing={isProcessing || isConsumingShare || isConsumingHash || isAwaitingBookmarklet}
                         className="mt-5"
                     />
                 )}

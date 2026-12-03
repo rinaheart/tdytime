@@ -1,6 +1,6 @@
 # TdyTime Design & Architecture Entry Point
 
-Tài liệu này là **cổng điều hướng gốc (Root Entry Point)** cho nhà phát triển và AI coding agents làm việc trên **TdyTime** (`v2026.12.01`).
+Tài liệu này là **cổng điều hướng gốc (Root Entry Point)** cho nhà phát triển và AI coding agents làm việc trên **TdyTime** (`v2026.12.03`).
 
 Để đảm bảo không trùng lặp quy chuẩn giữa các tài liệu, hệ thống tài liệu của TdyTime được phân quyền thành **2 nguồn chuẩn (Canonical Sources)** độc lập và kiểm chứng trực tiếp bằng CI:
 
@@ -50,4 +50,4 @@ npm run check:design-system
 npm test -- src/core/themes/designSystem.test.ts
 ```
 
-*Cập nhật lần cuối: 01/12/2026 (`v2026.12.01`)*
+*Cập nhật lần cuối: 03/12/2026 (`v2026.12.03`)*

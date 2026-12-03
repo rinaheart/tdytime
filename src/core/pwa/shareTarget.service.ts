@@ -19,12 +19,18 @@ export const IOS_SHORTCUT_JS_SNIPPET = 'completion(document.documentElement.oute
 export const BOOKMARKLET_READY_TYPE = 'TDYTIME_IMPORT_READY';
 export const BOOKMARKLET_PAYLOAD_TYPE = 'TDYTIME_IMPORT_PAYLOAD';
 
-export type MobileImportTrigger = 'share-target' | 'clipboard' | 'launch-file' | 'bookmarklet' | null;
+export const MAX_HASH_PAYLOAD_CHARS = 64000;
+
+export type MobileImportTrigger = 'share-target' | 'clipboard' | 'launch-file' | 'bookmarklet' | 'hash' | null;
 export type MobilePlatform = 'ios' | 'android' | 'desktop';
 
 export type BookmarkletReceiveResult =
     | { ok: true; content: string; sourceOrigin: string; trustedOrigin: boolean }
     | { ok: false; reason: 'no_opener' | 'too_large' | 'empty' | 'timeout' };
+
+export type HashDecodeResult =
+    | { ok: true; content: string }
+    | { ok: false; reason: 'invalid' | 'too_large' | 'unsupported' };
 
 export type ShareConsumeResult =
     | { ok: true; content: string; fileName: string; mimeType: string }
@@ -69,8 +75,14 @@ export const getMobileImportTrigger = (search: string): MobileImportTrigger => {
     if (params.get('shareTarget') === '1') return 'share-target';
     if (params.get('import') === 'clipboard') return 'clipboard';
     if (params.get('import') === 'bookmarklet') return 'bookmarklet';
+    if (params.get('import') === 'hash') return 'hash';
     if (params.get('launchFile') === '1') return 'launch-file';
     return null;
+};
+
+/** Detect when clipboard/paste text is the Bookmarklet snippet itself rather than UMS timetable HTML */
+export const isBookmarkletCodeText = (content: string): boolean => {
+    return /^\s*javascript:/i.test(content);
 };
 
 /** Detect mobile OS to default the setup guide to the user's device */
@@ -110,24 +122,136 @@ export const buildIosShortcutImportUrl = (originOverride?: string): string => {
     return `${resolveSafeAppOrigin(originOverride)}/#/?import=clipboard`;
 };
 
+const BASE64URL_REGEX = /^[A-Za-z0-9_-]+$/;
+
+const readStreamWithByteCap = async (
+    readable: ReadableStream<Uint8Array>,
+    maxBytes: number,
+): Promise<{ ok: true; bytes: Uint8Array } | { ok: false; reason: 'too_large' | 'invalid' }> => {
+    try {
+        const reader = readable.getReader();
+        const chunks: Uint8Array[] = [];
+        let totalBytes = 0;
+
+        let next = await reader.read();
+        while (!next.done) {
+            if (next.value) {
+                totalBytes += next.value.byteLength;
+                if (totalBytes > maxBytes) {
+                    await reader.cancel().catch(() => {});
+                    return { ok: false, reason: 'too_large' };
+                }
+                chunks.push(next.value);
+            }
+            next = await reader.read();
+        }
+
+        const merged = new Uint8Array(totalBytes);
+        let offset = 0;
+        for (const chunk of chunks) {
+            merged.set(chunk, offset);
+            offset += chunk.byteLength;
+        }
+        return { ok: true, bytes: merged };
+    } catch {
+        return { ok: false, reason: 'invalid' };
+    }
+};
+
+/** Encode minimal timetable HTML into a gzip + base64url fragment payload (stays 100% client-side in URL `#`) */
+export const encodeHashSchedulePayload = async (html: string): Promise<string | null> => {
+    if (!html || !html.trim() || typeof CompressionStream !== 'function') return null;
+    try {
+        const cs = new CompressionStream('gzip');
+        const writer = cs.writable.getWriter();
+        const writePromise = writer.write(new TextEncoder().encode(html)).then(() => writer.close());
+        const readResult = await readStreamWithByteCap(cs.readable, MAX_SHARE_IMPORT_BYTES);
+        await writePromise;
+        if (!readResult.ok) return null;
+
+        let binary = '';
+        for (let i = 0; i < readResult.bytes.length; i++) {
+            binary += String.fromCharCode(readResult.bytes[i]);
+        }
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    } catch {
+        return null;
+    }
+};
+
 /**
- * Build a zero-credential, cross-platform Bookmarklet (`javascript:...`) that reads the live
- * UMS timetable DOM directly in the user's browser (no HTML file download required), opens
- * TdyTime, verifies `event.origin === appOrigin` before sending the HTML via `postMessage`,
- * and falls back to Clipboard copy if popups are blocked.
+ * Decode a gzip + base64url timetable payload from `/#/?import=hash&p=...`.
+ * Uses streaming decompression with a hard 2MB byte cap to prevent zip-bomb memory exhaustion.
+ */
+export const decodeHashSchedulePayload = async (encoded: string): Promise<HashDecodeResult> => {
+    const trimmed = typeof encoded === 'string' ? encoded.trim() : '';
+    if (!trimmed || !BASE64URL_REGEX.test(trimmed)) {
+        return { ok: false, reason: 'invalid' };
+    }
+    if (trimmed.length > MAX_HASH_PAYLOAD_CHARS) {
+        return { ok: false, reason: 'too_large' };
+    }
+    if (typeof DecompressionStream !== 'function') {
+        return { ok: false, reason: 'unsupported' };
+    }
+
+    try {
+        const padded =
+            trimmed.replace(/-/g, '+').replace(/_/g, '/') +
+            '='.repeat((4 - (trimmed.length % 4)) % 4);
+        const binary = atob(padded);
+        const compressed = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+            compressed[i] = binary.charCodeAt(i);
+        }
+
+        const ds = new DecompressionStream('gzip');
+        const writer = ds.writable.getWriter();
+        const writePromise = writer
+            .write(compressed)
+            .then(() => writer.close())
+            .catch(() => {});
+        const readResult = await readStreamWithByteCap(ds.readable, MAX_SHARE_IMPORT_BYTES);
+        await writePromise;
+
+        if (!readResult.ok) {
+            return { ok: false, reason: readResult.reason };
+        }
+
+        const content = new TextDecoder('utf-8').decode(readResult.bytes);
+        if (!content.trim()) {
+            return { ok: false, reason: 'invalid' };
+        }
+        return { ok: true, content };
+    } catch {
+        return { ok: false, reason: 'invalid' };
+    }
+};
+
+/**
+ * Build a zero-credential, cross-platform Bookmarklet (`javascript:...`) designed for
+ * Android Chrome + Installed PWA (WebAPK), iOS Safari, and Desktop browsers:
+ * 1. Extracts ONLY minimal timetable DOM (`.hitec-information h5`, `.hitec-year`, `table.table-bordered`
+ *    containing `.hitec-td-tkbTuan`) across the main document and same-origin iframes (auto-fetching
+ *    `/giangvien/Teaching/TimeTable` if invoked from another page on `*.huemed-univ.edu.vn`).
+ * 2. Proactively copies the minimal HTML to Clipboard synchronously before opening TdyTime.
+ * 3. Compresses via native `CompressionStream('gzip')` into a ~4–6 KB URL-fragment (`/#/?import=hash&p=...`)
+ *    that works seamlessly even when Android WebAPK strips `window.opener`, with a clickable on-page
+ *    action button if popups are blocked and automatic `postMessage` fallback if needed.
+ * Note: Intentionally avoids literal `%` characters so browser bookmark URL parsers never corrupt the code.
  */
 export const buildBookmarkletCode = (originOverride?: string): string => {
     const originLiteral = JSON.stringify(resolveSafeAppOrigin(originOverride));
     return (
         'javascript:(function(){' +
-        `var o=${originLiteral},h=document.documentElement.outerHTML,d=false;` +
-        'function tip(m){var b=document.createElement("div");b.textContent=m;b.style.cssText="position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:2147483647;background:#0f172a;color:#fff;padding:10px 14px;border-radius:12px;font:600 13px/1.4 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:90vw;text-align:center";document.body.appendChild(b);setTimeout(function(){b.remove();},4500);}' +
-        'function fb(){if(d)return;d=true;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(h).then(function(){tip("Đã chép lịch UMS! Mở TdyTime và bấm Dán & Cập nhật.");}).catch(function(){tip("Trình duyệt chặn cửa sổ bật lên. Hãy cho phép popup rồi thử lại.");});}else{tip("Trình duyệt chặn cửa sổ bật lên. Hãy cho phép popup rồi thử lại.");}}' +
-        'var w=window.open(o+"/#/?import=bookmarklet","tdytime_import");' +
-        'if(!w){fb();return;}' +
-        `function onM(e){if(e.origin!==o||e.source!==w||!e.data||e.data.type!=="${BOOKMARKLET_READY_TYPE}")return;d=true;window.removeEventListener("message",onM);w.postMessage({type:"${BOOKMARKLET_PAYLOAD_TYPE}",nonce:e.data.nonce,html:h},o);tip("Đã gửi lịch giảng sang TdyTime!");}` +
-        'window.addEventListener("message",onM);' +
-        'setTimeout(function(){if(!d){window.removeEventListener("message",onM);tip("TdyTime phản hồi chậm. Hãy mở tab TdyTime hoặc bấm lại Bookmarklet.");}},8000);' +
+        `var o=${originLiteral};` +
+        'function tip(m,u){var old=document.getElementById("tdytime-bm-tip");if(old)old.remove();var b=document.createElement("div");b.id="tdytime-bm-tip";b.style.cssText="position:fixed;bottom:16px;left:16px;right:16px;margin:0 auto;max-width:420px;z-index:2147483647;background:#0f172a;color:#fff;padding:12px 14px;border-radius:14px;font:600 13px/1.45 system-ui,sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.32);text-align:center";var s=document.createElement("div");s.textContent=m;b.appendChild(s);if(u){var a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";a.textContent="Mở TdyTime ngay";a.style.cssText="display:inline-block;margin-top:8px;padding:8px 16px;background:#2563eb;color:#fff;border-radius:10px;text-decoration:none;font-weight:700";a.onclick=function(){setTimeout(function(){b.remove();},300);};b.appendChild(a);}document.body.appendChild(b);setTimeout(function(){b.remove();},u?15000:5000);}' +
+        'function cp(t){try{var a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;top:-9999px;opacity:0";document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();}catch(e){}try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).catch(function(){});}catch(e){}}' +
+        'function ext(doc){try{var ts=doc.querySelectorAll("table.table-bordered"),tbl=null;for(var i=0;i<ts.length;i++){if(ts[i].querySelector(".hitec-td-tkbTuan")){tbl=ts[i];break;}}if(tbl){var h5=doc.querySelector(".hitec-information h5")||document.querySelector(".hitec-information h5");var yr=doc.querySelector(".hitec-year")||document.querySelector(".hitec-year");return (h5?"<div class=\\"hitec-information\\">"+h5.outerHTML+"</div>":"")+(yr?yr.outerHTML:"")+tbl.outerHTML;}var fs=doc.querySelectorAll("iframe");for(var j=0;j<fs.length;j++){var fd=fs[j].contentDocument;if(fd){var r=ext(fd);if(r)return r;}}}catch(e){}return "";}' +
+        `function openPm(h){var d=false,w=window.open(o+"/#/?import=bookmarklet","tdytime_import");if(!w){tip("Đã chép lịch UMS! Chạm nút bên dưới để mở TdyTime:",o+"/#/?import=clipboard");return;}function onM(e){if(e.origin!==o||e.source!==w||!e.data||e.data.type!=="${BOOKMARKLET_READY_TYPE}")return;d=true;window.removeEventListener("message",onM);w.postMessage({type:"${BOOKMARKLET_PAYLOAD_TYPE}",nonce:e.data.nonce,html:h},o);tip("Đã gửi lịch giảng sang TdyTime!");}window.addEventListener("message",onM);setTimeout(function(){if(!d){window.removeEventListener("message",onM);tip("Đã chép lịch UMS vào Clipboard! Nếu TdyTime chưa tự nạp, bấm Dán & Cập nhật.",o+"/#/?import=clipboard");}},6000);}` +
+        'function send(h){cp(h);if(typeof CompressionStream==="function"){try{var cs=new CompressionStream("gzip"),wr=cs.writable.getWriter();wr.write(new TextEncoder().encode(h));wr.close();new Response(cs.readable).arrayBuffer().then(function(buf){var u=new Uint8Array(buf),s="";for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);var p=btoa(s).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");if(p.length<=32000){var url=o+"/#/?import=hash&p="+p;var w=window.open(url,"_blank");if(w){tip("Đang mở TdyTime với lịch giảng mới...");}else{tip("Đã lấy lịch UMS! Chạm nút bên dưới để mở TdyTime:",url);}}else{openPm(h);}}).catch(function(){openPm(h);});return;}catch(e){}}openPm(h);}' +
+        'var h=ext(document);if(h){send(h);return;}' +
+        'if(/(^|\\.)huemed-univ\\.edu\\.vn$/i.test(location.hostname)){tip("Đang tải Lịch trình giảng dạy toàn học kỳ...");fetch("/giangvien/Teaching/TimeTable",{credentials:"include"}).then(function(r){return r.text();}).then(function(t){var d=new DOMParser().parseFromString(t,"text/html"),eh=ext(d);if(eh){send(eh);}else{tip("Chưa thấy bảng lịch giảng UMS. Hãy đăng nhập UMS và mở mục Lịch trình giảng dạy.");}}).catch(function(){tip("Không tải được lịch UMS. Hãy mở mục Lịch trình giảng dạy rồi bấm lại.");});}else{tip("Chưa thấy bảng lịch giảng UMS trên trang này. Hãy mở trang Lịch trình giảng dạy UMS rồi bấm lại.");}' +
         '})();'
     );
 };

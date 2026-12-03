@@ -472,6 +472,16 @@
         "changelog": "Changelog",
         "history": [
             {
+                "version": "v2026.12.03",
+                "date": "2026-12-03",
+                "changes": [
+                    "Schedule Diff Preview & Review: Automatically compares incoming updates for the same lecturer and semester with smart grouping (Modified Room/Time/Date, Added, Removed), defaults to upcoming changes from today onward with a full-semester toggle, preserves LT/TH overrides, and saves the latest change report in Settings.",
+                    "Identical Schedule Detection: When an uploaded timetable has zero differences from the active schedule, TdyTime skips the diff modal, displays an info toast, keeps the current schedule untouched, and preserves any previously recorded diff.",
+                    "Mobile-First Direct UMS Web Import: Added a zero-credential cross-platform Bookmarklet (Android, iOS, Desktop) using a secure postMessage handshake with clipboard fallback, plus Apple Shortcuts (iOS), PWA Share Target / File Handlers, and a 1-tap Paste & Update workflow.",
+                    "Streamlined Session Cards (No LT/TH Badges): Replaced boxed LT/TH badges across Today, Weekly, and Semester views with a clean inline practice marker (· TH) shown only for Practice sessions while keeping LT/TH controls in Settings."
+                ]
+            },
+            {
                 "version": "v2026.12.01",
                 "date": "2026-12-01",
                 "changes": [
@@ -1007,6 +1017,7 @@
         "guideToggle": "Bookmarklet & iOS Shortcut Setup Guide",
         "privacyNote": "Runs directly inside your browser — no passwords or schedules are ever sent to any relay server.",
         "consumingShare": "Receiving shared timetable...",
+        "consumingHash": "Decoding and loading timetable from Bookmarklet...",
         "awaitingBookmarklet": "Receiving live timetable directly from UMS...",
         "confirmOriginTitle": "Confirm Schedule Update",
         "confirmOriginDesc": "Received webpage data from {{origin}}. Do you want to import and update your current schedule?",
@@ -1050,10 +1061,12 @@
         "errors": {
             "clipboardEmpty": "Your clipboard is empty. Run the Bookmarklet or Shortcut on the UMS timetable page first.",
             "clipboardDenied": "Automatic clipboard access was blocked. Please paste directly into the box below.",
+            "clipboardIsBookmarklet": "Your clipboard contains the Bookmarklet code instead of UMS timetable data. Save it as a browser bookmark and run it on the UMS timetable page first.",
+            "hashInvalid": "The Bookmarklet payload is invalid or truncated. Please run the Bookmarklet again on the UMS timetable page (or use Paste & Update below).",
             "shareExpired": "The shared timetable payload expired. Please share the HTML file again.",
             "shareEmpty": "No valid timetable content was received from Share. Please share an .html file or use Paste.",
             "bookmarkletTimeout": "No response received from the UMS page. Return to the UMS timetable page and tap the TdyTime Bookmarklet again.",
-            "bookmarkletNoOpener": "This link must be launched from the TdyTime Bookmarklet on the UMS timetable page (or use Paste & Update below)."
+            "bookmarkletNoOpener": "Standalone PWA cannot receive a direct opener link from the older Bookmarklet. Tap 'Copy 1-Tap Bookmarklet' to update to the new version (works directly with Android PWA), or use 'Paste & Update' below."
         }
     },
     "scheduleDiff": {
