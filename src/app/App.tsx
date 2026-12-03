@@ -16,6 +16,24 @@ const LazyPWAUpdateHandler = lazyWithRetry(
     { autoReloadOnFailure: false },
 );
 
+const LazyScheduleDiffModal = lazyWithRetry(
+    () => import('@/ui/composites/ScheduleDiffModal'),
+    { autoReloadOnFailure: false },
+);
+
+const ScheduleDiffModalHost: React.FC = () => {
+    const hasPending = useScheduleStore((s) => s.pendingImport !== null);
+    const isReviewOpen = useScheduleStore((s) => s.isDiffReviewOpen && s.lastScheduleDiff !== null);
+
+    if (!hasPending && !isReviewOpen) return null;
+
+    return (
+        <Suspense fallback={null}>
+            <LazyScheduleDiffModal />
+        </Suspense>
+    );
+};
+
 const App: React.FC = () => {
     const initFromStorage = useScheduleStore((s) => s.initFromStorage);
     const [mountPWA, setMountPWA] = useState(false);
@@ -58,6 +76,7 @@ const App: React.FC = () => {
                 </Suspense>
             )}
             <RouterProvider router={router} />
+            <ScheduleDiffModalHost />
             <Toast />
         </>
     );

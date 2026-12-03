@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 import { useUIStore } from '@/core/stores';
 
 export const Toast: React.FC = () => {
@@ -63,6 +63,7 @@ export const Toast: React.FC = () => {
     if (!isVisible) return null;
 
     const isError = type === 'error';
+    const isInfo = type === 'info';
 
     return (
         <div
@@ -73,6 +74,8 @@ export const Toast: React.FC = () => {
         >
             {isError ? (
                 <AlertCircle size={18} className="text-red-400 shrink-0" />
+            ) : isInfo ? (
+                <Info size={18} className="text-sky-400 shrink-0" />
             ) : (
                 <CheckCircle2 size={18} className="text-emerald-400 shrink-0" />
             )}

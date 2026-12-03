@@ -27,8 +27,10 @@ import {
     AlertTriangle,
     Upload,
     X,
+    GitCompareArrows,
 } from 'lucide-react';
 import { useScheduleStore, useExamStore, useUIStore } from '@/core/stores';
+import { doesDiffMatchSchedule, summarizeDiffEntries } from '@/core/schedule';
 import { pwaController, usePWAStore } from '@/core/pwa/pwa.controller';
 import { useAnalytics } from '@/core/hooks/useAnalytics';
 import { APP_LINKS } from '@/core/config/constants';
@@ -50,10 +52,21 @@ const SettingsView: React.FC = () => {
     const { t, i18n } = useTranslation();
     const navigate = useNavigate();
     const { trackInteraction } = useAnalytics();
-    const hasCourses = useScheduleStore((s) => Boolean(s.data && s.data.allCourses.length > 0));
+    const activeScheduleData = useScheduleStore((s) => s.data);
+    const hasCourses = Boolean(activeScheduleData && activeScheduleData.allCourses.length > 0);
     const isProcessingSchedule = useScheduleStore((s) => s.isProcessing);
-    const handleFileUpload = useScheduleStore((s) => s.handleFileUpload);
+    const prepareOrApplyUpload = useScheduleStore((s) => s.prepareOrApplyUpload);
+    const lastScheduleDiff = useScheduleStore((s) => s.lastScheduleDiff);
+    const openDiffReview = useScheduleStore((s) => s.openDiffReview);
     const setExamData = useExamStore((s) => s.setExamData);
+
+    const matchingLastDiff =
+        lastScheduleDiff &&
+        lastScheduleDiff.entries.length > 0 &&
+        doesDiffMatchSchedule(lastScheduleDiff, activeScheduleData)
+            ? lastScheduleDiff
+            : null;
+    const lastDiffSummary = matchingLastDiff ? summarizeDiffEntries(matchingLastDiff.entries) : null;
 
     // Default to 'data' (Dữ liệu & PWA) tab so users can immediately check for updates or clear cache
     const [activeTab, setActiveTab] = useState<SettingsTabId>('data');
@@ -130,11 +143,10 @@ const SettingsView: React.FC = () => {
             // Fall through to HTML/JSON schedule parser
         }
 
-        const ok = await handleFileUpload(content, t, i18n.language);
-        if (ok) {
+        await prepareOrApplyUpload(content, t, i18n.language, () => {
             trackInteraction('mobile_quick_import_success');
             navigate('/today');
-        }
+        });
     };
 
     const tabs: { id: SettingsTabId; label: string; icon: React.ReactNode }[] = [
@@ -389,12 +401,75 @@ const SettingsView: React.FC = () => {
                         </div>
                     </Card>
 
-                    {/* Mobile Quick Import (iOS Shortcuts & Android PWA Share Target) */}
+                    {/* Mobile Quick Import (Bookmarklet, Apple Shortcuts & Clipboard) */}
                     <MobileQuickImportCard
                         onImportContent={handleQuickImportContent}
                         onRequestManualPaste={() => navigate('/', { state: { forceUpload: true } })}
                         isProcessing={isProcessingSchedule}
                     />
+
+                    {/* Latest Schedule Diff Review Trigger (only when matching active teacher & semester) */}
+                    {matchingLastDiff && lastDiffSummary && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                trackInteraction('open_saved_schedule_diff');
+                                openDiffReview();
+                            }}
+                            className="w-full min-h-[64px] p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-accent-300 dark:hover:border-accent-700 shadow-xs flex items-center justify-between gap-3 text-left transition-all group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+                        >
+                            <div className="flex items-center gap-3 min-w-0">
+                                <div className="w-10 h-10 rounded-xl bg-accent-50 dark:bg-accent-900/20 text-accent-600 dark:text-accent-400 flex items-center justify-center shrink-0">
+                                    <GitCompareArrows size={19} strokeWidth={2.2} />
+                                </div>
+                                <div className="min-w-0">
+                                    <div className="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
+                                        {t('scheduleDiff.settingsCardTitle', 'Thay đổi lịch gần nhất')}
+                                    </div>
+                                    <div className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 truncate font-num tabular-nums">
+                                        {lastDiffSummary.total === 0
+                                            ? t('scheduleDiff.settingsCardNoChanges', 'Không có thay đổi so với bản trước')
+                                            : [
+                                                  new Date(matchingLastDiff.comparedAt).toLocaleString(
+                                                      i18n.language.startsWith('en') ? 'en-US' : 'vi-VN',
+                                                      {
+                                                          day: '2-digit',
+                                                          month: '2-digit',
+                                                          hour: '2-digit',
+                                                          minute: '2-digit',
+                                                          hour12: false,
+                                                      }
+                                                  ),
+                                                  lastDiffSummary.modified > 0
+                                                      ? t('scheduleDiff.inlineModified', {
+                                                            count: lastDiffSummary.modified,
+                                                            defaultValue: `${lastDiffSummary.modified} đổi lịch`,
+                                                        })
+                                                      : null,
+                                                  lastDiffSummary.added > 0
+                                                      ? t('scheduleDiff.inlineAdded', {
+                                                            count: lastDiffSummary.added,
+                                                            defaultValue: `+${lastDiffSummary.added} thêm`,
+                                                        })
+                                                      : null,
+                                                  lastDiffSummary.removed > 0
+                                                      ? t('scheduleDiff.inlineRemoved', {
+                                                            count: lastDiffSummary.removed,
+                                                            defaultValue: `−${lastDiffSummary.removed} hủy`,
+                                                        })
+                                                      : null,
+                                              ]
+                                                  .filter(Boolean)
+                                                  .join(' · ')}
+                                    </div>
+                                </div>
+                            </div>
+                            <ChevronRight
+                                size={18}
+                                className="text-slate-400 group-hover:text-accent-600 dark:group-hover:text-accent-400 group-hover:translate-x-0.5 transition-all shrink-0"
+                            />
+                        </button>
+                    )}
 
                     {/* Backup/Restore & Danger Zone Bento Grid */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">

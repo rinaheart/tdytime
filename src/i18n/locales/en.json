@@ -1055,5 +1055,63 @@
             "bookmarkletTimeout": "No response received from the UMS page. Return to the UMS timetable page and tap the TdyTime Bookmarklet again.",
             "bookmarkletNoOpener": "This link must be launched from the TdyTime Bookmarklet on the UMS timetable page (or use Paste & Update below)."
         }
+    },
+    "scheduleDiff": {
+        "previewTitle": "Compare Schedule Changes",
+        "reviewTitle": "Latest Schedule Changes",
+        "scopeLabel": "Comparison time scope",
+        "scopeUpcoming": "From today onward ({{count}})",
+        "scopeAll": "Full semester ({{count}})",
+        "filterLabel": "Filter by change type",
+        "weekLabel": "Week {{week}}",
+        "sessionCount": "{{count}} sessions",
+        "summary": {
+            "modified": "Changed",
+            "added": "Added",
+            "removed": "Removed",
+            "periods": "Net periods"
+        },
+        "filters": {
+            "all": "All ({{count}})",
+            "modified": "Changed ({{count}})",
+            "added": "Added ({{count}})",
+            "removed": "Removed ({{count}})"
+        },
+        "groups": {
+            "modified": "Room / Time / Date Changes",
+            "added": "Added Sessions",
+            "removed": "Removed Sessions"
+        },
+        "tags": {
+            "date": "Rescheduled",
+            "room": "Room changed",
+            "time": "Time changed",
+            "teacher": "Lecturer changed",
+            "added": "Added",
+            "removed": "Removed"
+        },
+        "fields": {
+            "date": "Date",
+            "time": "Periods",
+            "room": "Room",
+            "teacher": "Lecturer"
+        },
+        "identicalTitle": "No schedule changes detected",
+        "identicalDesc": "The incoming timetable matches your current semester schedule completely. You can keep your existing schedule as is.",
+        "noUpcomingTitle": "No changes from today onward",
+        "noUpcomingDesc": "There are {{count}} changes in past weeks of this semester.",
+        "viewFullSemester": "View full semester changes",
+        "emptyCategory": "No changes in this category.",
+        "preserveNote": "Your existing course abbreviations and LT/TH type overrides will be preserved when applying.",
+        "cancelKeepOld": "Keep current",
+        "confirmApply": "Apply new schedule",
+        "keepCurrentClose": "Close (Keep current)",
+        "noChangesToast": "No schedule changes detected — your current schedule was kept unchanged.",
+        "clearSavedBtn": "Clear record",
+        "settingsCardTitle": "Latest Schedule Changes",
+        "settingsCardNoChanges": "No changes compared to previous version",
+        "inlineModified": "{{count}} changed",
+        "inlineAdded": "+{{count}} added",
+        "inlineRemoved": "−{{count}} removed"
     }
 }

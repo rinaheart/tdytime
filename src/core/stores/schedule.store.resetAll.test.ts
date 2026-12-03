@@ -156,6 +156,7 @@ describe('P0.4 — Complete Reset & Exam Key Alignment (Scenario 6)', () => {
 
         // Seed every store and storage key
         localStorage.setItem(STORAGE_KEYS.activeSchedule, JSON.stringify(sampleSchedule));
+        localStorage.setItem(STORAGE_KEYS.lastScheduleDiff, JSON.stringify({ id: 'd1' }));
         localStorage.setItem(STORAGE_KEYS.abbreviations, JSON.stringify({ 'Sinh lý học': 'SLH' }));
         localStorage.setItem(STORAGE_KEYS.history, JSON.stringify([{ id: 'legacy' }]));
         localStorage.setItem(STORAGE_KEYS.legacyExamStorage, 'legacy-exam');
@@ -181,6 +182,7 @@ describe('P0.4 — Complete Reset & Exam Key Alignment (Scenario 6)', () => {
         // All localStorage keys must be cleared
         const clearedKeys = [
             STORAGE_KEYS.activeSchedule,
+            STORAGE_KEYS.lastScheduleDiff,
             STORAGE_KEYS.abbreviations,
             STORAGE_KEYS.history,
             STORAGE_KEYS.examStorage,

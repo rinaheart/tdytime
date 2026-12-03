@@ -1054,5 +1054,63 @@
             "bookmarkletTimeout": "Không nhận được phản hồi từ trang UMS. Hãy mở lại trang lịch giảng UMS và bấm Bookmarklet TdyTime.",
             "bookmarkletNoOpener": "Liên kết này cần được mở trực tiếp từ Bookmarklet trên trang lịch giảng UMS (hoặc dùng nút Dán & Cập nhật bên dưới)."
         }
+    },
+    "scheduleDiff": {
+        "previewTitle": "So sánh thay đổi lịch giảng",
+        "reviewTitle": "Thay đổi lịch gần nhất",
+        "scopeLabel": "Phạm vi thời gian so sánh",
+        "scopeUpcoming": "Từ hôm nay trở đi ({{count}})",
+        "scopeAll": "Toàn bộ học kỳ ({{count}})",
+        "filterLabel": "Lọc theo loại thay đổi",
+        "weekLabel": "Tuần {{week}}",
+        "sessionCount": "{{count}} buổi",
+        "summary": {
+            "modified": "Đổi lịch",
+            "added": "Thêm mới",
+            "removed": "Đã hủy",
+            "periods": "Chênh tiết"
+        },
+        "filters": {
+            "all": "Tất cả ({{count}})",
+            "modified": "Đổi phòng/giờ ({{count}})",
+            "added": "Thêm ({{count}})",
+            "removed": "Hủy ({{count}})"
+        },
+        "groups": {
+            "modified": "Đổi phòng / giờ / ngày",
+            "added": "Buổi mới thêm",
+            "removed": "Buổi đã hủy"
+        },
+        "tags": {
+            "date": "Dời ngày",
+            "room": "Đổi phòng",
+            "time": "Đổi tiết",
+            "teacher": "Đổi GV",
+            "added": "Thêm mới",
+            "removed": "Đã hủy"
+        },
+        "fields": {
+            "date": "Ngày",
+            "time": "Tiết",
+            "room": "Phòng",
+            "teacher": "GV"
+        },
+        "identicalTitle": "Lịch giảng không có thay đổi nào",
+        "identicalDesc": "Dữ liệu mới trùng khớp hoàn toàn với lịch hiện tại của học kỳ này. Bạn có thể giữ nguyên lịch đang dùng.",
+        "noUpcomingTitle": "Không có thay đổi từ hôm nay trở đi",
+        "noUpcomingDesc": "Có {{count}} thay đổi thuộc các tuần đã qua trong học kỳ.",
+        "viewFullSemester": "Xem thay đổi toàn bộ học kỳ",
+        "emptyCategory": "Không có thay đổi nào thuộc mục lọc này.",
+        "preserveNote": "Các tùy chỉnh viết tắt và phân loại LT/TH hiện có sẽ được giữ nguyên khi áp dụng.",
+        "cancelKeepOld": "Giữ lịch cũ",
+        "confirmApply": "Áp dụng lịch mới",
+        "keepCurrentClose": "Đóng (Giữ nguyên)",
+        "noChangesToast": "Lịch giảng không có thay đổi nào — đã giữ nguyên lịch hiện tại.",
+        "clearSavedBtn": "Xóa bản ghi",
+        "settingsCardTitle": "Thay đổi lịch gần nhất",
+        "settingsCardNoChanges": "Không có thay đổi so với bản trước",
+        "inlineModified": "{{count}} đổi lịch",
+        "inlineAdded": "+{{count}} thêm",
+        "inlineRemoved": "−{{count}} hủy"
     }
 }

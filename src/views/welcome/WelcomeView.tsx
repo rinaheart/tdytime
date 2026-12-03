@@ -187,7 +187,7 @@ const WelcomeView: React.FC = () => {
     const error = useScheduleStore((s) => s.error);
     const isProcessing = useScheduleStore((s) => s.isProcessing);
     const historyList = useScheduleStore((s) => s.historyList);
-    const handleFileUpload = useScheduleStore((s) => s.handleFileUpload);
+    const prepareOrApplyUpload = useScheduleStore((s) => s.prepareOrApplyUpload);
     const loadHistoryItem = useScheduleStore((s) => s.loadHistoryItem);
     const deleteHistoryItem = useScheduleStore((s) => s.deleteHistoryItem);
     const setExamData = useExamStore((s) => s.setExamData);
@@ -244,11 +244,13 @@ const WelcomeView: React.FC = () => {
             // Ignore error and fallthrough to HTML schedule parse
         }
 
-        const ok = await handleFileUpload(content, t, i18n.language);
-        if (ok) {
+        const outcome = await prepareOrApplyUpload(content, t, i18n.language, () => {
+            navigate('/today', { replace: true });
+        });
+        if (outcome === 'no_changes' && importTrigger !== null && hasExistingData) {
             navigate('/today', { replace: true });
         }
-    }, [handleFileUpload, t, i18n.language, navigate, setExamData]);
+    }, [prepareOrApplyUpload, t, i18n.language, navigate, setExamData, importTrigger, hasExistingData]);
 
     // Auto-consume Android PWA Web Share Target payload on /#/?shareTarget=1
     React.useEffect(() => {

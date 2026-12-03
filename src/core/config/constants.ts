@@ -31,6 +31,7 @@ export const APP_LINKS = {
 /** Persistent localStorage, sessionStorage & IndexedDB keys */
 export const STORAGE_KEYS = {
     activeSchedule: 'last_schedule_data',
+    lastScheduleDiff: 'tdytime_last_schedule_diff_v1',
     abbreviations: 'global_abbreviations',
     history: 'timetable_history_v1',
     examStorage: 'tdytime_exam_v1',

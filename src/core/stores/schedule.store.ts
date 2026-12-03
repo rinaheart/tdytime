@@ -15,7 +15,12 @@ import {
     parseDateFromRange,
     isCurrentWeek,
     buildScheduleIndex,
+    computeScheduleDiff,
+    isSameTeacherAndSemester,
+    isValidStoredDiffReport,
+    mergePreservedOverrides,
     type FlatSession,
+    type ScheduleDiffReport,
 } from '../schedule';
 import { historyService, type HistoryItem } from '../schedule/history.service';
 import { parseScheduleHTML, sanitizeScheduleData } from '../schedule/parser';
@@ -38,6 +43,15 @@ function getDefaultTimezone(): string {
     return cachedDefaultTimezone;
 }
 
+export interface PendingScheduleImport {
+    candidateData: ScheduleData;
+    diff: ScheduleDiffReport;
+    lang: string;
+    onApplied?: () => void;
+}
+
+export type UploadOutcome = 'applied' | 'pending_diff' | 'no_changes' | 'error';
+
 interface ScheduleState {
     // Data
     data: ScheduleData | null;
@@ -50,6 +64,11 @@ interface ScheduleState {
     semesterBounds: { start: number; end: number } | null;
     maxWeekIdx: number; // 1-based index của tuần cuối cùng có lịch giảng
     userTimezone: string;
+
+    // Diff preview & persisted latest diff
+    pendingImport: PendingScheduleImport | null;
+    lastScheduleDiff: ScheduleDiffReport | null;
+    isDiffReviewOpen: boolean;
 
     // UI state
     error: string | null;
@@ -64,6 +83,17 @@ interface ScheduleState {
     // Actions
     processLoadedData: (data: ScheduleData, t: (key: string, opts?: Record<string, unknown>) => string, lang: string) => Promise<void>;
     handleFileUpload: (content: string, t: (key: string, opts?: Record<string, unknown>) => string, lang: string) => Promise<boolean>;
+    prepareOrApplyUpload: (
+        content: string,
+        t: (key: string, opts?: Record<string, unknown>) => string,
+        lang: string,
+        onApplied?: () => void
+    ) => Promise<UploadOutcome>;
+    confirmPendingImport: (t: (key: string, opts?: Record<string, unknown>) => string) => Promise<boolean>;
+    cancelPendingImport: () => void;
+    openDiffReview: () => void;
+    closeDiffReview: () => void;
+    clearLastScheduleDiff: () => void;
     jumpToCurrentWeek: (data: ScheduleData) => void;
     setCurrentWeekIndex: (idx: number | ((prev: number) => number)) => void;
     setThresholds: (thresholds: Thresholds) => void;
@@ -91,6 +121,9 @@ const scheduleStoreBase = create<ScheduleState>((set, get) => ({
     semesterBounds: null,
     maxWeekIdx: -1,
     userTimezone: 'Asia/Ho_Chi_Minh',
+    pendingImport: null,
+    lastScheduleDiff: null,
+    isDiffReviewOpen: false,
     error: null,
     isProcessing: false,
     isInitialized: false,
@@ -122,6 +155,19 @@ const scheduleStoreBase = create<ScheduleState>((set, get) => ({
                 ? prevAbbr
                 : globalAbbr;
 
+        const savedDiffStr = localStorage.getItem(STORAGE_KEYS.lastScheduleDiff);
+        let storedDiff: ScheduleDiffReport | null = null;
+        if (savedDiffStr) {
+            try {
+                const parsedDiff: unknown = JSON.parse(savedDiffStr);
+                if (isValidStoredDiffReport(parsedDiff)) {
+                    storedDiff = parsedDiff;
+                }
+            } catch {
+                storedDiff = null;
+            }
+        }
+
         const resolvedTz = getDefaultTimezone();
         const saved = localStorage.getItem(STORAGE_KEYS.activeSchedule);
         if (saved) {
@@ -152,17 +198,30 @@ const scheduleStoreBase = create<ScheduleState>((set, get) => ({
                         semesterBounds,
                         maxWeekIdx,
                         userTimezone: resolvedTz,
+                        lastScheduleDiff: storedDiff,
                         isInitialized: true,
                     });
                 });
             } catch {
                 startTransition(() => {
-                    set({ historyList, abbreviations: nextEmptyAbbr, userTimezone: resolvedTz, isInitialized: true });
+                    set({
+                        historyList,
+                        abbreviations: nextEmptyAbbr,
+                        userTimezone: resolvedTz,
+                        lastScheduleDiff: storedDiff,
+                        isInitialized: true,
+                    });
                 });
             }
         } else {
             startTransition(() => {
-                set({ historyList, abbreviations: nextEmptyAbbr, userTimezone: resolvedTz, isInitialized: true });
+                set({
+                    historyList,
+                    abbreviations: nextEmptyAbbr,
+                    userTimezone: resolvedTz,
+                    lastScheduleDiff: storedDiff,
+                    isInitialized: true,
+                });
             });
         }
     },
@@ -247,32 +306,9 @@ const scheduleStoreBase = create<ScheduleState>((set, get) => ({
 
     handleFileUpload: async (content, t, lang) => {
         try {
-            if (!content || content.trim().length === 0) throw new Error('error.noData');
-
-            const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
-            if (
-                content.length > MAX_UPLOAD_BYTES ||
-                (typeof TextEncoder !== 'undefined' && new TextEncoder().encode(content).length > MAX_UPLOAD_BYTES)
-            ) {
-                throw new Error('upload.errors.fileTooLarge');
-            }
-
-            const trimmed = content.trim();
-            if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
-                const parsedJson: unknown = JSON.parse(content);
-                if (!isValidUploadedSchedule(parsedJson)) {
-                    throw new Error('error.invalidStructure');
-                }
-                await get().processLoadedData(parsedJson, t, lang);
-                return true;
-            }
-
-            const parsedData = parseScheduleHTML(content);
-            if (parsedData && Array.isArray(parsedData.weeks) && parsedData.weeks.length > 0) {
-                await get().processLoadedData(parsedData, t, lang);
-                return true;
-            }
-            throw new Error('error.noData');
+            const parsedData = parseUploadedScheduleContent(content);
+            await get().processLoadedData(parsedData, t, lang);
+            return true;
         } catch (err: unknown) {
             const rawMessage = err instanceof Error ? err.message : 'error.noData';
             const message = t(rawMessage);
@@ -283,6 +319,129 @@ const scheduleStoreBase = create<ScheduleState>((set, get) => ({
             useUIStore.getState().setToast(message, 'error');
             return false;
         }
+    },
+
+    prepareOrApplyUpload: async (content, t, lang, onApplied) => {
+        try {
+            const rawCandidate = parseUploadedScheduleContent(content);
+            const sanitizedCandidate = sanitizeScheduleData(rawCandidate);
+            if (!Array.isArray(sanitizedCandidate.weeks) || sanitizedCandidate.weeks.length === 0) {
+                throw new Error('error.invalidStructure');
+            }
+
+            const currentData = get().data;
+            if (currentData && isSameTeacherAndSemester(currentData.metadata, sanitizedCandidate.metadata)) {
+                const diff = computeScheduleDiff(currentData, sanitizedCandidate, {
+                    timezone: get().userTimezone,
+                });
+                if (diff.entries.length === 0) {
+                    set({
+                        pendingImport: null,
+                        isDiffReviewOpen: false,
+                        error: null,
+                        isProcessing: false,
+                    });
+                    useUIStore.getState().setToast(
+                        t('scheduleDiff.noChangesToast', {
+                            defaultValue: 'Lịch giảng không có thay đổi nào — đã giữ nguyên lịch hiện tại.',
+                        }),
+                        'info'
+                    );
+                    return 'no_changes';
+                }
+                set({
+                    pendingImport: {
+                        candidateData: sanitizedCandidate,
+                        diff,
+                        lang,
+                        onApplied,
+                    },
+                    isDiffReviewOpen: false,
+                    error: null,
+                    isProcessing: false,
+                });
+                return 'pending_diff';
+            }
+
+            await get().processLoadedData(sanitizedCandidate, t, lang);
+            onApplied?.();
+            return 'applied';
+        } catch (err: unknown) {
+            const rawMessage = err instanceof Error ? err.message : 'error.noData';
+            const message = t(rawMessage);
+            set({
+                error: message,
+                isProcessing: false,
+            });
+            useUIStore.getState().setToast(message, 'error');
+            return 'error';
+        }
+    },
+
+    confirmPendingImport: async (t) => {
+        const pending = get().pendingImport;
+        if (!pending) return false;
+
+        try {
+            const currentOverrides = get().data?.overrides || get().overrides;
+            const mergedOverrides = mergePreservedOverrides(currentOverrides, pending.candidateData);
+            const candidateToSave: ScheduleData =
+                Object.keys(mergedOverrides).length > 0
+                    ? { ...pending.candidateData, overrides: mergedOverrides }
+                    : pending.candidateData;
+
+            await get().processLoadedData(candidateToSave, t, pending.lang);
+
+            if (pending.diff.entries.length > 0) {
+                try {
+                    localStorage.setItem(STORAGE_KEYS.lastScheduleDiff, JSON.stringify(pending.diff));
+                } catch {
+                    // Non-critical secondary snapshot: never fail a committed schedule update
+                }
+
+                set({
+                    pendingImport: null,
+                    lastScheduleDiff: pending.diff,
+                    isDiffReviewOpen: false,
+                });
+            } else {
+                set({
+                    pendingImport: null,
+                    isDiffReviewOpen: false,
+                });
+            }
+
+            pending.onApplied?.();
+            return true;
+        } catch (err: unknown) {
+            const rawMessage = err instanceof Error ? err.message : 'error.noData';
+            const message = t(rawMessage);
+            set({
+                error: message,
+                isProcessing: false,
+            });
+            useUIStore.getState().setToast(message, 'error');
+            return false;
+        }
+    },
+
+    cancelPendingImport: () => {
+        set({ pendingImport: null, error: null });
+    },
+
+    openDiffReview: () => {
+        if (get().lastScheduleDiff) {
+            set({ isDiffReviewOpen: true });
+        }
+    },
+
+    closeDiffReview: () => {
+        set({ isDiffReviewOpen: false });
+    },
+
+    clearLastScheduleDiff: () => {
+        localStorage.removeItem(STORAGE_KEYS.lastScheduleDiff);
+        set({ lastScheduleDiff: null, isDiffReviewOpen: false });
     },
 
     jumpToCurrentWeek: (scheduleData) => {
@@ -437,6 +596,7 @@ const scheduleStoreBase = create<ScheduleState>((set, get) => ({
         // 3. Remove all registered application & legacy storage keys AFTER persist writes
         const keysToRemove = [
             STORAGE_KEYS.activeSchedule,
+            STORAGE_KEYS.lastScheduleDiff,
             STORAGE_KEYS.abbreviations,
             STORAGE_KEYS.history,
             STORAGE_KEYS.examStorage,
@@ -465,6 +625,9 @@ const scheduleStoreBase = create<ScheduleState>((set, get) => ({
             thresholds: DEFAULT_THRESHOLDS,
             overrides: {},
             abbreviations: {},
+            pendingImport: null,
+            lastScheduleDiff: null,
+            isDiffReviewOpen: false,
             error: null,
             isProcessing: false,
             historyList: [],
@@ -535,4 +698,31 @@ function isValidUploadedSchedule(value: unknown): value is ScheduleData {
     }
 
     return true;
+}
+
+function parseUploadedScheduleContent(content: string): ScheduleData {
+    if (!content || content.trim().length === 0) throw new Error('error.noData');
+
+    const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
+    if (
+        content.length > MAX_UPLOAD_BYTES ||
+        (typeof TextEncoder !== 'undefined' && new TextEncoder().encode(content).length > MAX_UPLOAD_BYTES)
+    ) {
+        throw new Error('upload.errors.fileTooLarge');
+    }
+
+    const trimmed = content.trim();
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+        const parsedJson: unknown = JSON.parse(content);
+        if (!isValidUploadedSchedule(parsedJson)) {
+            throw new Error('error.invalidStructure');
+        }
+        return parsedJson;
+    }
+
+    const parsedData = parseScheduleHTML(content);
+    if (parsedData && Array.isArray(parsedData.weeks) && parsedData.weeks.length > 0) {
+        return parsedData;
+    }
+    throw new Error('error.noData');
 }

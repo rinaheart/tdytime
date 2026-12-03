@@ -6,3 +6,4 @@ export { historyService } from './history.service';
 export type { HistoryItem, HistoryMetadata } from './history.service';
 export * from './schedule.utils';
 export * from './schedule.index';
+export * from './schedule.diff';
