@@ -1084,11 +1084,12 @@
             "removed": "Removed",
             "periods": "Net periods"
         },
+        "periodDeltaLabel": "{{delta}} periods",
         "filters": {
             "all": "All ({{count}})",
             "modified": "Changed ({{count}})",
-            "added": "Added ({{count}})",
-            "removed": "Removed ({{count}})"
+            "added": "Added (+{{count}})",
+            "removed": "Removed (−{{count}})"
         },
         "groups": {
             "modified": "Room / Time / Date Changes",
@@ -1115,7 +1116,7 @@
         "noUpcomingDesc": "There are {{count}} changes in past weeks of this semester.",
         "viewFullSemester": "View full semester changes",
         "emptyCategory": "No changes in this category.",
-        "preserveNote": "Your existing course abbreviations and LT/TH type overrides will be preserved when applying.",
+        "preserveNote": "Keeps your existing abbreviations and LT/TH overrides.",
         "cancelKeepOld": "Keep current",
         "confirmApply": "Apply new schedule",
         "keepCurrentClose": "Close (Keep current)",

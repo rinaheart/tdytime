@@ -1083,11 +1083,12 @@
             "removed": "Đã hủy",
             "periods": "Chênh tiết"
         },
+        "periodDeltaLabel": "{{delta}} tiết",
         "filters": {
             "all": "Tất cả ({{count}})",
-            "modified": "Đổi phòng/giờ ({{count}})",
-            "added": "Thêm ({{count}})",
-            "removed": "Hủy ({{count}})"
+            "modified": "Đổi ({{count}})",
+            "added": "Thêm (+{{count}})",
+            "removed": "Hủy (−{{count}})"
         },
         "groups": {
             "modified": "Đổi phòng / giờ / ngày",
@@ -1114,7 +1115,7 @@
         "noUpcomingDesc": "Có {{count}} thay đổi thuộc các tuần đã qua trong học kỳ.",
         "viewFullSemester": "Xem thay đổi toàn bộ học kỳ",
         "emptyCategory": "Không có thay đổi nào thuộc mục lọc này.",
-        "preserveNote": "Các tùy chỉnh viết tắt và phân loại LT/TH hiện có sẽ được giữ nguyên khi áp dụng.",
+        "preserveNote": "Giữ nguyên viết tắt và phân loại LT/TH hiện có.",
         "cancelKeepOld": "Giữ lịch cũ",
         "confirmApply": "Áp dụng lịch mới",
         "keepCurrentClose": "Đóng (Giữ nguyên)",

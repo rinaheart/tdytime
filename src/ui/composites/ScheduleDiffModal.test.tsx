@@ -181,15 +181,27 @@ describe('ScheduleDiffModal & store preview/confirm/review workflow', () => {
 
         render(<ScheduleDiffModal />);
 
+        // Header shows main teacher on its own line and HK1 (2026-2027) · dd/MM/yyyy HH:mm
+        expect(screen.getByText('TS. Nguyễn Văn A')).toBeDefined();
+        expect(screen.getByText(/HK1 \(2026-2027\)/)).toBeDefined();
+        expect(screen.getByText(/\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/)).toBeDefined();
+
         // Default upcoming scope shows CS201 (P.201 -> P.505) and CS301 added, hides past CS101 (P.199)
+        const courseEl = screen.getByText('Dược lý học');
+        expect(courseEl.className).toContain('truncate');
+        expect(screen.getByText('Y4A (N1)').className).toContain('whitespace-nowrap');
+        expect(screen.getByText('T3 12/01/27')).toBeDefined();
+        expect(screen.getByText('T4 13/01/27')).toBeDefined();
+        expect(screen.getByText('Tiết 1-2')).toBeDefined();
+        expect(screen.getByText('P.303')).toBeDefined();
         expect(screen.getByText(/Sinh lý bệnh/i)).toBeDefined();
         expect(screen.getByText(/P\.505/i)).toBeDefined();
-        expect(screen.getByText(/Dược lý học/i)).toBeDefined();
         expect(screen.queryByText(/P\.199/i)).toBeNull();
 
         // Switch to Full semester scope -> past CS101 room change becomes visible
         fireEvent.click(screen.getByRole('tab', { name: /Toàn bộ học kỳ|Full semester/i }));
         expect(screen.getByText(/P\.199/i)).toBeDefined();
+        expect(screen.getByText('T2 07/09/26')).toBeDefined();
 
         // Cancel keeps old schedule intact
         fireEvent.click(screen.getByRole('button', { name: /Giữ lịch cũ|Keep current/i }));
