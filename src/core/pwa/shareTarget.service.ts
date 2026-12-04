@@ -232,11 +232,13 @@ export const decodeHashSchedulePayload = async (encoded: string): Promise<HashDe
  * Build a zero-credential, cross-platform Bookmarklet (`javascript:...`) designed for
  * Android Chrome + Installed PWA (WebAPK), iOS Safari, and Desktop browsers:
  * 1. Extracts ONLY minimal timetable DOM (`.hitec-information h5`, `.hitec-year`, `table.table-bordered`
- *    containing `.hitec-td-tkbTuan`) across the main document and same-origin iframes (auto-fetching
- *    `/giangvien/Teaching/TimeTable` if invoked from another page on `*.huemed-univ.edu.vn`).
- * 2. Proactively copies the minimal HTML to Clipboard synchronously before opening TdyTime.
- * 3. Compresses via native `CompressionStream('gzip')` into a ~4–6 KB URL-fragment (`/#/?import=hash&p=...`)
- *    that works seamlessly even when Android WebAPK strips `window.opener`, with a clickable on-page
+ *    containing `.hitec-td-tkbTuan`) across the main document and each same-origin iframe independently
+ *    (auto-fetching `/giangvien/Teaching/TimeTable` with `response.ok` and login-page checks if invoked
+ *    from another page on `*.huemed-univ.edu.vn`).
+ * 2. Copies the minimal HTML to Clipboard and tracks actual success/failure before showing copy notices.
+ * 3. Pre-opens a target window synchronously on the click gesture before async `CompressionStream('gzip')`
+ *    to avoid browser popup blockers, then navigates it to `/#/?import=hash&p=...` (~4–6 KB client-side
+ *    URL fragment that works even when Android WebAPK strips `window.opener`), with a clickable on-page
  *    action button if popups are blocked and automatic `postMessage` fallback if needed.
  * Note: Intentionally avoids literal `%` characters so browser bookmark URL parsers never corrupt the code.
  */
@@ -246,18 +248,21 @@ export const buildBookmarkletCode = (originOverride?: string): string => {
         'javascript:(function(){' +
         `var o=${originLiteral};` +
         'function tip(m,u){var old=document.getElementById("tdytime-bm-tip");if(old)old.remove();var b=document.createElement("div");b.id="tdytime-bm-tip";b.style.cssText="position:fixed;bottom:16px;left:16px;right:16px;margin:0 auto;max-width:420px;z-index:2147483647;background:#0f172a;color:#fff;padding:12px 14px;border-radius:14px;font:600 13px/1.45 system-ui,sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.32);text-align:center";var s=document.createElement("div");s.textContent=m;b.appendChild(s);if(u){var a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";a.textContent="Mở TdyTime ngay";a.style.cssText="display:inline-block;margin-top:8px;padding:8px 16px;background:#2563eb;color:#fff;border-radius:10px;text-decoration:none;font-weight:700";a.onclick=function(){setTimeout(function(){b.remove();},300);};b.appendChild(a);}document.body.appendChild(b);setTimeout(function(){b.remove();},u?15000:5000);}' +
-        'function cp(t){try{var a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;top:-9999px;opacity:0";document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();}catch(e){}try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).catch(function(){});}catch(e){}}' +
-        'function ext(doc){try{var ts=doc.querySelectorAll("table.table-bordered"),tbl=null;for(var i=0;i<ts.length;i++){if(ts[i].querySelector(".hitec-td-tkbTuan")){tbl=ts[i];break;}}if(tbl){var h5=doc.querySelector(".hitec-information h5")||document.querySelector(".hitec-information h5");var yr=doc.querySelector(".hitec-year")||document.querySelector(".hitec-year");return (h5?"<div class=\\"hitec-information\\">"+h5.outerHTML+"</div>":"")+(yr?yr.outerHTML:"")+tbl.outerHTML;}var fs=doc.querySelectorAll("iframe");for(var j=0;j<fs.length;j++){var fd=fs[j].contentDocument;if(fd){var r=ext(fd);if(r)return r;}}}catch(e){}return "";}' +
-        `function openPm(h){var d=false,w=window.open(o+"/#/?import=bookmarklet","tdytime_import");if(!w){tip("Đã chép lịch UMS! Chạm nút bên dưới để mở TdyTime:",o+"/#/?import=clipboard");return;}function onM(e){if(e.origin!==o||e.source!==w||!e.data||e.data.type!=="${BOOKMARKLET_READY_TYPE}")return;d=true;window.removeEventListener("message",onM);w.postMessage({type:"${BOOKMARKLET_PAYLOAD_TYPE}",nonce:e.data.nonce,html:h},o);tip("Đã gửi lịch giảng sang TdyTime!");}window.addEventListener("message",onM);setTimeout(function(){if(!d){window.removeEventListener("message",onM);tip("Đã chép lịch UMS vào Clipboard! Nếu TdyTime chưa tự nạp, bấm Dán & Cập nhật.",o+"/#/?import=clipboard");}},6000);}` +
-        'function send(h){cp(h);if(typeof CompressionStream==="function"){try{var cs=new CompressionStream("gzip"),wr=cs.writable.getWriter();wr.write(new TextEncoder().encode(h));wr.close();new Response(cs.readable).arrayBuffer().then(function(buf){var u=new Uint8Array(buf),s="";for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);var p=btoa(s).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");if(p.length<=32000){var url=o+"/#/?import=hash&p="+p;var w=window.open(url,"_blank");if(w){tip("Đang mở TdyTime với lịch giảng mới...");}else{tip("Đã lấy lịch UMS! Chạm nút bên dưới để mở TdyTime:",url);}}else{openPm(h);}}).catch(function(){openPm(h);});return;}catch(e){}}openPm(h);}' +
-        'var h=ext(document);if(h){send(h);return;}' +
-        'if(/(^|\\.)huemed-univ\\.edu\\.vn$/i.test(location.hostname)){tip("Đang tải Lịch trình giảng dạy toàn học kỳ...");fetch("/giangvien/Teaching/TimeTable",{credentials:"include"}).then(function(r){return r.text();}).then(function(t){var d=new DOMParser().parseFromString(t,"text/html"),eh=ext(d);if(eh){send(eh);}else{tip("Chưa thấy bảng lịch giảng UMS. Hãy đăng nhập UMS và mở mục Lịch trình giảng dạy.");}}).catch(function(){tip("Không tải được lịch UMS. Hãy mở mục Lịch trình giảng dạy rồi bấm lại.");});}else{tip("Chưa thấy bảng lịch giảng UMS trên trang này. Hãy mở trang Lịch trình giảng dạy UMS rồi bấm lại.");}' +
+        'function cp(t){var ok=false;try{var a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;top:-9999px;opacity:0";document.body.appendChild(a);a.select();ok=!!document.execCommand("copy");a.remove();}catch(e){}if(ok)return Promise.resolve(true);if(navigator.clipboard&&navigator.clipboard.writeText){return navigator.clipboard.writeText(t).then(function(){return true;}).catch(function(){return false;});}return Promise.resolve(false);}' +
+        'function ext(doc){try{var ts=doc.querySelectorAll("table.table-bordered"),tbl=null;for(var i=0;i<ts.length;i++){if(ts[i].querySelector(".hitec-td-tkbTuan")){tbl=ts[i];break;}}if(tbl){var h5=doc.querySelector(".hitec-information h5")||document.querySelector(".hitec-information h5");var yr=doc.querySelector(".hitec-year")||document.querySelector(".hitec-year");return (h5?"<div class=\\"hitec-information\\">"+h5.outerHTML+"</div>":"")+(yr?yr.outerHTML:"")+tbl.outerHTML;}var fs=doc.querySelectorAll("iframe");for(var j=0;j<fs.length;j++){try{var fd=fs[j].contentDocument;if(fd){var r=ext(fd);if(r)return r;}}catch(fe){}}}catch(e){}return "";}' +
+        'function nav(w,u){if(w&&!w.closed){try{w.location.replace(u);return w;}catch(e){}}return window.open(u,"_blank");}' +
+        `function openPm(h,cpP,pw){var d=false,u=o+"/#/?import=bookmarklet",w=nav(pw,u);if(!w){cpP.then(function(ok){tip(ok?"Đã chép lịch UMS! Chạm nút bên dưới để mở TdyTime:":"Chạm nút bên dưới để mở TdyTime:",o+"/#/?import=clipboard");});return;}function onM(e){if(e.origin!==o||e.source!==w||!e.data||e.data.type!=="${BOOKMARKLET_READY_TYPE}")return;d=true;window.removeEventListener("message",onM);w.postMessage({type:"${BOOKMARKLET_PAYLOAD_TYPE}",nonce:e.data.nonce,html:h},o);tip("Đã gửi lịch giảng sang TdyTime!");}window.addEventListener("message",onM);setTimeout(function(){if(!d){window.removeEventListener("message",onM);cpP.then(function(ok){tip(ok?"Đã chép lịch UMS vào Clipboard! Nếu TdyTime chưa tự nạp, bấm Dán & Cập nhật.":"Nếu TdyTime chưa tự nạp, hãy thử chạy lại Bookmarklet trên trang lịch UMS.",o+"/#/?import=clipboard");});}},6000);}` +
+        'function send(h,pw){var cpP=cp(h);if(typeof CompressionStream==="function"){try{var cs=new CompressionStream("gzip"),wr=cs.writable.getWriter();wr.write(new TextEncoder().encode(h));wr.close();new Response(cs.readable).arrayBuffer().then(function(buf){var u=new Uint8Array(buf),s="";for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);var p=btoa(s).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");if(p.length<=32000){var url=o+"/#/?import=hash&p="+p;var w=nav(pw,url);if(w){tip("Đang mở TdyTime với lịch giảng mới...");}else{tip("Đã lấy lịch UMS! Chạm nút bên dưới để mở TdyTime:",url);}}else{openPm(h,cpP,pw);}}).catch(function(){openPm(h,cpP,pw);});return;}catch(e){}}openPm(h,cpP,pw);}' +
+        'var h=ext(document);if(h){var pw=null;try{pw=window.open("","_blank");}catch(e){}send(h,pw);return;}' +
+        'if(/(^|\\.)huemed-univ\\.edu\\.vn$/i.test(location.hostname)){tip("Đang tải Lịch trình giảng dạy toàn học kỳ...");fetch("/giangvien/Teaching/TimeTable",{credentials:"include"}).then(function(r){if(!r.ok)throw new Error("http");return r.text().then(function(t){return {u:r.url||"",t:t};});}).then(function(res){var d=new DOMParser().parseFromString(res.t,"text/html"),eh=ext(d);if(eh){send(eh,null);}else if(/login|dangnhap|account/i.test(res.u)||d.querySelector("input[type=\\"password\\"]")){tip("Phiên đăng nhập UMS đã hết hạn. Hãy đăng nhập lại rồi bấm Bookmarklet.");}else{tip("Chưa thấy bảng lịch giảng UMS. Hãy mở mục Lịch trình giảng dạy rồi bấm lại.");}}).catch(function(){tip("Không tải được lịch UMS. Hãy mở mục Lịch trình giảng dạy rồi bấm lại.");});}else{tip("Chưa thấy bảng lịch giảng UMS trên trang này. Hãy mở trang Lịch trình giảng dạy UMS rồi bấm lại.");}' +
         '})();'
     );
 };
 
+export const TRUSTED_UMS_HOSTS = new Set(['cd.huemed-univ.edu.vn']);
+
 /**
- * Determine whether a `postMessage` sender origin belongs to the trusted UMS portal or self.
+ * Determine whether a `postMessage` sender origin belongs to a confirmed trusted UMS portal or self.
  * Untrusted origins require explicit 1-tap user confirmation before overwriting existing schedules.
  */
 export const isTrustedScheduleOrigin = (origin: string, selfOrigin?: string): boolean => {
@@ -267,10 +272,7 @@ export const isTrustedScheduleOrigin = (origin: string, selfOrigin?: string): bo
         const resolvedSelf = resolveSafeAppOrigin(selfOrigin);
         if (parsed.origin === resolvedSelf) return true;
         const host = parsed.hostname.toLowerCase();
-        return (
-            parsed.protocol === 'https:' &&
-            (host === 'cd.huemed-univ.edu.vn' || host.endsWith('.huemed-univ.edu.vn'))
-        );
+        return parsed.protocol === 'https:' && TRUSTED_UMS_HOSTS.has(host);
     } catch {
         return false;
     }

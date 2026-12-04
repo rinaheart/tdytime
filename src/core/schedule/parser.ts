@@ -105,7 +105,11 @@ const processSlotRow = (
         Array.from(cell.querySelectorAll('a')).forEach((link) => {
             const groupCode = link.querySelector('strong')?.textContent?.trim() || '';
             const popoverContent = link.getAttribute('data-content') || '';
-            const parts = (link.getAttribute('title') || '').split(' - ').map((p) => p.trim());
+            const titleText =
+                (link.getAttribute('title') || '').trim() ||
+                (link.getAttribute('data-original-title') || '').trim() ||
+                (link.getAttribute('data-bs-original-title') || '').trim();
+            const parts = titleText ? titleText.split(' - ').map((p) => p.trim()) : [];
 
             let group = '';
             let className = '';

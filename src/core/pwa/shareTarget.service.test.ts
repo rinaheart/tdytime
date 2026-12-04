@@ -96,7 +96,7 @@ describe('shareTarget.service', () => {
         );
     });
 
-    it('builds a syntactically valid single-line Bookmarklet with zero % chars, gzip hash handoff, proactive clipboard copy, and postMessage fallback', () => {
+    it('builds a syntactically valid single-line Bookmarklet with zero % chars, synchronous window pre-open, per-iframe isolation, login detection, verified clipboard copy, and postMessage fallback', () => {
         const snippet = buildBookmarkletCode('https://time.tdy.io.vn');
         expect(snippet.startsWith('javascript:(function(){')).toBe(true);
         expect(snippet).not.toContain('\n');
@@ -107,6 +107,12 @@ describe('shareTarget.service', () => {
         expect(snippet).toContain('/#/?import=hash&p=');
         expect(snippet).toContain('CompressionStream');
         expect(snippet).toContain('/giangvien/Teaching/TimeTable');
+        expect(snippet).toContain('if(!r.ok)');
+        expect(snippet).toContain('input[type=\\"password\\"]');
+        expect(snippet).toContain('window.open("","_blank")');
+        expect(snippet).toContain('w.location.replace(u)');
+        expect(snippet).toContain('ok=!!document.execCommand("copy")');
+        expect(snippet).toContain('catch(fe){}');
         expect(snippet).toContain(BOOKMARKLET_READY_TYPE);
         expect(snippet).toContain(BOOKMARKLET_PAYLOAD_TYPE);
 
@@ -143,10 +149,11 @@ describe('shareTarget.service', () => {
         });
     });
 
-    it('classifies trusted UMS and self origins accurately', () => {
+    it('classifies confirmed trusted UMS and self origins accurately while requiring confirmation for arbitrary subdomains', () => {
         expect(isTrustedScheduleOrigin('https://cd.huemed-univ.edu.vn', 'https://time.tdy.io.vn')).toBe(true);
-        expect(isTrustedScheduleOrigin('https://ums.huemed-univ.edu.vn', 'https://time.tdy.io.vn')).toBe(true);
         expect(isTrustedScheduleOrigin('https://time.tdy.io.vn', 'https://time.tdy.io.vn')).toBe(true);
+        // Unconfirmed subdomains should not be auto-trusted without explicit confirmation
+        expect(isTrustedScheduleOrigin('https://ums.huemed-univ.edu.vn', 'https://time.tdy.io.vn')).toBe(false);
         expect(isTrustedScheduleOrigin('http://cd.huemed-univ.edu.vn', 'https://time.tdy.io.vn')).toBe(false);
         expect(isTrustedScheduleOrigin('https://evil-huemed-univ.edu.vn', 'https://time.tdy.io.vn')).toBe(false);
         expect(isTrustedScheduleOrigin('https://example.com', 'https://time.tdy.io.vn')).toBe(false);

@@ -276,4 +276,49 @@ describe('MobileQuickImportCard & WelcomeView mobile import triggers', () => {
             ).toBeDefined();
         });
     });
+
+    it('applies first-time / post-reset Bookmarklet ?import=hash load directly without diff report or re-triggering on data hydration', async () => {
+        useScheduleStore.setState({
+            data: null,
+            pendingImport: null,
+            lastScheduleDiff: null,
+            isDiffReviewOpen: false,
+            isInitialized: true,
+        });
+        Object.defineProperty(window, 'opener', { value: null, configurable: true, writable: true });
+
+        const incomingHtml =
+            '<div class="hitec-information"><h5>TS. Nguyễn Văn A</h5></div>' +
+            '<span class="hitec-year">Học kỳ: 1, năm học: 2026-2027</span>' +
+            '<table class="table-bordered"><tbody>' +
+            '<tr><td class="hitec-td-tkbTuan" colspan="7">07/09/2026 - 13/09/2026</td></tr>' +
+            '<tr><td><a title="" data-original-title="Giải phẫu học - Nhóm 1 - Y4A" data-content="Phòng học: P.302<br />Tiết: 1 - 3<br />Giáo viên: TS. Nguyễn Văn A"><strong>CS101</strong></a></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>' +
+            '<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>' +
+            '<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>' +
+            '</tbody></table>';
+
+        const encoded = await encodeHashSchedulePayload(incomingHtml);
+        expect(encoded).not.toBeNull();
+
+        render(
+            <MemoryRouter initialEntries={[`/?import=hash&p=${encoded}`]}>
+                <WelcomeView />
+            </MemoryRouter>
+        );
+
+        await waitFor(() => {
+            const state = useScheduleStore.getState();
+            expect(state.data).not.toBeNull();
+            expect(state.data?.metadata.teacher).toBe('TS. Nguyễn Văn A');
+            expect(state.data?.weeks[0].days.Monday.morning[0].courseName).toBe('Giải phẫu học');
+        });
+
+        // Must NOT trigger diff modal or persist a diff record on initial / post-reset load
+        const state = useScheduleStore.getState();
+        expect(state.pendingImport).toBeNull();
+        expect(state.lastScheduleDiff).toBeNull();
+        expect(state.isDiffReviewOpen).toBe(false);
+        expect(state.error).toBeNull();
+    });
 });
+

@@ -235,3 +235,98 @@ describe('parseScheduleHTML — edge cases (BUG-09)', () => {
         expect(new Set(morning.map((s) => s.id)).size).toBe(3);
     });
 });
+
+describe('parseScheduleHTML — live UMS DOM after Bootstrap Popover initialization (data-original-title)', () => {
+    it('extracts courseName, group, className, room, timeSlot, and teacher when title="" and data-original-title holds metadata', () => {
+        const bookmarkletOutputHtml = `
+            <div class="hitec-information"><h5>Phan Đức Thái Duy</h5></div>
+            <span class="hitec-year">Học kỳ: 1, năm học: 2026-2027</span>
+            <table class="table table-bordered">
+                <tbody>
+                    <tr><td class="hitec-td-tkbTuan" colspan="7">26/10/2026 - 01/11/2026</td></tr>
+                    <tr>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td>
+                            <a
+                                title=""
+                                data-toggle="popover"
+                                data-original-title="Dịch tễ học và THNCKH - Nhóm 4 - ĐD 19D"
+                                data-content="Phòng học: .K.102<br />Tiết: 1 - 4<br />Giáo viên: Phan Đức Thái Duy"
+                            ><strong>MHCĐO1023.008</strong></a>
+                        </td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                    <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                </tbody>
+            </table>
+        `;
+
+        const data = parseScheduleHTML(bookmarkletOutputHtml);
+        expect(data.metadata.teacher).toBe('Phan Đức Thái Duy');
+        expect(data.metadata.semester).toBe('1');
+        expect(data.metadata.academicYear).toBe('2026-2027');
+
+        const thursdayMorning = data.weeks[0].days['Thursday'].morning;
+        expect(thursdayMorning).toHaveLength(1);
+
+        const session = thursdayMorning[0];
+        expect(session.courseCode).toBe('MHCĐO1023.008');
+        expect(session.courseName).toBe('Dịch tễ học và THNCKH');
+        expect(session.group).toBe('Nhóm 4');
+        expect(session.className).toBe('ĐD 19D');
+        expect(session.room).toBe('K.102');
+        expect(session.timeSlot).toBe('1-4');
+        expect(session.periodCount).toBe(4);
+        expect(session.teacher).toBe('Phan Đức Thái Duy');
+
+        expect(data.allCourses).toHaveLength(1);
+        expect(data.allCourses[0].name).toBe('Dịch tễ học và THNCKH');
+        expect(data.allCourses[0].groups).toEqual(['Nhóm 4']);
+        expect(data.allCourses[0].classes).toEqual(['ĐD 19D']);
+    });
+
+    it('prefers non-empty title over data-original-title, and falls back when title is whitespace-only', () => {
+        const html = `
+            <div class="hitec-information"><h5>GV Test</h5></div>
+            <span class="hitec-year">Học kỳ: 1, năm học: 2026-2027</span>
+            <table class="table table-bordered">
+                <tbody>
+                    <tr><td class="hitec-td-tkbTuan" colspan="7">26/10/2026 - 01/11/2026</td></tr>
+                    <tr>
+                        <td>
+                            <a
+                                title="Môn từ Title - Nhóm 1 - Y4A"
+                                data-original-title="Môn cũ - Nhóm 9 - Y9Z"
+                                data-content="Phòng học: A101<br/>Tiết: 1 - 2<br/>Giáo viên: GV Test"
+                            ><strong>CS101</strong></a>
+                            <a
+                                title="   "
+                                data-original-title="Môn từ Bootstrap - Nhóm 2 - Y4B"
+                                data-content="Phòng học: A102<br/>Tiết: 3 - 4<br/>Giáo viên: GV Test"
+                            ><strong>CS102</strong></a>
+                        </td>
+                        <td></td><td></td><td></td><td></td><td></td><td></td>
+                    </tr>
+                    <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                </tbody>
+            </table>
+        `;
+
+        const data = parseScheduleHTML(html);
+        const [first, second] = data.weeks[0].days['Monday'].morning;
+        expect(first.courseName).toBe('Môn từ Title');
+        expect(first.group).toBe('Nhóm 1');
+        expect(first.className).toBe('Y4A');
+
+        expect(second.courseName).toBe('Môn từ Bootstrap');
+        expect(second.group).toBe('Nhóm 2');
+        expect(second.className).toBe('Y4B');
+    });
+});
+

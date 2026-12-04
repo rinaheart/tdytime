@@ -210,9 +210,12 @@ const WelcomeView: React.FC = () => {
     } | null>(null);
 
     const importTrigger = useMemo(() => getMobileImportTrigger(location.search), [location.search]);
-    const hasExistingData = Boolean(data);
     const isAwaitingBookmarklet =
         importTrigger === 'bookmarklet' && settledBookmarkletKey !== location.key && !pendingBookmarklet;
+
+    // Single-consumption guards so updating store `data` (null -> loaded) never re-triggers the same URL payload
+    const consumedHashKeyRef = React.useRef<string | null>(null);
+    const consumedShareKeyRef = React.useRef<string | null>(null);
 
     // Redirect if data exists AND we are not forcing an upload or handling an inbound mobile share/shortcut
     React.useEffect(() => {
@@ -260,22 +263,30 @@ const WelcomeView: React.FC = () => {
             // Ignore error and fallthrough to HTML schedule parse
         }
 
+        const hadExistingData = Boolean(useScheduleStore.getState().data);
         const outcome = await prepareOrApplyUpload(content, t, i18n.language, () => {
             navigate('/today', { replace: true });
         });
-        if (outcome === 'no_changes' && importTrigger !== null && hasExistingData) {
+        if (outcome === 'no_changes' && importTrigger !== null && hadExistingData) {
             navigate('/today', { replace: true });
         }
         return outcome;
-    }, [prepareOrApplyUpload, t, i18n.language, navigate, setExamData, importTrigger, hasExistingData]);
+    }, [prepareOrApplyUpload, t, i18n.language, navigate, setExamData, importTrigger]);
 
     // Auto-consume zero-opener gzip URL-fragment Bookmarklet payload on /#/?import=hash&p=...
     React.useEffect(() => {
         if (importTrigger !== 'hash' || !isInitialized) return;
+        const consumptionKey = `${location.key}|${location.search}`;
+        if (consumedHashKeyRef.current === consumptionKey) return;
+        consumedHashKeyRef.current = consumptionKey;
+
         let cancelled = false;
+        let completed = false;
 
         const run = async () => {
             setIsConsumingHash(true);
+            const existingData = useScheduleStore.getState().data;
+            const hadExistingData = Boolean(existingData);
             try {
                 const params = new URLSearchParams(location.search);
                 const encoded = params.get('p') || '';
@@ -283,6 +294,7 @@ const WelcomeView: React.FC = () => {
                 if (cancelled) return;
 
                 if (!decoded.ok) {
+                    completed = true;
                     const msg =
                         decoded.reason === 'too_large'
                             ? t('upload.errors.fileTooLarge', 'File quá lớn. Vui lòng chọn file dưới 2MB.')
@@ -292,15 +304,16 @@ const WelcomeView: React.FC = () => {
                               );
                     useScheduleStore.getState().setError(msg);
                     useUIStore.getState().setToast(msg, 'error');
-                    navigate('/', { replace: true, state: { forceUpload: hasExistingData } });
+                    navigate('/', { replace: true, state: { forceUpload: hadExistingData } });
                     return;
                 }
 
                 // If user already has an active schedule for a DIFFERENT teacher/semester, require explicit 1-tap confirmation
-                if (data) {
+                if (existingData) {
                     try {
                         const preview = parseScheduleHTML(decoded.content);
-                        if (!isSameTeacherAndSemester(data.metadata, preview.metadata)) {
+                        if (!isSameTeacherAndSemester(existingData.metadata, preview.metadata)) {
+                            completed = true;
                             setPendingBookmarklet({
                                 content: decoded.content,
                                 sourceOrigin: `${preview.metadata.teacher} · ${formatSemester(preview.metadata.semester)} (${preview.metadata.academicYear})`,
@@ -313,11 +326,12 @@ const WelcomeView: React.FC = () => {
                     }
                 }
 
+                completed = true;
                 const outcome = await processContent(decoded.content);
                 if (cancelled) return;
                 if (outcome === 'pending_diff' || outcome === 'error') {
                     // Scrub the large hash payload from URL immediately while keeping Diff modal / error visible
-                    navigate('/', { replace: true, state: { forceUpload: hasExistingData } });
+                    navigate('/', { replace: true, state: { forceUpload: hadExistingData } });
                 }
             } finally {
                 if (!cancelled) setIsConsumingHash(false);
@@ -327,24 +341,34 @@ const WelcomeView: React.FC = () => {
         void run();
         return () => {
             cancelled = true;
+            if (!completed && consumedHashKeyRef.current === consumptionKey) {
+                consumedHashKeyRef.current = null;
+            }
         };
-    }, [importTrigger, isInitialized, location.search, data, hasExistingData, processContent, t, navigate]);
+    }, [importTrigger, isInitialized, location.key, location.search, processContent, t, navigate]);
 
     // Auto-consume Android PWA Web Share Target payload on /#/?shareTarget=1
     React.useEffect(() => {
         if (importTrigger !== 'share-target' || !isInitialized) return;
+        const consumptionKey = `${location.key}|${location.search}`;
+        if (consumedShareKeyRef.current === consumptionKey) return;
+        consumedShareKeyRef.current = consumptionKey;
+
         let cancelled = false;
+        let completed = false;
 
         const run = async () => {
             setIsConsumingShare(true);
+            const hadExistingData = Boolean(useScheduleStore.getState().data);
             try {
                 const res = await consumeSharedPayload();
                 if (cancelled) return;
+                completed = true;
 
                 if (res.ok) {
                     const outcome = await processContent(res.content);
                     if (!cancelled && (outcome === 'pending_diff' || outcome === 'error')) {
-                        navigate('/', { replace: true, state: { forceUpload: hasExistingData } });
+                        navigate('/', { replace: true, state: { forceUpload: hadExistingData } });
                     }
                     return;
                 }
@@ -358,7 +382,7 @@ const WelcomeView: React.FC = () => {
 
                 useScheduleStore.getState().setError(msg);
                 useUIStore.getState().setToast(msg, 'error');
-                navigate('/', { replace: true, state: { forceUpload: hasExistingData } });
+                navigate('/', { replace: true, state: { forceUpload: hadExistingData } });
             } finally {
                 if (!cancelled) setIsConsumingShare(false);
             }
@@ -367,8 +391,11 @@ const WelcomeView: React.FC = () => {
         void run();
         return () => {
             cancelled = true;
+            if (!completed && consumedShareKeyRef.current === consumptionKey) {
+                consumedShareKeyRef.current = null;
+            }
         };
-    }, [importTrigger, isInitialized, processContent, t, navigate, hasExistingData]);
+    }, [importTrigger, isInitialized, location.key, location.search, processContent, t, navigate]);
 
     // Receive direct UMS DOM HTML via secure postMessage handshake on /#/?import=bookmarklet
     React.useEffect(() => {
@@ -379,12 +406,13 @@ const WelcomeView: React.FC = () => {
         const cleanup = startBookmarkletHandshake((res) => {
             if (cancelled) return;
             setSettledBookmarkletKey(navKey);
+            const hadExistingData = Boolean(useScheduleStore.getState().data);
 
             if (res.ok) {
-                if (res.trustedOrigin || !hasExistingData) {
+                if (res.trustedOrigin || !hadExistingData) {
                     void processContent(res.content).then((outcome) => {
                         if (!cancelled && (outcome === 'pending_diff' || outcome === 'error')) {
-                            navigate('/', { replace: true, state: { forceUpload: hasExistingData } });
+                            navigate('/', { replace: true, state: { forceUpload: hadExistingData } });
                         }
                     });
                 } else {
@@ -412,14 +440,14 @@ const WelcomeView: React.FC = () => {
 
             useScheduleStore.getState().setError(msg);
             useUIStore.getState().setToast(msg, 'info');
-            navigate('/', { replace: true, state: { forceUpload: hasExistingData } });
+            navigate('/', { replace: true, state: { forceUpload: hadExistingData } });
         });
 
         return () => {
             cancelled = true;
             cleanup();
         };
-    }, [importTrigger, isInitialized, location.key, processContent, t, navigate, hasExistingData]);
+    }, [importTrigger, isInitialized, location.key, processContent, t, navigate]);
 
     // Consume PWA File Handlers (`window.launchQueue`) when opening .html/.json directly
     React.useEffect(() => {
@@ -617,7 +645,7 @@ const WelcomeView: React.FC = () => {
                                 type="button"
                                 onClick={() => {
                                     setPendingBookmarklet(null);
-                                    navigate('/', { replace: true, state: { forceUpload: hasExistingData } });
+                                    navigate('/', { replace: true, state: { forceUpload: Boolean(data) } });
                                 }}
                                 className="min-h-[44px] px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
                             >
