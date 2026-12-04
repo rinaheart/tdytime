@@ -103,10 +103,15 @@ describe('P0.5 — Upload Lifecycle Hardening & Root Toast (Scenario 7)', () => 
         expect(firstOk).toBe(true);
         expect(useScheduleStore.getState().data?.metadata.teacher).toBe('TS. Hợp Lệ');
 
-        // Now simulate QuotaExceededError on next upload
+        // Now simulate QuotaExceededError on next upload.
+        // Resolve the actual owner of `setItem` (own property vs prototype) so this spy
+        // intercepts both JSDOM's Storage Proxy and Node 26's MemoryStorage polyfill.
         const quotaErr = new Error('The quota has been exceeded.');
         quotaErr.name = 'QuotaExceededError';
-        const setItemSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        const storageTarget = Object.prototype.hasOwnProperty.call(localStorage, 'setItem')
+            ? localStorage
+            : (Object.getPrototypeOf(localStorage) as Storage);
+        const setItemSpy = vi.spyOn(storageTarget, 'setItem').mockImplementation(() => {
             throw quotaErr;
         });
 
@@ -116,6 +121,7 @@ describe('P0.5 — Upload Lifecycle Hardening & Root Toast (Scenario 7)', () => 
         };
         const secondOk = await useScheduleStore.getState().handleFileUpload(JSON.stringify(nextSchedule), mockT, 'vi');
 
+        expect(setItemSpy).toHaveBeenCalled();
         setItemSpy.mockRestore();
 
         expect(secondOk).toBe(false);
