@@ -502,7 +502,7 @@ describe('P0 Release Gate — 7/7 Data Integrity & Core Reliability Scenarios', 
             </MemoryRouter>
         );
 
-        fireEvent.click(screen.getByRole('button', { name: /Dán mã HTML|Paste HTML Code/i }));
+        fireEvent.click(screen.getByRole('button', { name: /Dán mã HTML từ Clipboard|Paste HTML from Clipboard/i }));
         const textarea = screen.getByRole('textbox');
         fireEvent.change(textarea, {
             target: { value: JSON.stringify({ metadata: { teacher: 'Broken' }, weeks: [] }) },

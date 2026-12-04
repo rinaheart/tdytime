@@ -1,6 +1,8 @@
 /**
  * UI Store — TdyTime v2
  * Theme (dark mode, accent color) and layout state.
+ * Defaults strictly to Light Mode (including after resetAll); Dark Mode is
+ * activated only when explicitly chosen by the user and persisted in localStorage.
  */
 
 import { create } from 'zustand';
@@ -46,12 +48,11 @@ function applyDarkModeClass(dark: boolean) {
     if (typeof document === 'undefined') return;
     if (dark) document.documentElement.classList.add('dark');
     else document.documentElement.classList.remove('dark');
-}
 
-function getSystemDarkPreference(): boolean {
-    return typeof window !== 'undefined' &&
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+        themeMeta.setAttribute('content', dark ? '#020617' : '#ffffff');
+    }
 }
 
 function isViewportCollapsed(): boolean {
@@ -66,9 +67,7 @@ export const useUIStore = createAtomicStore(
     create<UIState>((set) => ({
         darkMode: (() => {
             try {
-                const saved = localStorage.getItem(STORAGE_KEYS.colorTheme);
-                if (saved) return saved === 'dark';
-                return getSystemDarkPreference();
+                return localStorage.getItem(STORAGE_KEYS.colorTheme) === 'dark';
             } catch {
                 return false;
             }
@@ -83,7 +82,7 @@ export const useUIStore = createAtomicStore(
         })(),
 
         sidebarCollapsed: isViewportCollapsed(),
-        
+
         toast: { message: null, type: 'success' },
 
         toggleDarkMode: () =>
@@ -127,9 +126,8 @@ export const useUIStore = createAtomicStore(
             } catch {
                 // Ignore storage failure
             }
-            const systemDark = getSystemDarkPreference();
-            applyDarkModeClass(systemDark);
-            set({ darkMode: systemDark });
+            applyDarkModeClass(false);
+            set({ darkMode: false });
         },
 
         setAccentTheme: (theme: AccentTheme) => {
@@ -168,21 +166,20 @@ export const useUIStore = createAtomicStore(
         setSidebarCollapsed: (collapsed) => set({ sidebarCollapsed: collapsed }),
 
         setToast: (message, type = 'success') => set({ toast: { message, type } }),
-        
+
         clearToast: () => set({ toast: { message: null, type: 'success' } }),
 
         resetAll: () => {
             localStorage.removeItem(STORAGE_KEYS.colorTheme);
             localStorage.removeItem(STORAGE_KEYS.accentTheme);
-            const systemDark = getSystemDarkPreference();
-            applyDarkModeClass(systemDark);
+            applyDarkModeClass(false);
             applyAccentTheme(DEFAULT_THEME);
 
             set({
-                darkMode: systemDark,
+                darkMode: false,
                 accentTheme: DEFAULT_THEME,
                 sidebarCollapsed: isViewportCollapsed(),
-                toast: { message: null, type: 'success' }
+                toast: { message: null, type: 'success' },
             });
         },
     }))
@@ -191,14 +188,9 @@ export const useUIStore = createAtomicStore(
 // Apply initial classes on load without forcing redundant DOM invalidation
 if (typeof window !== 'undefined') {
     try {
-        const savedDark = localStorage.getItem(STORAGE_KEYS.colorTheme);
-        const shouldBeDark =
-            savedDark === 'dark' ||
-            (!savedDark && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        if (shouldBeDark && !document.documentElement.classList.contains('dark')) {
-            document.documentElement.classList.add('dark');
-        }
-        
+        const shouldBeDark = localStorage.getItem(STORAGE_KEYS.colorTheme) === 'dark';
+        applyDarkModeClass(shouldBeDark);
+
         const rawAccent = localStorage.getItem(STORAGE_KEYS.accentTheme);
         const accent = resolveTheme(rawAccent);
         applyAccentTheme(accent);

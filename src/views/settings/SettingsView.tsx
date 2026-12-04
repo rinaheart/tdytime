@@ -47,7 +47,7 @@ import AboutCard from './AboutCard';
 
 type SettingsTabId = 'courses' | 'data' | 'info';
 
-const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2026.12.03';
+const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2026.12.04';
 
 const SettingsView: React.FC = () => {
     const { t, i18n } = useTranslation();

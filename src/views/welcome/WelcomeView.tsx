@@ -7,7 +7,7 @@ import React, { useState, useMemo, useCallback } from 'react';
 import { formatSemester } from '@/core/schedule/schedule.utils';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Upload, FileText, History, Trash2, ArrowRight, ArrowLeft, Globe, Check, X, Sun, Moon } from 'lucide-react';
+import { Upload, ClipboardPaste, RefreshCw, History, Trash2, ArrowRight, ArrowLeft, Globe, Check, X, Sun, Moon } from 'lucide-react';
 import { useScheduleStore } from '@/core/stores/schedule.store';
 import type { HistoryItem } from '@/core/schedule/history.service';
 import { APP_VERSION } from '@/core/constants';
@@ -20,6 +20,7 @@ import {
     decodeHashSchedulePayload,
     getMobileImportTrigger,
     isBookmarkletCodeText,
+    readClipboardScheduleText,
     registerFileLaunchConsumer,
     startBookmarkletHandshake,
 } from '@/core/pwa/shareTarget.service';
@@ -201,6 +202,7 @@ const WelcomeView: React.FC = () => {
 
     const [isDragging, setIsDragging] = useState(false);
     const [showPaste, setShowPaste] = useState(false);
+    const [isReadingClipboard, setIsReadingClipboard] = useState(false);
     const [isConsumingShare, setIsConsumingShare] = useState(false);
     const [isConsumingHash, setIsConsumingHash] = useState(false);
     const [settledBookmarkletKey, setSettledBookmarkletKey] = useState<string | null>(null);
@@ -300,7 +302,7 @@ const WelcomeView: React.FC = () => {
                             ? t('upload.errors.fileTooLarge', 'File quá lớn. Vui lòng chọn file dưới 2MB.')
                             : t(
                                   'mobileImport.errors.hashInvalid',
-                                  'Dữ liệu từ Bookmarklet không hợp lệ hoặc đã bị cắt bớt. Hãy chạy lại Bookmarklet trên trang lịch UMS (hoặc dùng nút Dán & Cập nhật bên dưới).'
+                                  'Dữ liệu từ Bookmarklet không hợp lệ hoặc đã bị cắt bớt. Hãy chạy lại Bookmarklet trên trang lịch UMS (hoặc dùng nút "Dán mã HTML từ Clipboard").'
                               );
                     useScheduleStore.getState().setError(msg);
                     useUIStore.getState().setToast(msg, 'error');
@@ -378,7 +380,7 @@ const WelcomeView: React.FC = () => {
                         ? t('upload.errors.fileTooLarge', 'File quá lớn. Vui lòng chọn file dưới 2MB.')
                         : res.reason === 'expired'
                           ? t('mobileImport.errors.shareExpired', 'Dữ liệu chia sẻ đã hết hạn. Vui lòng chia sẻ lại từ tệp lịch HTML.')
-                          : t('mobileImport.errors.shareEmpty', 'Không nhận được nội dung lịch hợp lệ từ mục chia sẻ. Hãy chia sẻ tệp .html hoặc dùng nút Dán nhanh.');
+                          : t('mobileImport.errors.shareEmpty', 'Không nhận được nội dung lịch hợp lệ từ mục chia sẻ. Hãy chia sẻ tệp .html hoặc dùng nút Dán mã HTML từ Clipboard.');
 
                 useScheduleStore.getState().setError(msg);
                 useUIStore.getState().setToast(msg, 'error');
@@ -435,7 +437,7 @@ const WelcomeView: React.FC = () => {
                         )
                       : t(
                             'mobileImport.errors.bookmarkletNoOpener',
-                            "PWA độc lập không nhận được kết nối trực tiếp từ Bookmarklet cũ. Hãy bấm 'Sao chép Bookmarklet 1 chạm' để cập nhật mã Bookmarklet mới (hỗ trợ Android PWA tự động), hoặc bấm 'Dán & Cập nhật' bên dưới."
+                            "PWA độc lập không nhận được kết nối trực tiếp từ Bookmarklet cũ. Hãy bấm 'Sao chép Bookmarklet 1 chạm' để cập nhật mã Bookmarklet mới (hỗ trợ Android PWA tự động), hoặc bấm 'Dán mã HTML từ Clipboard'."
                         );
 
             useScheduleStore.getState().setError(msg);
@@ -516,6 +518,56 @@ const WelcomeView: React.FC = () => {
         };
         reader.readAsText(file);
     }, [processContent, t]);
+
+    const handleClipboardPasteClick = useCallback(async () => {
+        if (isProcessing || isReadingClipboard) return;
+
+        // Synchronous fallback when Clipboard API is unavailable (non-HTTPS, older WebViews, or test environments)
+        if (
+            typeof navigator === 'undefined' ||
+            !navigator.clipboard ||
+            typeof navigator.clipboard.readText !== 'function'
+        ) {
+            setShowPaste(true);
+            return;
+        }
+
+        useScheduleStore.getState().setError(null);
+        setIsReadingClipboard(true);
+        try {
+            const result = await readClipboardScheduleText();
+            if (result.ok) {
+                await processContent(result.content);
+                return;
+            }
+
+            if (result.reason === 'too_large') {
+                const msg = t('upload.errors.fileTooLarge', 'File quá lớn. Vui lòng chọn file dưới 2MB.');
+                useScheduleStore.getState().setError(msg);
+                useUIStore.getState().setToast(msg, 'error');
+                return;
+            }
+
+            if (result.reason === 'empty') {
+                const msg = t(
+                    'mobileImport.errors.clipboardEmpty',
+                    'Bảng nhớ tạm đang trống. Hãy sao chép mã lịch UMS rồi thử lại hoặc dán trực tiếp vào ô bên dưới.'
+                );
+                useUIStore.getState().setToast(msg, 'info');
+                setShowPaste(true);
+                return;
+            }
+
+            const msg = t(
+                'mobileImport.errors.clipboardDenied',
+                'Trình duyệt chưa cấp quyền đọc Clipboard tự động. Bạn hãy dán trực tiếp vào ô nhập bên dưới.'
+            );
+            useUIStore.getState().setToast(msg, 'info');
+            setShowPaste(true);
+        } finally {
+            setIsReadingClipboard(false);
+        }
+    }, [isProcessing, isReadingClipboard, processContent, t]);
 
     const handleHistoryLoad = useCallback(async (item: HistoryItem) => {
         await loadLanguage(i18n.language);
@@ -719,22 +771,34 @@ const WelcomeView: React.FC = () => {
                     </label>
                 )}
 
-                {/* Paste toggle */}
-                {!showPaste && (
+                {/* Unified Paste HTML from Clipboard CTA (hidden when highlighted at top via ?import=clipboard) */}
+                {!showPaste && importTrigger !== 'clipboard' && (
                     <button
-                        onClick={() => setShowPaste(true)}
-                        className="mt-3 text-xs text-accent-600 dark:text-accent-400 hover:text-accent-700 dark:hover:text-accent-300 flex items-center gap-1 font-semibold transition-colors cursor-pointer"
+                        type="button"
+                        onClick={() => void handleClipboardPasteClick()}
+                        disabled={isProcessing || isReadingClipboard}
+                        className="mt-3 min-h-[44px] px-4 py-2 rounded-xl text-xs text-accent-600 dark:text-accent-400 hover:text-accent-700 dark:hover:text-accent-300 hover:bg-accent-50/70 dark:hover:bg-accent-950/30 disabled:opacity-50 flex items-center gap-1.5 font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
                     >
-                        <FileText size={12} /> {t('app.pasteTitle')}
+                        {isReadingClipboard ? (
+                            <RefreshCw size={14} className="animate-spin" />
+                        ) : (
+                            <ClipboardPaste size={14} />
+                        )}
+                        <span>
+                            {isReadingClipboard
+                                ? t('mobileImport.readingClipboard', 'Đang đọc lịch từ Clipboard...')
+                                : t('app.pasteTitle', 'Dán mã HTML từ Clipboard')}
+                        </span>
                     </button>
                 )}
 
-                {/* Mobile Quick Import (iOS Shortcut & Android PWA Share Target) */}
+                {/* Mobile Quick Import (Bookmarklet & Apple Shortcuts — clipboard button unified above) */}
                 {importTrigger !== 'clipboard' && !showPaste && (
                     <MobileQuickImportCard
                         onImportContent={processContent}
                         onRequestManualPaste={() => setShowPaste(true)}
                         isProcessing={isProcessing || isConsumingShare || isConsumingHash || isAwaitingBookmarklet}
+                        hideClipboardButton={true}
                         className="mt-5"
                     />
                 )}

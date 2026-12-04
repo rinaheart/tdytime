@@ -501,7 +501,7 @@ describe('Real PWA Lifecycle, Service Worker & Multi-Tab Integration (Scenario 8
         localStorage.setItem(STORAGE_KEYS.examStorage, JSON.stringify({ state: { exams: [{ id: 'ex-1' }] }, version: 0 }));
 
         const sharedCaches = new InMemoryCacheStorage();
-        const cache = await sharedCaches.open('tdytime-pwa-v2026.12.03');
+        const cache = await sharedCaches.open('tdytime-pwa-v2026.12.04');
         await cache.put('https://time.tdy.io.vn/', new Response('<html>cached</html>', { status: 200 }));
         Object.defineProperty(window, 'caches', { configurable: true, value: sharedCaches });
 
@@ -570,7 +570,7 @@ describe('Real PWA Lifecycle, Service Worker & Multi-Tab Integration (Scenario 8
         });
 
         globalThis.fetch = vi.fn(async () =>
-            new Response(JSON.stringify({ version: '2026.12.03' }), {
+            new Response(JSON.stringify({ version: '2026.12.04' }), {
                 status: 200,
                 headers: { 'content-type': 'application/json' },
             }),

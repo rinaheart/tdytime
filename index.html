@@ -7,8 +7,7 @@
     <meta property="og:title" content="TdyTime - Your Today, Your Time" />
     <meta property="og:description" content="Phân tích và Quản lý Lịch giảng thông minh - Your Today, Your Time" />
     <meta property="og:type" content="website" />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#020617" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -75,18 +74,21 @@
         });
       }
 
-      // On page load or when changing themes, best to add inline in `head` to avoid FOUC
+      // Default strictly to light mode; only apply dark mode if user explicitly saved 'dark'
       try {
         var storedTheme = null;
-        var hasStoredTheme = false;
         try {
           storedTheme = localStorage.getItem('color-theme');
-          hasStoredTheme = storedTheme !== null;
         } catch (e) {}
-        if (storedTheme === 'dark' || (!hasStoredTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        var isDark = storedTheme === 'dark';
+        if (isDark) {
           document.documentElement.classList.add('dark');
         } else {
           document.documentElement.classList.remove('dark');
+        }
+        var themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeMeta) {
+          themeMeta.setAttribute('content', isDark ? '#020617' : '#ffffff');
         }
       } catch (e) {}
     </script>
@@ -107,10 +109,8 @@
           transition: background-color 0.2s ease;
           z-index: 9999;
         }
-        @media (prefers-color-scheme: dark) {
-          .initial-loader-wrapper {
-            background-color: #020617; /* Matches slate-950 */
-          }
+        html.dark .initial-loader-wrapper {
+          background-color: #020617; /* Matches slate-950 */
         }
         .initial-loader {
           width: 40px;

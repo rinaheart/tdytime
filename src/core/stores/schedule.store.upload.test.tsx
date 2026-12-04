@@ -146,7 +146,7 @@ describe('P0.5 — Upload Lifecycle Hardening & Root Toast (Scenario 7)', () => 
         );
 
         // Open paste area and submit invalid JSON { weeks: [], metadata: {} }
-        const pasteToggle = screen.getByRole('button', { name: /Dán mã HTML|Paste HTML Code/i });
+        const pasteToggle = screen.getByRole('button', { name: /Dán mã HTML từ Clipboard|Paste HTML from Clipboard/i });
         fireEvent.click(pasteToggle);
 
         const textarea = screen.getByRole('textbox');

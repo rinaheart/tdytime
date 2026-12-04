@@ -1,5 +1,5 @@
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-sE8A/Mi4+l/JHU89kmXa+6PPV17WEeU5qGSc3ApYV0Y=' https://va.vercel-scripts.com; connect-src 'self' data: blob: https://vitals.vercel-insights.com https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self';
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-0nIYwg9+euvPxlFHctMWCRMaG3cPcOi015UUqQyhz+4=' https://va.vercel-scripts.com; connect-src 'self' data: blob: https://vitals.vercel-insights.com https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self';
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin

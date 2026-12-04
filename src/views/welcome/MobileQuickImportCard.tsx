@@ -35,6 +35,7 @@ export interface MobileQuickImportCardProps {
     onRequestManualPaste?: () => void;
     isProcessing?: boolean;
     highlightClipboard?: boolean;
+    hideClipboardButton?: boolean;
     defaultGuideOpen?: boolean;
     className?: string;
 }
@@ -46,6 +47,7 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
     onRequestManualPaste,
     isProcessing = false,
     highlightClipboard = false,
+    hideClipboardButton = false,
     defaultGuideOpen = false,
     className = '',
 }) => {
@@ -84,7 +86,7 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                     type: 'info',
                     message: t(
                         'mobileImport.errors.clipboardEmpty',
-                        'Bảng nhớ tạm đang trống. Hãy chạy Bookmarklet hoặc Phím tắt trên trang lịch UMS trước khi dán.'
+                        'Bảng nhớ tạm đang trống. Hãy sao chép mã lịch UMS rồi thử lại hoặc dán trực tiếp vào ô bên dưới.'
                     ),
                 });
                 return;
@@ -117,7 +119,7 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
 
     return (
         <section
-            aria-label={t('mobileImport.sectionLabel', 'Lấy lịch trực tiếp từ web UMS')}
+            aria-label={t('mobileImport.sectionLabel', 'Tải lịch trực tiếp từ web UMS')}
             className={`w-full rounded-2xl border transition-colors ${
                 highlightClipboard
                     ? 'bg-accent-50/40 dark:bg-accent-950/20 border-accent-400 dark:border-accent-500 shadow-sm'
@@ -133,7 +135,7 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                     <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100 leading-snug">
                         {highlightClipboard
                             ? t('mobileImport.shortcutReadyTitle', 'Sẵn sàng cập nhật từ Phím tắt')
-                            : t('mobileImport.title', 'Lấy lịch trực tiếp từ web UMS (không cần file HTML)')}
+                            : t('mobileImport.title', 'Tải lịch trực tiếp từ web UMS')}
                     </h2>
                     <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
                         {highlightClipboard
@@ -143,7 +145,7 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                               )
                             : t(
                                   'mobileImport.subtitle',
-                                  'Dùng Bookmarklet 1 chạm (Android Chrome, iOS Safari, PC) hoặc Apple Shortcuts (iOS) — không cần lưu file và không nhập mật khẩu UMS.'
+                                  'Dùng Bookmarklet 1 chạm (Android Chrome, iOS Safari, PC) hoặc Apple Shortcuts (iOS).'
                               )}
                     </p>
                 </div>
@@ -176,7 +178,7 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                         <span>
                             {busy
                                 ? t('mobileImport.readingClipboard', 'Đang đọc lịch từ Clipboard...')
-                                : t('mobileImport.pasteButton', 'Dán & Cập nhật từ Clipboard')}
+                                : t('mobileImport.pasteButton', 'Dán mã HTML từ Clipboard')}
                         </span>
                     </button>
                 ) : (
@@ -194,29 +196,31 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                     </button>
                 )}
 
-                <button
-                    type="button"
-                    onClick={highlightClipboard ? () => setIsGuideOpen((prev) => !prev) : handleClipboardImport}
-                    disabled={!highlightClipboard && busy}
-                    className="w-full sm:w-auto min-h-[48px] px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
-                >
-                    {highlightClipboard ? (
-                        <>
-                            <Bookmark size={15} />
-                            <span>{t('mobileImport.guideToggle', 'Hướng dẫn cài đặt')}</span>
-                            {isGuideOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-                        </>
-                    ) : (
-                        <>
-                            {busy ? <RefreshCw size={15} className="animate-spin" /> : <ClipboardPaste size={15} />}
-                            <span>
-                                {busy
-                                    ? t('mobileImport.readingClipboard', 'Đang đọc lịch từ Clipboard...')
-                                    : t('mobileImport.pasteButton', 'Dán & Cập nhật từ Clipboard')}
-                            </span>
-                        </>
-                    )}
-                </button>
+                {(highlightClipboard || !hideClipboardButton) && (
+                    <button
+                        type="button"
+                        onClick={highlightClipboard ? () => setIsGuideOpen((prev) => !prev) : handleClipboardImport}
+                        disabled={!highlightClipboard && busy}
+                        className="w-full sm:w-auto min-h-[48px] px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+                    >
+                        {highlightClipboard ? (
+                            <>
+                                <Bookmark size={15} />
+                                <span>{t('mobileImport.guideToggle', 'Hướng dẫn cài đặt')}</span>
+                                {isGuideOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                            </>
+                        ) : (
+                            <>
+                                {busy ? <RefreshCw size={15} className="animate-spin" /> : <ClipboardPaste size={15} />}
+                                <span>
+                                    {busy
+                                        ? t('mobileImport.readingClipboard', 'Đang đọc lịch từ Clipboard...')
+                                        : t('mobileImport.pasteButton', 'Dán mã HTML từ Clipboard')}
+                                </span>
+                            </>
+                        )}
+                    </button>
+                )}
             </div>
 
             {/* Secondary guide toggle when not highlighted */}
@@ -350,7 +354,7 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                                     <li>
                                         {t(
                                             'mobileImport.bookmarkletNotes.popupFallback',
-                                            'Nếu trình duyệt chặn cửa sổ bật lên (pop-up), Bookmarklet sẽ tự động sao chép lịch UMS vào Clipboard — bạn chỉ cần mở TdyTime và chạm "Dán & Cập nhật".'
+                                            'Nếu trình duyệt chặn cửa sổ bật lên (pop-up), Bookmarklet sẽ tự động sao chép lịch UMS vào Clipboard — bạn chỉ cần mở TdyTime và chạm "Dán mã HTML từ Clipboard".'
                                         )}
                                     </li>
                                     <li>
@@ -408,7 +412,7 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                                 <li>
                                     {t(
                                         'mobileImport.iosSteps.step4',
-                                        'Nếu dùng TdyTime trên Safari: thêm tác vụ "Mở URL" với liên kết dưới đây. Nếu dùng TdyTime cài ở Màn hình chính (PWA): thêm "Hiển thị thông báo" rồi mở TdyTime và bấm "Dán & Cập nhật".'
+                                        'Nếu dùng TdyTime trên Safari: thêm tác vụ "Mở URL" với liên kết dưới đây. Nếu dùng TdyTime cài ở Màn hình chính (PWA): thêm "Hiển thị thông báo" rồi mở TdyTime và bấm "Dán mã HTML từ Clipboard".'
                                     )}
                                 </li>
                             </ol>
@@ -448,7 +452,7 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                                     <li>
                                         {t(
                                             'mobileImport.iosNotes.storageSandbox',
-                                            'iOS tách biệt dữ liệu giữa Safari và PWA Màn hình chính: nếu bạn dùng biểu tượng PWA trên Màn hình chính, không dùng bước "Mở URL" (vì sẽ mở Safari) mà hãy chuyển tay về PWA rồi bấm "Dán & Cập nhật".'
+                                            'iOS tách biệt dữ liệu giữa Safari và PWA Màn hình chính: nếu bạn dùng biểu tượng PWA trên Màn hình chính, không dùng bước "Mở URL" (vì sẽ mở Safari) mà hãy chuyển tay về PWA rồi bấm "Dán mã HTML từ Clipboard".'
                                         )}
                                     </li>
                                     <li>

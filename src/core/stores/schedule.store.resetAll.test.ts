@@ -214,6 +214,52 @@ describe('P0.4 — Complete Reset & Exam Key Alignment (Scenario 6)', () => {
         expect(useAnalyticsStore.getState().events).toEqual([]);
         expect(useAnalyticsStore.getState().interactionCount).toBe(0);
         expect(useUIStore.getState().accentTheme).toBe('themeBlue');
+        expect(useUIStore.getState().darkMode).toBe(false);
+        expect(document.documentElement.classList.contains('dark')).toBe(false);
+    });
+
+    it('defaults strictly to light mode after resetAll even when OS prefers dark mode, and persists explicit user toggles', async () => {
+        installFakeIndexedDB(false);
+        const originalMatchMedia = window.matchMedia;
+        Object.defineProperty(window, 'matchMedia', {
+            writable: true,
+            configurable: true,
+            value: (query: string) => ({
+                matches: query === '(prefers-color-scheme: dark)',
+                media: query,
+                onchange: null,
+                addListener: () => {},
+                removeListener: () => {},
+                addEventListener: () => {},
+                removeEventListener: () => {},
+                dispatchEvent: () => false,
+            }),
+        });
+
+        try {
+            // User explicitly switches to dark mode -> persisted in localStorage
+            useUIStore.getState().toggleDarkMode();
+            expect(useUIStore.getState().darkMode).toBe(true);
+            expect(localStorage.getItem(STORAGE_KEYS.colorTheme)).toBe('dark');
+            expect(document.documentElement.classList.contains('dark')).toBe(true);
+
+            // Reset app -> must return to light mode despite OS dark preference
+            await useScheduleStore.getState().resetAll();
+            expect(useUIStore.getState().darkMode).toBe(false);
+            expect(localStorage.getItem(STORAGE_KEYS.colorTheme)).toBeNull();
+            expect(document.documentElement.classList.contains('dark')).toBe(false);
+
+            // Restore with null -> must stay light mode
+            useUIStore.getState().restoreDarkMode(null);
+            expect(useUIStore.getState().darkMode).toBe(false);
+            expect(document.documentElement.classList.contains('dark')).toBe(false);
+        } finally {
+            Object.defineProperty(window, 'matchMedia', {
+                writable: true,
+                configurable: true,
+                value: originalMatchMedia,
+            });
+        }
     });
 
     it('resetAll() propagates error and does not silently succeed if IndexedDB history clear fails', async () => {

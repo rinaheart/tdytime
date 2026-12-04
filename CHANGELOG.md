@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2026.12.04] - 2026-12-04
+
+### Changed
+- **Tinh gọn Giao diện So sánh Thay đổi Lịch giảng trên Mobile (`src/ui/composites/ScheduleDiffModal.tsx`):**
+  - Hợp nhất 4 thẻ KPI và thanh bộ lọc thành 1 hàng lọc/tóm tắt gọn nhẹ không cần cuộn ngang, tự động ẩn các nhóm thay đổi hoặc chênh lệch số tiết có giá trị bằng `0`.
+  - Chuẩn hóa tiêu đề hộp thoại 3 dòng gồm tiêu đề chính, tên giảng viên chính và học kỳ kèm thời điểm nạp dữ liệu (`dd/MM/yyyy HH:mm`); hiển thị dòng buổi học tinh gọn với tên học phần cắt gọn 1 dòng (`truncate`), tự động ngắt nhóm/lớp (`DS 13D (N4)`) xuống dòng 2 cân đối, ngày canh phải kèm năm 2 chữ số (`T6 27/03/26`) và metadata gọn nhẹ (`Tiết 6-9 · B.301 · Tuần 8`).
+- **Mặc định Chế độ Sáng Tuyệt đối (`index.html`, `src/core/stores/ui.store.ts`):**
+  - Loại bỏ việc tự động ăn theo `prefers-color-scheme: dark` của hệ điều hành ở script chống chớp giao diện, màn hình khởi chạy ban đầu, `<meta name="theme-color">`, `resetAll()` và `restoreDarkMode(null)`.
+  - Ứng dụng luôn khởi động và trở về Light Mode sau khi reset; chỉ chuyển sang Dark Mode khi người dùng bật thủ công và đồng bộ lưu trạng thái `color-theme` trong `localStorage`.
+
+### Fixed
+- **Ổn định Luồng Bookmarklet Android Chrome/PWA & Bảo mật Nguồn UMS (`src/core/pwa/shareTarget.service.ts`, `src/views/welcome/WelcomeView.tsx`):**
+  - Bổ sung truyền dữ liệu nén gzip qua URL fragment (`/#/?import=hash&p=...`) cho Standalone PWA không có `window.opener`, mở trước tab đồng bộ chống trình duyệt chặn popup, kiểm tra `response.ok`, cô lập lỗi từng iframe, nhận diện phiên đăng nhập UMS hết hạn, xác minh sao chép Clipboard bất đồng bộ, nhận diện đoạn mã Bookmarklet dán nhầm, chờ store hydrate hoàn tất và siết danh sách host tin cậy tự động về `cd.huemed-univ.edu.vn`.
+  - Khắc phục lỗi nạp lịch lần đầu (hoặc ngay sau khi reset ứng dụng) kích hoạt lại pipeline sau khi dữ liệu chuyển từ rỗng sang có lịch, bảo đảm không mở nhầm hộp thoại diff hoặc báo toast "Không có thay đổi".
+- **Phân tích Học phần từ DOM UMS Thực tế có Bootstrap Popover (`src/core/schedule/parser.ts`):**
+  - Đọc bổ sung `data-original-title` và `data-bs-original-title` khi UMS khởi tạo Bootstrap Popover làm rỗng thuộc tính `title=""`, bảo đảm lấy đầy đủ tên học phần, nhóm và lớp khi nạp trực tiếp qua Bookmarklet.
+
 ## [2026.12.03] - 2026-12-03
 
 ### Added

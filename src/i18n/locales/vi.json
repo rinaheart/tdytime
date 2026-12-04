@@ -4,7 +4,7 @@
         "tagline": "Your Today, Your Time",
         "uploadTitle": "Tải tệp lịch",
         "uploadDesc": "Hỗ trợ .html hoặc .json",
-        "pasteTitle": "Dán mã HTML",
+        "pasteTitle": "Dán mã HTML từ Clipboard",
         "pasteDesc": "Dán trực tiếp từ trang web",
         "pastePlaceholder": "Dán nội dung HTML tại đây...",
         "recentHistory": "Dữ liệu gần đây",
@@ -470,6 +470,16 @@
         "updateAvailable": "Cập nhật ngay v1.0.1",
         "changelog": "Changelog",
         "history": [
+            {
+                "version": "v2026.12.04",
+                "date": "2026-12-04",
+                "changes": [
+                    "Ổn định Bookmarklet Android Chrome & Standalone PWA: Bổ sung cơ chế truyền payload nén gzip qua URL fragment (/#/?import=hash&p=...) kết hợp mở sẵn tab đồng bộ chống chặn popup, sao chép Clipboard có xác nhận bất đồng bộ, cô lập lỗi từng iframe, nhận diện phiên UMS hết hạn và siết chặt danh sách tên miền tin cậy về cd.huemed-univ.edu.vn.",
+                    "Khắc phục Phân tích Tên học phần từ DOM UMS trực tiếp (Bootstrap Popover): Đọc bổ sung data-original-title và data-bs-original-title khi Bootstrap xóa rỗng thuộc tính title, đồng thời bảo đảm lần nạp lịch đầu tiên (hoặc ngay sau khi reset ứng dụng) áp dụng trực tiếp mà không mở nhầm báo cáo diff hay thông báo không đổi.",
+                    "Tinh gọn Giao diện So sánh Thay đổi Lịch giảng trên Mobile: Gộp thẻ KPI và thanh lọc thành 1 hàng gọn nhẹ tự ẩn mục bằng 0, bổ sung tên giảng viên và mốc giờ nạp ở tiêu đề 3 dòng, hiển thị tên học phần 1 dòng kèm ngày dạng dd/MM/yy và tự động ngắt nhóm/lớp xuống dòng phụ cân đối.",
+                    "Mặc định Chế độ Sáng (Light Mode): Ứng dụng luôn khởi chạy ở giao diện Sáng ngay cả khi thiết bị đang bật Dark Mode (kể cả màn hình chờ và sau khi reset ứng dụng), chỉ chuyển sang Tối khi người dùng bật thủ công và ghi nhớ tùy chọn cục bộ."
+                ]
+            },
             {
                 "version": "v2026.12.03",
                 "date": "2026-12-03",
@@ -1004,12 +1014,12 @@
         }
     },
     "mobileImport": {
-        "sectionLabel": "Lấy lịch trực tiếp từ web UMS",
-        "title": "Lấy lịch trực tiếp từ web UMS (không cần file HTML)",
-        "subtitle": "Dùng Bookmarklet 1 chạm (Android Chrome, iOS Safari, PC) hoặc Apple Shortcuts (iOS) — không cần lưu file và không nhập mật khẩu UMS.",
+        "sectionLabel": "Tải lịch trực tiếp từ web UMS",
+        "title": "Tải lịch trực tiếp từ web UMS",
+        "subtitle": "Dùng Bookmarklet 1 chạm (Android Chrome, iOS Safari, PC) hoặc Apple Shortcuts (iOS).",
         "shortcutReadyTitle": "Sẵn sàng cập nhật từ Phím tắt",
         "shortcutReadyDesc": "Chạm nút bên dưới để dán lịch UMS vừa sao chép và cập nhật ngay mà không cần chọn tệp.",
-        "pasteButton": "Dán & Cập nhật từ Clipboard",
+        "pasteButton": "Dán mã HTML từ Clipboard",
         "readingClipboard": "Đang đọc lịch từ Clipboard...",
         "copyBookmarkletBtn": "Sao chép Bookmarklet 1 chạm",
         "bookmarkletCopied": "Đã chép mã Bookmarklet!",
@@ -1042,30 +1052,30 @@
         "bookmarkletNotesTitle": "Lưu ý quan trọng khi dùng Bookmarklet",
         "bookmarkletNotes": {
             "androidAddressBar": "Trên Chrome Android, KHÔNG mở Bookmark từ menu Dấu trang (sẽ mở trang mới thay vì chạy trên UMS) — hãy gõ tên \"TdyTime\" ngay trên thanh địa chỉ rồi chạm kết quả có ngôi sao.",
-            "popupFallback": "Nếu trình duyệt chặn cửa sổ bật lên (pop-up), Bookmarklet sẽ tự động sao chép lịch UMS vào Clipboard — bạn chỉ cần mở TdyTime và chạm \"Dán & Cập nhật\".",
+            "popupFallback": "Nếu trình duyệt chặn cửa sổ bật lên (pop-up), Bookmarklet sẽ tự động sao chép lịch UMS vào Clipboard — bạn chỉ cần mở TdyTime và chạm \"Dán mã HTML từ Clipboard\".",
             "iosPwa": "Nếu bạn dùng TdyTime cài ở Màn hình chính (PWA) trên iOS, ưu tiên chuyển sang tab \"iOS (Apple Shortcuts)\" để cập nhật thẳng vào bộ nhớ của PWA."
         },
         "iosSteps": {
             "step1": "Mở ứng dụng Phím tắt (Shortcuts) → tạo mới → chạm biểu tượng (i) bật \"Hiển thị trong Bảng chia sẻ\", chỉ chọn nhận \"Trang web Safari\".",
             "step2": "Thêm tác vụ \"Chạy JavaScript trên trang web\" (Run JavaScript on Web Page) và dán đoạn mã bên dưới:",
             "step3": "Thêm tác vụ \"Sao chép vào Bảng nhớ tạm\" (Copy to Clipboard) nhận đầu ra từ bước 2.",
-            "step4": "Nếu dùng TdyTime trên Safari: thêm tác vụ \"Mở URL\" với liên kết dưới đây. Nếu dùng TdyTime cài ở Màn hình chính (PWA): thêm \"Hiển thị thông báo\" rồi mở TdyTime và bấm \"Dán & Cập nhật\"."
+            "step4": "Nếu dùng TdyTime trên Safari: thêm tác vụ \"Mở URL\" với liên kết dưới đây. Nếu dùng TdyTime cài ở Màn hình chính (PWA): thêm \"Hiển thị thông báo\" rồi mở TdyTime và bấm \"Dán mã HTML từ Clipboard\"."
         },
         "iosNotesTitle": "Lưu ý quan trọng trên iOS",
         "iosNotes": {
             "allowScripts": "Bật 1 lần duy nhất: Cài đặt iOS → Phím tắt → Nâng cao → Cho phép chạy tập lệnh (Allow Running Scripts).",
-            "storageSandbox": "iOS tách biệt dữ liệu giữa Safari và PWA Màn hình chính: nếu bạn dùng biểu tượng PWA trên Màn hình chính, không dùng bước \"Mở URL\" (vì sẽ mở Safari) mà hãy chuyển tay về PWA rồi bấm \"Dán & Cập nhật\".",
+            "storageSandbox": "iOS tách biệt dữ liệu giữa Safari và PWA Màn hình chính: nếu bạn dùng biểu tượng PWA trên Màn hình chính, không dùng bước \"Mở URL\" (vì sẽ mở Safari) mà hãy chuyển tay về PWA rồi bấm \"Dán mã HTML từ Clipboard\".",
             "semester": "Trên trang lịch UMS, hãy chọn đúng học kỳ cần lấy trước khi bấm Chia sẻ."
         },
         "errors": {
-            "clipboardEmpty": "Bảng nhớ tạm đang trống. Hãy chạy Bookmarklet hoặc Phím tắt trên trang lịch UMS trước khi dán.",
+            "clipboardEmpty": "Bảng nhớ tạm đang trống. Hãy sao chép mã lịch UMS rồi thử lại hoặc dán trực tiếp vào ô bên dưới.",
             "clipboardDenied": "Trình duyệt chưa cấp quyền đọc Clipboard tự động. Bạn hãy dán trực tiếp vào ô nhập bên dưới.",
             "clipboardIsBookmarklet": "Bảng nhớ tạm đang chứa mã Bookmarklet, chưa phải dữ liệu lịch UMS. Hãy lưu mã này vào Dấu trang trình duyệt rồi chạy trên trang lịch giảng UMS trước.",
-            "hashInvalid": "Dữ liệu từ Bookmarklet không hợp lệ hoặc đã bị cắt bớt. Hãy chạy lại Bookmarklet trên trang lịch UMS (hoặc dùng nút Dán & Cập nhật bên dưới).",
+            "hashInvalid": "Dữ liệu từ Bookmarklet không hợp lệ hoặc đã bị cắt bớt. Hãy chạy lại Bookmarklet trên trang lịch UMS (hoặc dùng nút \"Dán mã HTML từ Clipboard\").",
             "shareExpired": "Dữ liệu chia sẻ đã hết hạn. Vui lòng chia sẻ lại từ tệp lịch HTML.",
-            "shareEmpty": "Không nhận được nội dung lịch hợp lệ từ mục chia sẻ. Hãy chia sẻ tệp .html hoặc dùng nút Dán nhanh.",
+            "shareEmpty": "Không nhận được nội dung lịch hợp lệ từ mục chia sẻ. Hãy chia sẻ tệp .html hoặc dùng nút Dán mã HTML từ Clipboard.",
             "bookmarkletTimeout": "Không nhận được phản hồi từ trang UMS. Hãy mở lại trang lịch giảng UMS và bấm Bookmarklet TdyTime.",
-            "bookmarkletNoOpener": "PWA độc lập không nhận được kết nối trực tiếp từ Bookmarklet cũ. Hãy bấm 'Sao chép Bookmarklet 1 chạm' để cập nhật mã Bookmarklet mới (hỗ trợ Android PWA tự động), hoặc bấm 'Dán & Cập nhật' bên dưới."
+            "bookmarkletNoOpener": "PWA độc lập không nhận được kết nối trực tiếp từ Bookmarklet cũ. Hãy bấm 'Sao chép Bookmarklet 1 chạm' để cập nhật mã Bookmarklet mới (hỗ trợ Android PWA tự động), hoặc bấm 'Dán mã HTML từ Clipboard'."
         }
     },
     "scheduleDiff": {

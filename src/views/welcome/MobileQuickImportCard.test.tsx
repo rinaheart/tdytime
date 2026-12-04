@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import '@/i18n/config';
 import MobileQuickImportCard from './MobileQuickImportCard';
 import WelcomeView from './WelcomeView';
 import { useScheduleStore } from '@/core/stores/schedule.store';
+import { useExamStore } from '@/core/stores/exam.store';
 import { CourseType, type ScheduleData } from '@/core/schedule/schedule.types';
 import {
     BOOKMARKLET_PAYLOAD_TYPE,
@@ -53,6 +54,7 @@ const existingSchedule: ScheduleData = {
 
 describe('MobileQuickImportCard & WelcomeView mobile import triggers', () => {
     const originalOpenerDescriptor = Object.getOwnPropertyDescriptor(window, 'opener');
+    const originalClipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
 
     beforeEach(() => {
         useScheduleStore.setState({
@@ -63,6 +65,7 @@ describe('MobileQuickImportCard & WelcomeView mobile import triggers', () => {
             pendingImport: null,
             historyList: [],
         });
+        useExamStore.getState().clearExamData();
     });
 
     afterEach(() => {
@@ -74,6 +77,11 @@ describe('MobileQuickImportCard & WelcomeView mobile import triggers', () => {
                 configurable: true,
                 writable: true,
             });
+        }
+        if (originalClipboardDescriptor) {
+            Object.defineProperty(navigator, 'clipboard', originalClipboardDescriptor);
+        } else {
+            Reflect.deleteProperty(navigator, 'clipboard');
         }
         vi.restoreAllMocks();
     });
@@ -109,7 +117,7 @@ describe('MobileQuickImportCard & WelcomeView mobile import triggers', () => {
         const onImportContent = vi.fn().mockResolvedValue(undefined);
         render(<MobileQuickImportCard onImportContent={onImportContent} />);
 
-        fireEvent.click(screen.getByRole('button', { name: /Dán & Cập nhật|Paste & Update/i }));
+        fireEvent.click(screen.getByRole('button', { name: /Dán mã HTML từ Clipboard|Paste HTML from Clipboard/i }));
 
         await waitFor(() => {
             expect(onImportContent).toHaveBeenCalledWith('<html>mock schedule</html>');
@@ -131,7 +139,7 @@ describe('MobileQuickImportCard & WelcomeView mobile import triggers', () => {
             />
         );
 
-        fireEvent.click(screen.getByRole('button', { name: /Dán & Cập nhật|Paste & Update/i }));
+        fireEvent.click(screen.getByRole('button', { name: /Dán mã HTML từ Clipboard|Paste HTML from Clipboard/i }));
 
         await waitFor(() => {
             expect(onRequestManualPaste).toHaveBeenCalledTimes(1);
@@ -268,7 +276,7 @@ describe('MobileQuickImportCard & WelcomeView mobile import triggers', () => {
             </MemoryRouter>
         );
 
-        fireEvent.click(screen.getByRole('button', { name: /Dán & Cập nhật|Paste & Update/i }));
+        fireEvent.click(screen.getByRole('button', { name: /Dán mã HTML từ Clipboard|Paste HTML from Clipboard/i }));
 
         await waitFor(() => {
             expect(
@@ -320,5 +328,96 @@ describe('MobileQuickImportCard & WelcomeView mobile import triggers', () => {
         expect(state.isDiffReviewOpen).toBe(false);
         expect(state.error).toBeNull();
     });
+
+    it('WelcomeView renders a single unified "Dán mã HTML từ Clipboard" button and auto-loads teaching schedule from clipboard', async () => {
+        const teachingHtml =
+            '<div class="hitec-information"><h5>TS. Nguyễn Văn A</h5></div>' +
+            '<span class="hitec-year">Học kỳ: 1, năm học: 2026-2027</span>' +
+            '<table class="table-bordered"><tbody>' +
+            '<tr><td class="hitec-td-tkbTuan" colspan="7">07/09/2026 - 13/09/2026</td></tr>' +
+            '<tr><td><a title="Giải phẫu học - Nhóm 1 - Y4A" data-content="Phòng học: P.302<br />Tiết: 1 - 3<br />Giáo viên: TS. Nguyễn Văn A"><strong>CS101</strong></a></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>' +
+            '<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>' +
+            '<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>' +
+            '</tbody></table>';
+
+        Object.defineProperty(navigator, 'clipboard', {
+            value: { readText: vi.fn().mockResolvedValue(teachingHtml) },
+            configurable: true,
+        });
+
+        render(
+            <MemoryRouter initialEntries={['/']}>
+                <Routes>
+                    <Route path="/" element={<WelcomeView />} />
+                    <Route path="/today" element={<div>TODAY_ROUTE_MARKER</div>} />
+                </Routes>
+            </MemoryRouter>
+        );
+
+        const pasteButtons = screen.getAllByRole('button', {
+            name: /Dán mã HTML từ Clipboard|Paste HTML from Clipboard/i,
+        });
+        expect(pasteButtons).toHaveLength(1);
+
+        fireEvent.click(pasteButtons[0]);
+
+        await waitFor(() => {
+            expect(useScheduleStore.getState().data?.metadata.teacher).toBe('TS. Nguyễn Văn A');
+            expect(screen.getByText('TODAY_ROUTE_MARKER')).toBeDefined();
+        });
+    });
+
+    it('WelcomeView unified clipboard button auto-loads exam schedule from clipboard and navigates to /exam', async () => {
+        const examTsv = [
+            'STT\tMã học phần\tTên học phần\tPhòng thi\tHình thức thi\tNgày thi\tGiờ bắt đầu\tThời lượng\tVai trò',
+            '1\tEX101\tSinh học đại cương\t.K.201\tTự luận\t15/12/2026\t08g00\t90\tCBCT 1',
+        ].join('\n');
+
+        Object.defineProperty(navigator, 'clipboard', {
+            value: { readText: vi.fn().mockResolvedValue(examTsv) },
+            configurable: true,
+        });
+
+        render(
+            <MemoryRouter initialEntries={['/']}>
+                <Routes>
+                    <Route path="/" element={<WelcomeView />} />
+                    <Route path="/exam" element={<div>EXAM_ROUTE_MARKER</div>} />
+                </Routes>
+            </MemoryRouter>
+        );
+
+        fireEvent.click(
+            screen.getByRole('button', { name: /Dán mã HTML từ Clipboard|Paste HTML from Clipboard/i })
+        );
+
+        await waitFor(() => {
+            expect(useExamStore.getState().data?.sessions).toHaveLength(1);
+            expect(useExamStore.getState().data?.sessions[0].courseCode).toBe('EX101');
+            expect(screen.getByText('EXAM_ROUTE_MARKER')).toBeDefined();
+        });
+    });
+
+    it('WelcomeView unified clipboard button opens manual textarea fallback when clipboard access is denied', async () => {
+        Object.defineProperty(navigator, 'clipboard', {
+            value: { readText: vi.fn().mockRejectedValue(new Error('NotAllowedError')) },
+            configurable: true,
+        });
+
+        render(
+            <MemoryRouter initialEntries={['/']}>
+                <WelcomeView />
+            </MemoryRouter>
+        );
+
+        fireEvent.click(
+            screen.getByRole('button', { name: /Dán mã HTML từ Clipboard|Paste HTML from Clipboard/i })
+        );
+
+        await waitFor(() => {
+            expect(screen.getByRole('textbox')).toBeDefined();
+        });
+    });
 });
+
 

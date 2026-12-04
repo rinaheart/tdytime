@@ -4,7 +4,7 @@
         "tagline": "Your Today, Your Time",
         "uploadTitle": "Upload Schedule",
         "uploadDesc": "Supports .html or .json",
-        "pasteTitle": "Paste HTML",
+        "pasteTitle": "Paste HTML from Clipboard",
         "pasteDesc": "Paste directly from portal",
         "pastePlaceholder": "Paste HTML content here...",
         "recentHistory": "Recent Data",
@@ -471,6 +471,16 @@
         "updateAvailable": "Update to v1.0.1 Now",
         "changelog": "Changelog",
         "history": [
+            {
+                "version": "v2026.12.04",
+                "date": "2026-12-04",
+                "changes": [
+                    "Android Chrome & Standalone PWA Bookmarklet Hardening: Added zero-opener gzip URL-fragment handoff (/#/?import=hash&p=...) with synchronous tab pre-opening to prevent popup blocking, verified async Clipboard fallback, per-iframe error isolation, UMS login/session-expiry detection, and narrowed trusted UMS host allowlist to cd.huemed-univ.edu.vn.",
+                    "Live UMS DOM Parser & First-Load Guard: Added Bootstrap Popover attribute fallbacks (data-original-title, data-bs-original-title) when live UMS DOM clears title=\"\", and enforced single-consumption guards so first-time or post-reset imports apply directly without falsely triggering Schedule Diff or a No Changes toast.",
+                    "Compact Mobile Schedule Diff Redesign: Merged KPI boxes and filter chips into a single non-scrolling bar (auto-hiding zero counts), updated the 3-line header with main lecturer and import timestamp, truncated long course titles to 1 line with smart second-line class wrapping, and formatted dates with 2-digit years (dd/MM/yy).",
+                    "Strict Light Mode Default: App now defaults strictly to Light Mode on first launch, splash loader, and after Reset regardless of OS dark-mode settings, switching to Dark Mode only when toggled manually and persisting the choice locally."
+                ]
+            },
             {
                 "version": "v2026.12.03",
                 "date": "2026-12-03",
@@ -1005,12 +1015,12 @@
         }
     },
     "mobileImport": {
-        "sectionLabel": "Direct schedule import from UMS web",
-        "title": "Import Directly from UMS Web (No HTML File)",
-        "subtitle": "Use the 1-tap Bookmarklet (Android Chrome, iOS Safari, Desktop) or Apple Shortcuts (iOS) — no file downloads and no UMS password needed.",
+        "sectionLabel": "Load schedule directly from UMS web",
+        "title": "Load Schedule Directly from UMS Web",
+        "subtitle": "Use the 1-tap Bookmarklet (Android Chrome, iOS Safari, Desktop) or Apple Shortcuts (iOS).",
         "shortcutReadyTitle": "Ready to update from Shortcut",
         "shortcutReadyDesc": "Tap the button below to paste your copied UMS schedule and update immediately without picking a file.",
-        "pasteButton": "Paste & Update from Clipboard",
+        "pasteButton": "Paste HTML from Clipboard",
         "readingClipboard": "Reading schedule from Clipboard...",
         "copyBookmarkletBtn": "Copy 1-Tap Bookmarklet",
         "bookmarkletCopied": "Bookmarklet Copied!",
@@ -1043,30 +1053,30 @@
         "bookmarkletNotesTitle": "Important Bookmarklet Notes",
         "bookmarkletNotes": {
             "androidAddressBar": "On Chrome Android, do NOT tap the bookmark inside the Bookmarks menu (it won't run on UMS) — type \"TdyTime\" in the address bar and tap the starred result instead.",
-            "popupFallback": "If your browser blocks pop-ups, the Bookmarklet automatically copies the UMS schedule to your Clipboard — just open TdyTime and tap \"Paste & Update\".",
+            "popupFallback": "If your browser blocks pop-ups, the Bookmarklet automatically copies the UMS schedule to your Clipboard — just open TdyTime and tap \"Paste HTML from Clipboard\".",
             "iosPwa": "If you use TdyTime installed on the iOS Home Screen (PWA), prefer the \"iOS (Apple Shortcuts)\" tab to update directly inside the PWA sandbox."
         },
         "iosSteps": {
             "step1": "Open the Shortcuts app → create a new shortcut → tap (i) and enable \"Show in Share Sheet\", accepting only \"Safari web pages\".",
             "step2": "Add the \"Run JavaScript on Web Page\" action and paste the snippet below:",
             "step3": "Add the \"Copy to Clipboard\" action using the JavaScript result from step 2.",
-            "step4": "If using TdyTime in Safari: add \"Open URLs\" with the link below. If using the Home Screen PWA: add \"Show Notification\" instead, then switch to TdyTime and tap \"Paste & Update\"."
+            "step4": "If using TdyTime in Safari: add \"Open URLs\" with the link below. If using the Home Screen PWA: add \"Show Notification\" instead, then switch to TdyTime and tap \"Paste HTML from Clipboard\"."
         },
         "iosNotesTitle": "Important iOS Notes",
         "iosNotes": {
             "allowScripts": "One-time setting: iOS Settings → Shortcuts → Advanced → enable \"Allow Running Scripts\".",
-            "storageSandbox": "iOS isolates storage between Safari and Home Screen PWAs: if you use the Home Screen PWA icon, skip \"Open URLs\" (which opens Safari) and switch back to the PWA before tapping \"Paste & Update\".",
+            "storageSandbox": "iOS isolates storage between Safari and Home Screen PWAs: if you use the Home Screen PWA icon, skip \"Open URLs\" (which opens Safari) and switch back to the PWA before tapping \"Paste HTML from Clipboard\".",
             "semester": "Select the target semester directly on the UMS timetable page before tapping Share."
         },
         "errors": {
-            "clipboardEmpty": "Your clipboard is empty. Run the Bookmarklet or Shortcut on the UMS timetable page first.",
+            "clipboardEmpty": "Your clipboard is empty. Copy the UMS timetable HTML first or paste it directly into the box below.",
             "clipboardDenied": "Automatic clipboard access was blocked. Please paste directly into the box below.",
             "clipboardIsBookmarklet": "Your clipboard contains the Bookmarklet code instead of UMS timetable data. Save it as a browser bookmark and run it on the UMS timetable page first.",
-            "hashInvalid": "The Bookmarklet payload is invalid or truncated. Please run the Bookmarklet again on the UMS timetable page (or use Paste & Update below).",
+            "hashInvalid": "The Bookmarklet payload is invalid or truncated. Please run the Bookmarklet again on the UMS timetable page (or use \"Paste HTML from Clipboard\").",
             "shareExpired": "The shared timetable payload expired. Please share the HTML file again.",
-            "shareEmpty": "No valid timetable content was received from Share. Please share an .html file or use Paste.",
+            "shareEmpty": "No valid timetable content was received from Share. Please share an .html file or use Paste HTML from Clipboard.",
             "bookmarkletTimeout": "No response received from the UMS page. Return to the UMS timetable page and tap the TdyTime Bookmarklet again.",
-            "bookmarkletNoOpener": "Standalone PWA cannot receive a direct opener link from the older Bookmarklet. Tap 'Copy 1-Tap Bookmarklet' to update to the new version (works directly with Android PWA), or use 'Paste & Update' below."
+            "bookmarkletNoOpener": "Standalone PWA cannot receive a direct opener link from the older Bookmarklet. Tap 'Copy 1-Tap Bookmarklet' to update to the new version (works directly with Android PWA), or use 'Paste HTML from Clipboard'."
         }
     },
     "scheduleDiff": {
