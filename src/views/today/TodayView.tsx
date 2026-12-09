@@ -3,19 +3,24 @@
  * Orchestrates header, session list, empty states, and next teaching preview.
  */
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { AlertTriangle, ChevronRight, PartyPopper } from 'lucide-react';
+import { useScheduleStore, useUIStore } from '@/core/stores';
+import { calculateScheduleProgress } from '@/views/statistics/stats.utils';
 import { useTodayData } from './useTodayData';
 import TodayHeader from './TodayHeader';
 import SessionList from './SessionList';
 import { EmptyState } from '@/ui';
 import NextTeachingSection from './NextTeachingSection';
-import { PartyPopper } from 'lucide-react';
 
 const TodayView: React.FC = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const data = useScheduleStore((s) => s.data);
+    const sessionsIndex = useScheduleStore((s) => s.sessionsIndex);
+    const endingSoonThreshold = useUIStore((s) => s.endingSoonThreshold);
     const { 
         now, dateInfo, dayOfWeekIdx, displayState, todaySessions, 
         nextTeaching, greeting, daysUntilSemester, isWeekEmpty, 
@@ -23,6 +28,31 @@ const TodayView: React.FC = () => {
     } = useTodayData();
 
     const isFinished = todaySessions.length > 0 && todaySessions.every((s) => s.status === 'COMPLETED');
+    const teacherName = data?.metadata?.teacher || '';
+
+    const endingSoonGroups = useMemo(() => {
+        if (
+            endingSoonThreshold <= 0 ||
+            !data ||
+            sessionsIndex.length === 0 ||
+            isSemesterOver ||
+            displayState === 'BEFORE_SEMESTER' ||
+            displayState === 'AFTER_SEMESTER'
+        ) {
+            return [];
+        }
+        const { groupProgress } = calculateScheduleProgress(data, sessionsIndex, now, teacherName);
+        return groupProgress.filter(
+            (g) => g.remainingSessions >= 1 && g.remainingSessions <= endingSoonThreshold
+        );
+    }, [endingSoonThreshold, data, sessionsIndex, now, teacherName, isSemesterOver, displayState]);
+
+    const showEndingSoonBanner =
+        endingSoonThreshold > 0 &&
+        endingSoonGroups.length > 0 &&
+        !isSemesterOver &&
+        displayState !== 'BEFORE_SEMESTER' &&
+        displayState !== 'AFTER_SEMESTER';
 
     return (
         <div className="max-w-3xl mx-auto pb-6 animate-in fade-in duration-300">
@@ -66,6 +96,47 @@ const TodayView: React.FC = () => {
                     <SessionList sessions={todaySessions} />
                 ) : (
                     <EmptyState type={displayState} daysUntilStart={daysUntilSemester} isWeekEmpty={isWeekEmpty} currentWeekRange={currentWeekRange} />
+                )}
+
+                {showEndingSoonBanner && (
+                    <div className="px-2 mt-4">
+                        <div
+                            role="status"
+                            className="rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/60 dark:bg-amber-950/20 px-3.5 py-2 flex items-center justify-between gap-2.5"
+                        >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                                <AlertTriangle
+                                    size={16}
+                                    strokeWidth={2.2}
+                                    className="text-amber-600 dark:text-amber-400 shrink-0"
+                                    aria-hidden="true"
+                                />
+                                <p className="text-xs font-semibold text-amber-900 dark:text-amber-200 font-num leading-snug truncate">
+                                    {t('endingSoon.bannerText', {
+                                        count: endingSoonGroups.length,
+                                        threshold: endingSoonThreshold,
+                                        defaultValue: `Có ${endingSoonGroups.length} lớp sắp kết thúc (≤ ${endingSoonThreshold} buổi)`,
+                                    })}
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    navigate('/stats', {
+                                        state: {
+                                            autoExpandGroupProgress: true,
+                                            sortBy: 'sessions',
+                                            sortDir: 'desc',
+                                        },
+                                    })
+                                }
+                                className="min-h-[44px] px-3 rounded-xl text-xs font-bold text-amber-800 dark:text-amber-200 hover:bg-amber-100/80 dark:hover:bg-amber-900/40 transition-colors cursor-pointer shrink-0 inline-flex items-center gap-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+                            >
+                                <span>{t('endingSoon.viewAction', { defaultValue: 'Xem' })}</span>
+                                <ChevronRight size={14} strokeWidth={2.5} aria-hidden="true" />
+                            </button>
+                        </div>
+                    </div>
                 )}
 
                 {nextTeaching && displayState !== 'AFTER_SEMESTER' && (

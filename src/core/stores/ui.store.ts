@@ -7,15 +7,21 @@
 
 import { create } from 'zustand';
 import { type AccentTheme, DEFAULT_THEME, THEME_MIGRATION, isValidTheme } from '../themes/theme.registry';
-import { STORAGE_KEYS } from '../config/constants';
+import {
+    STORAGE_KEYS,
+    DEFAULT_ENDING_SOON_THRESHOLD,
+    isValidEndingSoonThreshold,
+    type EndingSoonThreshold,
+} from '../config/constants';
 import { createAtomicStore } from './createAtomicStore';
 
 // Re-export for convenience
-export type { AccentTheme };
+export type { AccentTheme, EndingSoonThreshold };
 
 interface UIState {
     darkMode: boolean;
     accentTheme: AccentTheme;
+    endingSoonThreshold: EndingSoonThreshold;
     sidebarCollapsed: boolean;
     toast: { message: string | null; type: 'success' | 'error' | 'info' };
     toggleDarkMode: () => void;
@@ -23,11 +29,20 @@ interface UIState {
     restoreDarkMode: (rawTheme: string | null) => void;
     setAccentTheme: (theme: AccentTheme) => void;
     restoreAccentTheme: (rawTheme: string | null) => void;
+    setEndingSoonThreshold: (threshold: EndingSoonThreshold) => void;
+    restoreEndingSoonThreshold: (rawThreshold: string | number | null | undefined) => void;
     toggleSidebar: () => void;
     setSidebarCollapsed: (collapsed: boolean) => void;
     setToast: (message: string, type?: 'success' | 'error' | 'info') => void;
     clearToast: () => void;
     resetAll: () => void;
+}
+
+/** Resolve a stored threshold string/number to a strictly valid EndingSoonThreshold (0 | 1 | 2 | 3) */
+function resolveEndingSoonThreshold(raw: string | number | null | undefined): EndingSoonThreshold {
+    if (raw === null || raw === undefined || raw === '') return DEFAULT_ENDING_SOON_THRESHOLD;
+    const parsed = typeof raw === 'number' ? raw : Number(raw.trim());
+    return isValidEndingSoonThreshold(parsed) ? parsed : DEFAULT_ENDING_SOON_THRESHOLD;
 }
 
 /** Resolve a stored theme string to a valid AccentTheme */
@@ -78,6 +93,14 @@ export const useUIStore = createAtomicStore(
                 return resolveTheme(localStorage.getItem(STORAGE_KEYS.accentTheme));
             } catch {
                 return DEFAULT_THEME;
+            }
+        })(),
+
+        endingSoonThreshold: (() => {
+            try {
+                return resolveEndingSoonThreshold(localStorage.getItem(STORAGE_KEYS.endingSoonThreshold));
+            } catch {
+                return DEFAULT_ENDING_SOON_THRESHOLD;
             }
         })(),
 
@@ -161,6 +184,35 @@ export const useUIStore = createAtomicStore(
             set({ accentTheme: resolved });
         },
 
+        setEndingSoonThreshold: (threshold: EndingSoonThreshold) => {
+            if (!isValidEndingSoonThreshold(threshold)) return;
+            try {
+                localStorage.setItem(STORAGE_KEYS.endingSoonThreshold, String(threshold));
+            } catch {
+                // Ignore storage failure
+            }
+            set({ endingSoonThreshold: threshold });
+        },
+
+        restoreEndingSoonThreshold: (rawThreshold: string | number | null | undefined) => {
+            if (rawThreshold === null || rawThreshold === undefined || rawThreshold === '') {
+                try {
+                    localStorage.removeItem(STORAGE_KEYS.endingSoonThreshold);
+                } catch {
+                    // Ignore storage failure
+                }
+                set({ endingSoonThreshold: DEFAULT_ENDING_SOON_THRESHOLD });
+                return;
+            }
+            const resolved = resolveEndingSoonThreshold(rawThreshold);
+            try {
+                localStorage.setItem(STORAGE_KEYS.endingSoonThreshold, String(resolved));
+            } catch {
+                // Ignore storage failure
+            }
+            set({ endingSoonThreshold: resolved });
+        },
+
         toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
 
         setSidebarCollapsed: (collapsed) => set({ sidebarCollapsed: collapsed }),
@@ -172,12 +224,14 @@ export const useUIStore = createAtomicStore(
         resetAll: () => {
             localStorage.removeItem(STORAGE_KEYS.colorTheme);
             localStorage.removeItem(STORAGE_KEYS.accentTheme);
+            localStorage.removeItem(STORAGE_KEYS.endingSoonThreshold);
             applyDarkModeClass(false);
             applyAccentTheme(DEFAULT_THEME);
 
             set({
                 darkMode: false,
                 accentTheme: DEFAULT_THEME,
+                endingSoonThreshold: DEFAULT_ENDING_SOON_THRESHOLD,
                 sidebarCollapsed: isViewportCollapsed(),
                 toast: { message: null, type: 'success' },
             });

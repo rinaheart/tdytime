@@ -1,6 +1,6 @@
 /**
  * P0 Release Gate — Real Integration Test Suite (7/7 Scenarios)
- * Implements AUDIT_REPORT.md §10.6 against real `src/core/utils/idb.ts`
+ * Implements docs/reports/AUDIT_REPORT.md §10.6 against real `src/core/utils/idb.ts`
  * with a faithful fake IndexedDB backend (zero module mocks of idb.ts).
  */
 

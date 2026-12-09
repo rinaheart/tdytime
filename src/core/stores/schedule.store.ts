@@ -613,6 +613,7 @@ const scheduleStoreBase = create<ScheduleState>((set, get) => ({
             STORAGE_KEYS.installPromptDismissed,
             STORAGE_KEYS.pwaDismissDate,
             STORAGE_KEYS.debugLogs,
+            STORAGE_KEYS.endingSoonThreshold,
         ];
         for (const key of keysToRemove) {
             localStorage.removeItem(key);

@@ -3,15 +3,17 @@
  * Displays date, session count, and preview of first 2 sessions.
  */
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, Play } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useScheduleStore } from '@/core/stores';
+import { useScheduleStore, useUIStore } from '@/core/stores';
 import { getPeriodTimes } from '@/core/constants';
 import { formatRoom, formatClassDisplay } from '@/core/schedule/schedule.utils';
 import type { CourseSession } from '@/core/schedule/schedule.types';
 import { InlinePracticeIndicator } from '@/views/shared/SessionCard';
+import EndingSoonBadge from '@/views/shared/EndingSoonBadge';
+import { remainingFromThisSession } from '@/views/statistics/stats.utils';
 import type { NextTeachingInfo, DisplayState } from './today.types';
 
 interface NextTeachingSectionProps {
@@ -34,6 +36,14 @@ const NextTeachingSection: React.FC<NextTeachingSectionProps> = ({ nextTeaching,
     const navigate = useNavigate();
     const abbreviations = useScheduleStore((s) => s.abbreviations);
     const setCurrentWeekIndex = useScheduleStore((s) => s.setCurrentWeekIndex);
+    const sessionsIndex = useScheduleStore((s) => s.sessionsIndex);
+    const teacherName = useScheduleStore((s) => s.data?.metadata?.teacher || '');
+    const endingSoonThreshold = useUIStore((s) => s.endingSoonThreshold);
+
+    const firstSessionRemaining = useMemo(() => {
+        if (endingSoonThreshold <= 0 || !nextTeaching.sessions[0]) return undefined;
+        return remainingFromThisSession(nextTeaching.sessions[0], sessionsIndex, teacherName);
+    }, [endingSoonThreshold, nextTeaching.sessions, sessionsIndex, teacherName]);
 
     const dayNames = [t('days.6'), t('days.0'), t('days.1'), t('days.2'), t('days.3'), t('days.4'), t('days.5')];
     const dayName = dayNames[nextTeaching.date.getDay()];
@@ -92,12 +102,15 @@ const NextTeachingSection: React.FC<NextTeachingSectionProps> = ({ nextTeaching,
                                 {getTimeStr(nextTeaching.sessions[0])}
                             </span>
                         </p>
-                        <div className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 -mt-1 -mr-1 ${
-                            showHighlight
-                                ? 'text-accent-600 dark:text-accent-400 bg-accent-50/60 dark:bg-accent-950/20 group-hover:bg-accent-100 dark:group-hover:bg-accent-900/40'
-                                : 'text-slate-500 dark:text-slate-400 bg-transparent group-hover:bg-slate-100 dark:group-hover:bg-slate-800'
-                        }`}>
-                            <ChevronRight size={18} strokeWidth={2.5} />
+                        <div className="flex items-center gap-1.5 shrink-0 -mt-1 -mr-1">
+                            <EndingSoonBadge remainingSessions={firstSessionRemaining} />
+                            <div className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 ${
+                                showHighlight
+                                    ? 'text-accent-600 dark:text-accent-400 bg-accent-50/60 dark:bg-accent-950/20 group-hover:bg-accent-100 dark:group-hover:bg-accent-900/40'
+                                    : 'text-slate-500 dark:text-slate-400 bg-transparent group-hover:bg-slate-100 dark:group-hover:bg-slate-800'
+                            }`}>
+                                <ChevronRight size={18} strokeWidth={2.5} />
+                            </div>
                         </div>
                     </div>
 

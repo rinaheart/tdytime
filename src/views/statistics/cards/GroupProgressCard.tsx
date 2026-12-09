@@ -1,52 +1,129 @@
 /**
  * GroupProgressCard — Collapsible table & progress bar view for each teaching group/class.
- * Default state: collapsed to preserve existing dashboard layout and lazy-mount table rows.
+ * Supports 4-column sorting (defaulting to ending-soon priority on `sessions`), ending-soon summary pill,
+ * 5-column desktop table with merged progress bar in `Tiết`, and 4-column segmented Sort Bar on mobile.
  */
 
 import React, { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Layers, ChevronDown, CheckCircle2 } from 'lucide-react';
-import { useScheduleStore } from '@/core/stores';
+import {
+    Layers,
+    ChevronDown,
+    ChevronUp,
+    ChevronsUpDown,
+    CheckCircle2,
+} from 'lucide-react';
+import { useScheduleStore, useUIStore } from '@/core/stores';
 import { CourseType } from '@/core/schedule/schedule.types';
+import {
+    formatShortDateDDMM,
+    getDefaultSortDir,
+    sortGroupProgress,
+    type GroupProgressItem,
+    type GroupProgressSortBy,
+    type SortDirection,
+} from '../stats.utils';
 
-export interface GroupProgressItem {
-    key: string;
-    code: string;
-    courseName: string;
-    className: string;
-    group: string;
-    type: CourseType;
-    done: number;
-    total: number;
-    percent: number;
-}
+export type { GroupProgressItem };
 
 interface GroupProgressCardProps {
     groups: GroupProgressItem[];
+    initialExpanded?: boolean;
+    initialSortBy?: GroupProgressSortBy;
+    initialSortDir?: SortDirection;
 }
 
-const GroupProgressCard: React.FC<GroupProgressCardProps> = ({ groups }) => {
+const GroupProgressCard: React.FC<GroupProgressCardProps> = ({
+    groups,
+    initialExpanded = false,
+    initialSortBy,
+    initialSortDir,
+}) => {
     const { t } = useTranslation();
     const abbreviations = useScheduleStore((s) => s.abbreviations);
-    // Default collapsed as requested so it doesn't affect existing UI layout
-    const [isExpanded, setIsExpanded] = useState(false);
+    const endingSoonThreshold = useUIStore((s) => s.endingSoonThreshold);
 
-    const sortedGroups = useMemo(() => {
-        return [...groups].sort((a, b) => {
-            const nameA = abbreviations[a.courseName] || a.courseName;
-            const nameB = abbreviations[b.courseName] || b.courseName;
-            const cmpName = nameA.localeCompare(nameB, 'vi');
-            if (cmpName !== 0) return cmpName;
-            const cmpClass = a.className.localeCompare(b.className, 'vi');
-            if (cmpClass !== 0) return cmpClass;
-            return a.group.localeCompare(b.group, 'vi');
-        });
-    }, [groups, abbreviations]);
+    const resolvedInitialSortBy: GroupProgressSortBy = initialSortBy ?? 'sessions';
+    const resolvedInitialSortDir: SortDirection =
+        initialSortDir ?? getDefaultSortDir(resolvedInitialSortBy);
+
+    const [isExpanded, setIsExpanded] = useState<boolean>(initialExpanded);
+    const [sortBy, setSortBy] = useState<GroupProgressSortBy>(resolvedInitialSortBy);
+    const [sortDir, setSortDir] = useState<SortDirection>(resolvedInitialSortDir);
+    const currentInitKey = `${initialExpanded}|${initialSortBy ?? ''}|${initialSortDir ?? ''}`;
+    const [prevInitKey, setPrevInitKey] = useState<string>(currentInitKey);
+
+    if (currentInitKey !== prevInitKey) {
+        setPrevInitKey(currentInitKey);
+        if (initialExpanded) {
+            setIsExpanded(true);
+        }
+        if (initialSortBy) {
+            setSortBy(initialSortBy);
+            setSortDir(initialSortDir ?? getDefaultSortDir(initialSortBy));
+        }
+    }
+
+    const sortedGroups = useMemo(
+        () => sortGroupProgress(groups, sortBy, sortDir, abbreviations),
+        [groups, sortBy, sortDir, abbreviations]
+    );
 
     const completedCount = useMemo(
-        () => sortedGroups.filter((g) => g.total > 0 && g.done >= g.total).length,
-        [sortedGroups]
+        () => groups.filter((g) => g.total > 0 && g.done >= g.total).length,
+        [groups]
     );
+
+    const endingSoonCount = useMemo(() => {
+        if (endingSoonThreshold <= 0) return 0;
+        return groups.filter(
+            (g) => g.remainingSessions >= 1 && g.remainingSessions <= endingSoonThreshold
+        ).length;
+    }, [groups, endingSoonThreshold]);
+
+    const handleSort = (col: GroupProgressSortBy) => {
+        if (sortBy === col) {
+            setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+        } else {
+            setSortBy(col);
+            setSortDir(getDefaultSortDir(col));
+        }
+    };
+
+    const getAriaSort = (col: GroupProgressSortBy): 'ascending' | 'descending' | 'none' => {
+        if (sortBy !== col) return 'none';
+        return sortDir === 'asc' ? 'ascending' : 'descending';
+    };
+
+    const renderSortIcon = (col: GroupProgressSortBy) => {
+        if (sortBy !== col) {
+            return <ChevronsUpDown size={12} className="opacity-45 shrink-0" aria-hidden="true" />;
+        }
+        return sortDir === 'desc' ? (
+            <ChevronDown size={13} strokeWidth={2.25} className="shrink-0" aria-hidden="true" />
+        ) : (
+            <ChevronUp size={13} strokeWidth={2.25} className="shrink-0" aria-hidden="true" />
+        );
+    };
+
+    const sortColumns: { id: GroupProgressSortBy; label: string }[] = [
+        { id: 'course', label: t('stats.groupProgress.course', 'Học phần') },
+        { id: 'classGroup', label: t('stats.groupProgress.classGroup', 'Lớp') },
+        { id: 'periods', label: t('stats.groupProgress.periods', 'Tiết') },
+        { id: 'sessions', label: t('stats.groupProgress.sessions', 'Buổi') },
+    ];
+
+    const getRemainingLabel = (remaining: number, dateStr?: string): string => {
+        const shortDate = formatShortDateDDMM(dateStr);
+        const baseText =
+            endingSoonThreshold > 0 && remaining === 1
+                ? t('endingSoon.lastSession', { defaultValue: 'Buổi cuối' })
+                : t('endingSoon.remainingSessions', {
+                      count: remaining,
+                      defaultValue: `Còn ${remaining} buổi`,
+                  });
+        return shortDate ? `${baseText} · ${shortDate}` : baseText;
+    };
 
     if (sortedGroups.length === 0) return null;
 
@@ -68,13 +145,25 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({ groups }) => {
                             {t('stats.groupProgress.title', 'Tiến độ theo Nhóm/Lớp')}
                         </h2>
                     </div>
-                    <p className="text-xs font-normal text-accent-600 dark:text-accent-400 font-num mt-1 pl-6">
-                        {t('stats.groupProgress.completedGroups', {
-                            done: completedCount,
-                            total: sortedGroups.length,
-                            defaultValue: `${completedCount}/${sortedGroups.length} nhóm hoàn thành`,
-                        })}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 pl-6">
+                        <span className="text-xs font-normal text-accent-600 dark:text-accent-400 font-num">
+                            {t('stats.groupProgress.completedGroups', {
+                                done: completedCount,
+                                total: sortedGroups.length,
+                                defaultValue: `${completedCount}/${sortedGroups.length} nhóm hoàn thành`,
+                            })}
+                        </span>
+                        {endingSoonThreshold > 0 && endingSoonCount > 0 && (
+                            <span className="text-xs font-semibold text-amber-700 dark:text-amber-400 font-num tabular-nums">
+                                ·{' '}
+                                {t('stats.groupProgress.endingSoonPill', {
+                                    count: endingSoonCount,
+                                    threshold: endingSoonThreshold,
+                                    defaultValue: `${endingSoonCount} lớp còn ≤ ${endingSoonThreshold} buổi`,
+                                })}
+                            </span>
+                        )}
+                    </div>
                 </div>
 
                 <div
@@ -97,78 +186,140 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({ groups }) => {
                     className="border-t border-slate-100 dark:border-slate-800 animate-in fade-in slide-in-from-top-2 duration-200"
                 >
                     {/* Mobile View */}
-                    <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800/80">
-                        {sortedGroups.map((g, idx) => {
-                            const displayName = abbreviations[g.courseName] || g.courseName;
-                            const isDone = g.total > 0 && g.done >= g.total;
-                            const classGroupLabel = [g.className, g.group].filter(Boolean).join(' • ') || g.code;
-                            const clampedPercent = Math.min(100, Math.max(0, g.percent));
+                    <div className="md:hidden">
+                        {/* Mobile 4-Column Lightweight Segmented Sort Bar */}
+                        <div
+                            role="toolbar"
+                            aria-label={t('stats.groupProgress.sortBy', 'Sắp xếp')}
+                            className="grid grid-cols-4 gap-1 mx-3.5 my-2 p-0.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/70"
+                        >
+                            {sortColumns.map((col) => {
+                                const isActive = sortBy === col.id;
+                                return (
+                                    <button
+                                        key={col.id}
+                                        type="button"
+                                        aria-pressed={isActive}
+                                        onClick={() => handleSort(col.id)}
+                                        className={`py-1.5 min-h-[36px] px-1 rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-0.5 whitespace-nowrap transition-all select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
+                                            isActive
+                                                ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-xs'
+                                                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                                        }`}
+                                    >
+                                        <span>{col.label}</span>
+                                        {renderSortIcon(col.id)}
+                                    </button>
+                                );
+                            })}
+                        </div>
 
-                            return (
-                                <div key={g.key} className="p-4 space-y-2">
-                                    <div className="flex items-start justify-between gap-2">
-                                        <div className="min-w-0 flex-1">
-                                            <div className="flex items-center gap-1.5">
-                                                <span className="text-xs font-bold text-slate-400 font-num shrink-0">
-                                                    {idx + 1}.
-                                                </span>
+                        <div className="divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-slate-100 dark:border-slate-800/80">
+                            {sortedGroups.map((g) => {
+                                const displayName = abbreviations[g.courseName] || g.courseName;
+                                const isDone = g.total > 0 && g.done >= g.total;
+                                const isSessionsDone = g.totalSessions > 0 && g.remainingSessions === 0;
+                                const isAlertEndingSoon =
+                                    endingSoonThreshold > 0 &&
+                                    g.remainingSessions >= 1 &&
+                                    g.remainingSessions <= endingSoonThreshold;
+                                const isLastSession = isAlertEndingSoon && g.remainingSessions === 1;
+                                const classGroupLabel =
+                                    [g.className, g.group].filter(Boolean).join(' • ') || g.code;
+                                const clampedPercent = Math.min(100, Math.max(0, g.percent));
+
+                                return (
+                                    <div key={g.key} className="px-3.5 py-3 space-y-1.5">
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex items-center gap-1.5">
+                                                    <span
+                                                        className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate"
+                                                        title={g.courseName}
+                                                    >
+                                                        {displayName}
+                                                    </span>
+                                                    {g.type === CourseType.TH && (
+                                                        <span className="text-xs font-black px-1.5 py-0.5 rounded uppercase shrink-0 bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+                                                            {g.type}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                                                    {classGroupLabel}
+                                                </div>
+                                            </div>
+
+                                            <div className="text-right shrink-0 font-num tabular-nums">
                                                 <span
-                                                    className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate"
-                                                    title={g.courseName}
-                                                >
-                                                    {displayName}
-                                                </span>
-                                                <span
-                                                    className={`text-xs font-black px-1.5 py-0.5 rounded uppercase shrink-0 ${
-                                                        g.type === CourseType.TH
-                                                            ? 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
-                                                            : 'bg-accent-50 text-accent-700 dark:bg-accent-900/30 dark:text-accent-300'
+                                                    className={`text-xs font-black ${
+                                                        isDone
+                                                            ? 'text-emerald-600 dark:text-emerald-400'
+                                                            : 'text-slate-800 dark:text-slate-100'
                                                     }`}
                                                 >
-                                                    {g.type}
+                                                    {clampedPercent}%
+                                                </span>
+                                                <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold ml-1">
+                                                    ({g.done}/{g.total})
                                                 </span>
                                             </div>
-                                            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                                                {classGroupLabel}
-                                                {g.code && classGroupLabel !== g.code && (
-                                                    <span className="text-xs text-slate-400 dark:text-slate-500 ml-1.5 font-num">
-                                                        ({g.code})
-                                                    </span>
-                                                )}
-                                            </div>
                                         </div>
 
-                                        <div className="text-right shrink-0 font-num tabular-nums">
-                                            <span
-                                                className={`text-xs font-black ${
+                                        <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                            <div
+                                                className={`h-full rounded-full transition-all duration-700 ${
                                                     isDone
-                                                        ? 'text-emerald-600 dark:text-emerald-400'
-                                                        : 'text-slate-800 dark:text-slate-100'
+                                                        ? 'bg-emerald-500'
+                                                        : g.done > 0
+                                                          ? 'bg-accent-500'
+                                                          : 'bg-transparent'
                                                 }`}
-                                            >
-                                                {clampedPercent}%
+                                                style={{ width: `${clampedPercent}%` }}
+                                            />
+                                        </div>
+
+                                        {/* Mobile Session Progress + Plain Text Remaining Label */}
+                                        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                                            <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400 font-num tabular-nums">
+                                                <span>
+                                                    {t('stats.groupProgress.sessions', 'Buổi')}:{' '}
+                                                    <strong className="font-bold text-slate-700 dark:text-slate-200">
+                                                        {g.doneSessions}/{g.totalSessions}
+                                                    </strong>
+                                                </span>
+                                                {isSessionsDone && (
+                                                    <CheckCircle2
+                                                        size={13}
+                                                        className="text-emerald-500 shrink-0"
+                                                        aria-label={t(
+                                                            'common.completedItem',
+                                                            'Đã hoàn thành'
+                                                        )}
+                                                    />
+                                                )}
                                             </span>
-                                            <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold ml-1">
-                                                ({g.done}/{g.total})
-                                            </span>
+                                            {!isSessionsDone && (
+                                                <span
+                                                    className={`text-xs font-num tabular-nums ${
+                                                        isLastSession
+                                                            ? 'font-bold text-red-600 dark:text-red-400'
+                                                            : isAlertEndingSoon
+                                                              ? 'font-bold text-amber-700 dark:text-amber-400'
+                                                              : 'text-slate-400 dark:text-slate-500'
+                                                    }`}
+                                                >
+                                                    {getRemainingLabel(
+                                                        g.remainingSessions,
+                                                        g.lastSessionDateStr
+                                                    )}
+                                                </span>
+                                            )}
                                         </div>
                                     </div>
-
-                                    <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                                        <div
-                                            className={`h-full rounded-full transition-all duration-700 ${
-                                                isDone
-                                                    ? 'bg-emerald-500'
-                                                    : g.done > 0
-                                                      ? 'bg-accent-500'
-                                                      : 'bg-transparent'
-                                            }`}
-                                            style={{ width: `${clampedPercent}%` }}
-                                        />
-                                    </div>
-                                </div>
-                            );
-                        })}
+                                );
+                            })}
+                        </div>
                     </div>
 
                     {/* Desktop View */}
@@ -184,17 +335,73 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({ groups }) => {
                                     <th className="pl-6 pr-2 py-3 font-bold text-xs uppercase text-slate-500 dark:text-slate-400 tracking-wider w-10 text-center">
                                         #
                                     </th>
-                                    <th className="px-4 py-3 font-bold text-xs uppercase text-slate-500 dark:text-slate-400 tracking-wider">
-                                        {t('stats.groupProgress.course', 'Học phần')}
+                                    <th
+                                        aria-sort={getAriaSort('course')}
+                                        className="px-4 py-2.5 font-bold text-xs uppercase text-slate-500 dark:text-slate-400 tracking-wider"
+                                    >
+                                        <button
+                                            type="button"
+                                            onClick={() => handleSort('course')}
+                                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg uppercase tracking-wider text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
+                                                sortBy === 'course'
+                                                    ? 'bg-accent-50/80 dark:bg-accent-900/30 text-accent-600 dark:text-accent-400 font-black'
+                                                    : 'font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-700/40'
+                                            }`}
+                                        >
+                                            <span>{t('stats.groupProgress.course', 'Học phần')}</span>
+                                            {renderSortIcon('course')}
+                                        </button>
                                     </th>
-                                    <th className="px-4 py-3 font-bold text-xs uppercase text-slate-500 dark:text-slate-400 tracking-wider">
-                                        {t('stats.groupProgress.classGroup', 'Lớp / Nhóm')}
+                                    <th
+                                        aria-sort={getAriaSort('classGroup')}
+                                        className="px-4 py-2.5 font-bold text-xs uppercase text-slate-500 dark:text-slate-400 tracking-wider"
+                                    >
+                                        <button
+                                            type="button"
+                                            onClick={() => handleSort('classGroup')}
+                                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg uppercase tracking-wider text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
+                                                sortBy === 'classGroup'
+                                                    ? 'bg-accent-50/80 dark:bg-accent-900/30 text-accent-600 dark:text-accent-400 font-black'
+                                                    : 'font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-700/40'
+                                            }`}
+                                        >
+                                            <span>{t('stats.groupProgress.classGroup', 'Lớp')}</span>
+                                            {renderSortIcon('classGroup')}
+                                        </button>
                                     </th>
-                                    <th className="px-4 py-3 font-bold text-xs uppercase text-slate-500 dark:text-slate-400 tracking-wider w-1/3">
-                                        {t('stats.groupProgress.progress', 'Tiến độ')}
+                                    <th
+                                        aria-sort={getAriaSort('periods')}
+                                        className="px-4 py-2.5 font-bold text-xs uppercase text-slate-500 dark:text-slate-400 tracking-wider text-right whitespace-nowrap w-1/4 min-w-[160px]"
+                                    >
+                                        <button
+                                            type="button"
+                                            onClick={() => handleSort('periods')}
+                                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg uppercase tracking-wider text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
+                                                sortBy === 'periods'
+                                                    ? 'bg-accent-50/80 dark:bg-accent-900/30 text-accent-600 dark:text-accent-400 font-black'
+                                                    : 'font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-700/40'
+                                            }`}
+                                        >
+                                            <span>{t('stats.groupProgress.periods', 'Tiết')}</span>
+                                            {renderSortIcon('periods')}
+                                        </button>
                                     </th>
-                                    <th className="pl-4 pr-6 py-3 font-bold text-xs uppercase text-slate-500 dark:text-slate-400 tracking-wider text-right w-32">
-                                        {t('stats.groupProgress.hours', 'Đã dạy / Tổng')}
+                                    <th
+                                        aria-sort={getAriaSort('sessions')}
+                                        className="pl-4 pr-6 py-2.5 font-bold text-xs uppercase text-slate-500 dark:text-slate-400 tracking-wider text-right whitespace-nowrap"
+                                    >
+                                        <button
+                                            type="button"
+                                            onClick={() => handleSort('sessions')}
+                                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg uppercase tracking-wider text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
+                                                sortBy === 'sessions'
+                                                    ? 'bg-accent-50/80 dark:bg-accent-900/30 text-accent-600 dark:text-accent-400 font-black'
+                                                    : 'font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-700/40'
+                                            }`}
+                                        >
+                                            <span>{t('stats.groupProgress.sessions', 'Buổi')}</span>
+                                            {renderSortIcon('sessions')}
+                                        </button>
                                     </th>
                                 </tr>
                             </thead>
@@ -202,7 +409,16 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({ groups }) => {
                                 {sortedGroups.map((g, idx) => {
                                     const displayName = abbreviations[g.courseName] || g.courseName;
                                     const isDone = g.total > 0 && g.done >= g.total;
-                                    const classGroupLabel = [g.className, g.group].filter(Boolean).join(' • ') || '—';
+                                    const isSessionsDone =
+                                        g.totalSessions > 0 && g.remainingSessions === 0;
+                                    const isAlertEndingSoon =
+                                        endingSoonThreshold > 0 &&
+                                        g.remainingSessions >= 1 &&
+                                        g.remainingSessions <= endingSoonThreshold;
+                                    const isLastSession =
+                                        isAlertEndingSoon && g.remainingSessions === 1;
+                                    const classGroupLabel =
+                                        [g.className, g.group].filter(Boolean).join(' • ') || '—';
                                     const clampedPercent = Math.min(100, Math.max(0, g.percent));
 
                                     return (
@@ -221,15 +437,11 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({ groups }) => {
                                                     >
                                                         {displayName}
                                                     </span>
-                                                    <span
-                                                        className={`text-xs font-black px-1.5 py-0.5 rounded uppercase shrink-0 ${
-                                                            g.type === CourseType.TH
-                                                                ? 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
-                                                                : 'bg-accent-50 text-accent-700 dark:bg-accent-900/30 dark:text-accent-300'
-                                                        }`}
-                                                    >
-                                                        {g.type}
-                                                    </span>
+                                                    {g.type === CourseType.TH && (
+                                                        <span className="text-xs font-black px-1.5 py-0.5 rounded uppercase shrink-0 bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+                                                            {g.type}
+                                                        </span>
+                                                    )}
                                                 </div>
                                                 {g.code && (
                                                     <div className="text-xs text-slate-400 dark:text-slate-500 font-num mt-0.5">
@@ -240,46 +452,72 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({ groups }) => {
                                             <td className="px-4 py-3.5 text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap">
                                                 {classGroupLabel}
                                             </td>
-                                            <td className="px-4 py-3.5">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="flex-1 h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                                                        <div
-                                                            className={`h-full rounded-full transition-all duration-700 ${
-                                                                isDone
-                                                                    ? 'bg-emerald-500'
-                                                                    : g.done > 0
-                                                                      ? 'bg-accent-500'
-                                                                      : 'bg-transparent'
-                                                            }`}
-                                                            style={{ width: `${clampedPercent}%` }}
-                                                        />
-                                                    </div>
+                                            <td className="px-4 py-3.5 w-1/4 min-w-[160px]">
+                                                <div className="flex items-center justify-end gap-1.5 font-num tabular-nums whitespace-nowrap mb-1.5">
                                                     <span
-                                                        className={`text-xs font-black w-11 text-right font-num tabular-nums shrink-0 ${
+                                                        className={`text-xs font-black ${
                                                             isDone
                                                                 ? 'text-emerald-600 dark:text-emerald-400'
-                                                                : 'text-slate-700 dark:text-slate-200'
+                                                                : 'text-slate-800 dark:text-slate-100'
                                                         }`}
                                                     >
                                                         {clampedPercent}%
                                                     </span>
+                                                    <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold">
+                                                        ({g.done}/{g.total})
+                                                    </span>
+                                                </div>
+                                                <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                                    <div
+                                                        className={`h-full rounded-full transition-all duration-700 ${
+                                                            isDone
+                                                                ? 'bg-emerald-500'
+                                                                : g.done > 0
+                                                                  ? 'bg-accent-500'
+                                                                  : 'bg-transparent'
+                                                        }`}
+                                                        style={{ width: `${clampedPercent}%` }}
+                                                    />
                                                 </div>
                                             </td>
                                             <td className="pl-4 pr-6 py-3.5 text-right font-num tabular-nums whitespace-nowrap">
-                                                <div className="inline-flex items-center justify-end gap-1.5">
-                                                    {isDone && (
-                                                        <CheckCircle2
-                                                            size={14}
-                                                            className="text-emerald-500 shrink-0"
-                                                        />
-                                                    )}
+                                                <div className="inline-flex items-center justify-end gap-1">
                                                     <span className="font-black text-slate-800 dark:text-slate-100">
-                                                        {g.done}
+                                                        {g.doneSessions}
                                                     </span>
-                                                    <span className="text-slate-400 dark:text-slate-500">/</span>
+                                                    <span className="text-slate-400 dark:text-slate-500">
+                                                        /
+                                                    </span>
                                                     <span className="font-bold text-slate-500 dark:text-slate-400">
-                                                        {g.total}
+                                                        {g.totalSessions}
                                                     </span>
+                                                </div>
+                                                <div className="mt-0.5 flex items-center justify-end">
+                                                    {isSessionsDone ? (
+                                                        <CheckCircle2
+                                                            size={13}
+                                                            className="text-emerald-500 shrink-0"
+                                                            aria-label={t(
+                                                                'common.completedItem',
+                                                                'Đã hoàn thành'
+                                                            )}
+                                                        />
+                                                    ) : (
+                                                        <span
+                                                            className={`text-[11px] font-num tabular-nums ${
+                                                                isLastSession
+                                                                    ? 'font-bold text-red-600 dark:text-red-400'
+                                                                    : isAlertEndingSoon
+                                                                      ? 'font-bold text-amber-700 dark:text-amber-400'
+                                                                      : 'font-medium text-slate-400 dark:text-slate-500'
+                                                            }`}
+                                                        >
+                                                            {getRemainingLabel(
+                                                                g.remainingSessions,
+                                                                g.lastSessionDateStr
+                                                            )}
+                                                        </span>
+                                                    )}
                                                 </div>
                                             </td>
                                         </tr>

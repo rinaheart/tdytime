@@ -29,7 +29,14 @@ export interface GroupProgressItem {
     done: number;
     total: number;
     percent: number;
+    doneSessions: number;
+    totalSessions: number;
+    remainingSessions: number;
+    lastSessionDateStr?: string;
 }
+
+export type GroupProgressSortBy = 'course' | 'classGroup' | 'periods' | 'sessions';
+export type SortDirection = 'asc' | 'desc';
 
 export interface ScheduleProgressResult {
     progress: {
@@ -65,6 +72,56 @@ const toProgressStat = (done: number, total: number): ProgressStat => ({
 });
 
 /**
+ * Parse a `DD/MM/YYYY` or `DD/MM` date string into a comparable numeric key (`YYYYMMDD` or `MMDD`).
+ * Zero-allocation fast path for standard 10-char `DD/MM/YYYY` strings.
+ */
+export const parseDateStrToComparable = (dateStr?: string): number | null => {
+    if (typeof dateStr !== 'string') return null;
+    const trimmed = dateStr.trim();
+    if (trimmed.length === 10 && trimmed.charCodeAt(2) === 47 && trimmed.charCodeAt(5) === 47) {
+        const d = Number(trimmed.slice(0, 2));
+        const m = Number(trimmed.slice(3, 5));
+        const y = Number(trimmed.slice(6, 10));
+        if (Number.isInteger(d) && Number.isInteger(m) && Number.isInteger(y) && d >= 1 && m >= 1 && y >= 1) {
+            return y * 10000 + m * 100 + d;
+        }
+        return null;
+    }
+    const parts = trimmed.split('/');
+    if (parts.length === 3) {
+        const d = Number(parts[0]);
+        const m = Number(parts[1]);
+        const y = Number(parts[2]);
+        if (Number.isInteger(d) && Number.isInteger(m) && Number.isInteger(y) && d >= 1 && m >= 1 && y >= 1) {
+            return y * 10000 + m * 100 + d;
+        }
+        return null;
+    }
+    if (parts.length === 2) {
+        const d = Number(parts[0]);
+        const m = Number(parts[1]);
+        if (Number.isInteger(d) && Number.isInteger(m) && d >= 1 && m >= 1) {
+            return m * 100 + d;
+        }
+        return null;
+    }
+    return null;
+};
+
+/** Format `DD/MM/YYYY` as short `DD/MM` for compact UI display */
+export const formatShortDateDDMM = (dateStr?: string): string => {
+    if (!dateStr) return '';
+    const trimmed = dateStr.trim();
+    const parts = trimmed.split('/');
+    if (parts.length >= 2) {
+        const d = parts[0].padStart(2, '0');
+        const m = parts[1].padStart(2, '0');
+        return `${d}/${m}`;
+    }
+    return trimmed;
+};
+
+/**
  * Find all 1-based week indices whose dateRange covers `now` [weekStart 00:00:00, weekStart + 7 days).
  */
 export const findMatchingWeekIndices = (
@@ -87,6 +144,42 @@ export const findMatchingWeekIndices = (
     }
     return matched;
 };
+
+interface InternalGroupAccumulator {
+    code: string;
+    courseName: string;
+    className: string;
+    group: string;
+    type: CourseType;
+    done: number;
+    total: number;
+    doneSessions: number;
+    totalSessions: number;
+    lastDateNum: number;
+    lastSessionDateStr?: string;
+}
+
+const finalizeGroupProgress = (groupMap: Map<string, InternalGroupAccumulator>): GroupProgressItem[] =>
+    Array.from(groupMap.entries()).map(([key, item]) => {
+        const result: GroupProgressItem = {
+            key,
+            code: item.code,
+            courseName: item.courseName,
+            className: item.className,
+            group: item.group,
+            type: item.type,
+            done: item.done,
+            total: item.total,
+            percent: item.total > 0 ? Math.round((item.done / item.total) * 100) : 0,
+            doneSessions: item.doneSessions,
+            totalSessions: item.totalSessions,
+            remainingSessions: item.totalSessions - item.doneSessions,
+        };
+        if (item.lastSessionDateStr) {
+            result.lastSessionDateStr = item.lastSessionDateStr;
+        }
+        return result;
+    });
 
 /**
  * Optimized O(N) single-pass progress calculation using precomputed `sessionsIndex`.
@@ -116,18 +209,7 @@ export const calculateProgressFromIndex = (
         semT = 0,
         semD = 0;
 
-    const groupMap = new Map<
-        string,
-        {
-            code: string;
-            courseName: string;
-            className: string;
-            group: string;
-            type: CourseType;
-            done: number;
-            total: number;
-        }
-    >();
+    const groupMap = new Map<string, InternalGroupAccumulator>();
 
     const overrides = data.overrides;
     const hasOverrides = Boolean(overrides && Object.keys(overrides).length > 0);
@@ -203,20 +285,23 @@ export const calculateProgressFromIndex = (
                 type: effectiveType,
                 done: 0,
                 total: 0,
+                doneSessions: 0,
+                totalSessions: 0,
+                lastDateNum: -1,
             };
             groupMap.set(gKey, gEntry);
         }
         gEntry.total += p;
         if (finished) gEntry.done += p;
-    }
+        gEntry.totalSessions += 1;
+        if (finished) gEntry.doneSessions += 1;
 
-    const groupProgress: GroupProgressItem[] = Array.from(groupMap.entries()).map(
-        ([key, item]) => ({
-            key,
-            ...item,
-            percent: item.total > 0 ? Math.round((item.done / item.total) * 100) : 0,
-        }),
-    );
+        const dateNum = parseDateStrToComparable(s.dateStr);
+        if (dateNum !== null && dateNum >= gEntry.lastDateNum) {
+            gEntry.lastDateNum = dateNum;
+            gEntry.lastSessionDateStr = s.dateStr;
+        }
+    }
 
     return {
         progress: {
@@ -225,7 +310,7 @@ export const calculateProgressFromIndex = (
             month: toProgressStat(monthD, monthT),
             semester: toProgressStat(semD, semT),
         },
-        groupProgress,
+        groupProgress: finalizeGroupProgress(groupMap),
     };
 };
 
@@ -251,18 +336,7 @@ export const calculateProgressLegacy = (
         semT = 0,
         semD = 0;
 
-    const groupMap = new Map<
-        string,
-        {
-            code: string;
-            courseName: string;
-            className: string;
-            group: string;
-            type: CourseType;
-            done: number;
-            total: number;
-        }
-    >();
+    const groupMap = new Map<string, InternalGroupAccumulator>();
 
     const overrides = data.overrides || {};
     const currentTotalMin = now.getHours() * 60 + now.getMinutes();
@@ -302,6 +376,12 @@ export const calculateProgressLegacy = (
             if (!dayObj) return;
             const targetDate = new Date(weekStart);
             targetDate.setDate(weekStart.getDate() + dIdx);
+            const targetDay = targetDate.getDate();
+            const targetMonth = targetDate.getMonth() + 1;
+            const targetYear = targetDate.getFullYear();
+            const targetDateStr = `${pad2(targetDay)}/${pad2(targetMonth)}/${targetYear}`;
+            const targetDateNum = targetYear * 10000 + targetMonth * 100 + targetDay;
+
             const isToday = targetDate.getTime() === todayDate.getTime();
             const isCurrentMonth =
                 targetDate.getMonth() === now.getMonth() &&
@@ -354,23 +434,25 @@ export const calculateProgressLegacy = (
                             type: effectiveType,
                             done: 0,
                             total: 0,
+                            doneSessions: 0,
+                            totalSessions: 0,
+                            lastDateNum: -1,
                         };
                         groupMap.set(gKey, gEntry);
                     }
                     gEntry.total += p;
                     if (finished) gEntry.done += p;
+                    gEntry.totalSessions += 1;
+                    if (finished) gEntry.doneSessions += 1;
+
+                    if (targetDateNum >= gEntry.lastDateNum) {
+                        gEntry.lastDateNum = targetDateNum;
+                        gEntry.lastSessionDateStr = targetDateStr;
+                    }
                 });
             });
         });
     });
-
-    const groupProgress: GroupProgressItem[] = Array.from(groupMap.entries()).map(
-        ([key, item]) => ({
-            key,
-            ...item,
-            percent: item.total > 0 ? Math.round((item.done / item.total) * 100) : 0,
-        }),
-    );
 
     return {
         progress: {
@@ -379,7 +461,7 @@ export const calculateProgressLegacy = (
             month: toProgressStat(monthD, monthT),
             semester: toProgressStat(semD, semT),
         },
-        groupProgress,
+        groupProgress: finalizeGroupProgress(groupMap),
     };
 };
 
@@ -400,4 +482,136 @@ export const calculateScheduleProgress = (
         return calculateProgressFromIndex(data, sessionsIndex, now, teacherName);
     }
     return calculateProgressLegacy(data, now, teacherName);
+};
+
+/**
+ * Counts how many non-cancelled sessions of the same `(courseCode, className, group)` belonging
+ * to the main teacher have `endTs >= session.endTs`.
+ *
+ * Example: When a class has 2 final sessions on the same day (morning + afternoon):
+ * - Morning session returns `2` ("Còn 2 buổi")
+ * - Afternoon session returns `1` ("Buổi cuối")
+ */
+export const remainingFromThisSession = (
+    session: Pick<FlatSession, 'courseCode' | 'className' | 'group' | 'endTs'> | null | undefined,
+    sessionsIndex: readonly FlatSession[] | null | undefined,
+    teacherName: string,
+): number => {
+    if (
+        !session ||
+        !Array.isArray(sessionsIndex) ||
+        sessionsIndex.length === 0 ||
+        !Number.isFinite(session.endTs)
+    ) {
+        return 0;
+    }
+
+    const targetCode = session.courseCode || '';
+    const targetClass = session.className || '';
+    const targetGroup = session.group || '';
+    const targetEndTs = session.endTs;
+
+    let count = 0;
+    for (let i = 0; i < sessionsIndex.length; i++) {
+        const s = sessionsIndex[i];
+        if (!s || isSessionCancelled(s as unknown as Record<string, unknown>)) continue;
+        if (toValidPeriods(s.periodCount) <= 0) continue;
+        if (!isMainTeacher(s.teacher, teacherName)) continue;
+        if (
+            (s.courseCode || '') === targetCode &&
+            (s.className || '') === targetClass &&
+            (s.group || '') === targetGroup &&
+            Number.isFinite(s.endTs) &&
+            s.endTs >= targetEndTs
+        ) {
+            count += 1;
+        }
+    }
+    return count;
+};
+
+/** Default sort direction on first click for each GroupProgressCard column */
+export const getDefaultSortDir = (col: GroupProgressSortBy): SortDirection =>
+    col === 'course' || col === 'classGroup' ? 'asc' : 'desc';
+
+/**
+ * Pure comparator for `GroupProgressCard` table & mobile sort bar.
+ * Special rule for `sessions`:
+ * - `desc` (ending-soon priority): incomplete classes (`remainingSessions > 0`) first, sorted
+ *   by `remainingSessions` ascending (`1 -> 2 -> 3 -> ...`), tie-broken by earlier `lastSessionDateStr`;
+ *   completed classes (`remainingSessions === 0`) pushed to the bottom.
+ * - `asc`: exact reverse order.
+ */
+export const sortGroupProgress = (
+    groups: readonly GroupProgressItem[],
+    sortBy: GroupProgressSortBy,
+    sortDir: SortDirection,
+    abbreviations: Record<string, string> = {},
+): GroupProgressItem[] => {
+    const compareAlphaTieBreaker = (a: GroupProgressItem, b: GroupProgressItem): number => {
+        const nameA = abbreviations[a.courseName] || a.courseName;
+        const nameB = abbreviations[b.courseName] || b.courseName;
+        const cmpName = nameA.localeCompare(nameB, 'vi');
+        if (cmpName !== 0) return cmpName;
+        const cmpClass = a.className.localeCompare(b.className, 'vi');
+        if (cmpClass !== 0) return cmpClass;
+        return a.group.localeCompare(b.group, 'vi');
+    };
+
+    const dirMultiplier = sortDir === 'asc' ? 1 : -1;
+
+    return [...groups].sort((a, b) => {
+        switch (sortBy) {
+            case 'course': {
+                const nameA = abbreviations[a.courseName] || a.courseName;
+                const nameB = abbreviations[b.courseName] || b.courseName;
+                const cmp = nameA.localeCompare(nameB, 'vi');
+                if (cmp !== 0) return cmp * dirMultiplier;
+                const cmpClass = a.className.localeCompare(b.className, 'vi');
+                if (cmpClass !== 0) return cmpClass * dirMultiplier;
+                return a.group.localeCompare(b.group, 'vi') * dirMultiplier;
+            }
+            case 'classGroup': {
+                const cmpClass = a.className.localeCompare(b.className, 'vi');
+                if (cmpClass !== 0) return cmpClass * dirMultiplier;
+                const cmpGroup = a.group.localeCompare(b.group, 'vi');
+                if (cmpGroup !== 0) return cmpGroup * dirMultiplier;
+                return compareAlphaTieBreaker(a, b);
+            }
+            case 'periods': {
+                const cmpDone = a.done - b.done;
+                if (cmpDone !== 0) return cmpDone * dirMultiplier;
+                const cmpTotal = a.total - b.total;
+                if (cmpTotal !== 0) return cmpTotal * dirMultiplier;
+                return compareAlphaTieBreaker(a, b);
+            }
+            case 'sessions': {
+                const aDone = a.remainingSessions <= 0;
+                const bDone = b.remainingSessions <= 0;
+                // Compute priority order for 'desc' (ending-soon first), then negate for 'asc'
+                let priorityCmp = 0;
+                if (aDone !== bDone) {
+                    priorityCmp = aDone ? 1 : -1;
+                } else if (!aDone && !bDone) {
+                    if (a.remainingSessions !== b.remainingSessions) {
+                        priorityCmp = a.remainingSessions - b.remainingSessions;
+                    } else {
+                        const dateA = parseDateStrToComparable(a.lastSessionDateStr) ?? Number.MAX_SAFE_INTEGER;
+                        const dateB = parseDateStrToComparable(b.lastSessionDateStr) ?? Number.MAX_SAFE_INTEGER;
+                        priorityCmp = dateA - dateB;
+                    }
+                } else {
+                    const dateA = parseDateStrToComparable(a.lastSessionDateStr) ?? Number.MAX_SAFE_INTEGER;
+                    const dateB = parseDateStrToComparable(b.lastSessionDateStr) ?? Number.MAX_SAFE_INTEGER;
+                    priorityCmp = dateA - dateB;
+                }
+                if (priorityCmp !== 0) {
+                    return sortDir === 'desc' ? priorityCmp : -priorityCmp;
+                }
+                return compareAlphaTieBreaker(a, b);
+            }
+            default:
+                return compareAlphaTieBreaker(a, b);
+        }
+    });
 };

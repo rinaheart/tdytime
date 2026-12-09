@@ -6,6 +6,7 @@ import { formatRoom, formatClassDisplay } from '@/core/schedule/schedule.utils';
 import type { CourseSession } from '@/core/schedule/schedule.types';
 import type { FlatSession } from '@/core/schedule/schedule.index';
 import { Badge } from '@/ui/primitives';
+import EndingSoonBadge from './EndingSoonBadge';
 
 export type SessionCardData = CourseSession | FlatSession;
 
@@ -18,6 +19,7 @@ export interface SessionCardProps {
     className?: string;
     startTimeStr?: string;
     endTimeStr?: string;
+    remainingSessions?: number;
 }
 
 /** Determine whether a session is a Practice (TH) session after normalizing whitespace and case */
@@ -198,7 +200,8 @@ const TodayCard: React.FC<{
     className?: string;
     startTimeStr?: string;
     endTimeStr?: string;
-}> = ({ session, displayName, isLive, className = '', startTimeStr, endTimeStr }) => {
+    remainingSessions?: number;
+}> = ({ session, displayName, isLive, className = '', startTimeStr, endTimeStr, remainingSessions }) => {
     const { start: startTime, end: endTime } = resolveTimes(session, {
         startTimeStr,
         endTimeStr,
@@ -215,9 +218,9 @@ const TodayCard: React.FC<{
                     : 'border-slate-200 dark:border-slate-700 shadow-sm'
             } rounded-2xl transition-all mb-3 ${className}`}
         >
-            <div className="flex justify-between items-center mb-1">
+            <div className="flex justify-between items-center gap-2 mb-1">
                 <div
-                    className={`text-sm font-black font-num ${
+                    className={`text-sm font-black font-num shrink-0 ${
                         isLive
                             ? 'text-accent-600 dark:text-accent-400'
                             : 'text-slate-800 dark:text-slate-100'
@@ -225,11 +228,14 @@ const TodayCard: React.FC<{
                 >
                     {startTime} - {endTime}
                 </div>
-                {isLive && (
-                    <Badge variant="live" dot={true} className="scale-90 origin-right">
-                        Live
-                    </Badge>
-                )}
+                <div className="flex items-center gap-1.5 shrink-0">
+                    <EndingSoonBadge remainingSessions={remainingSessions} />
+                    {isLive && (
+                        <Badge variant="live" dot={true} className="whitespace-nowrap shrink-0">
+                            Live
+                        </Badge>
+                    )}
+                </div>
             </div>
             <h3
                 className={`text-[14px] font-bold leading-snug mb-2 ${
@@ -268,6 +274,7 @@ const SessionCard: React.FC<SessionCardProps> = ({
     className = '',
     startTimeStr,
     endTimeStr,
+    remainingSessions,
 }) => {
     const displayName = abbreviations[session.courseName] || session.courseName;
 
@@ -304,6 +311,7 @@ const SessionCard: React.FC<SessionCardProps> = ({
             className={className}
             startTimeStr={startTimeStr}
             endTimeStr={endTimeStr}
+            remainingSessions={remainingSessions}
         />
     );
 };

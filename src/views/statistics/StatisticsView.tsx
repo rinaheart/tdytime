@@ -30,10 +30,14 @@ import {
     CoTeachersTable,
 } from './cards';
 import { HeatmapChart, WeeklyTrendChart, DailyBarChart } from './charts';
-import { calculateScheduleProgress } from './stats.utils';
+import {
+    calculateScheduleProgress,
+    type GroupProgressSortBy,
+    type SortDirection,
+} from './stats.utils';
 import { EmptyState } from '@/ui';
 import { useExamStore } from '@/core/stores/exam.store';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { getExamDateRange } from '@/core/exam/exam.utils';
 import { useCalculatedTime } from '@/core/hooks/useCalculatedTime';
 
@@ -43,9 +47,29 @@ const EMPTY_ARRAY: never[] = [];
 type StatsTab = 'overview' | 'trends' | 'details';
 const TAB_ORDER: StatsTab[] = ['overview', 'trends', 'details'];
 
+const VALID_SORT_BY = new Set<GroupProgressSortBy>([
+    'course',
+    'classGroup',
+    'periods',
+    'sessions',
+]);
+
+interface StatisticsLocationState {
+    autoExpandGroupProgress?: boolean;
+    sortBy?: GroupProgressSortBy;
+    sortDir?: SortDirection;
+}
+
 const StatisticsView: React.FC = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const location = useLocation();
+    const navState = (location.state as StatisticsLocationState | null) ?? null;
+    const autoExpandGroupProgress = navState?.autoExpandGroupProgress === true;
+    const initialSortBy =
+        navState?.sortBy && VALID_SORT_BY.has(navState.sortBy) ? navState.sortBy : undefined;
+    const initialSortDir =
+        navState?.sortDir === 'asc' || navState?.sortDir === 'desc' ? navState.sortDir : undefined;
     const data = useScheduleStore((s) => s.data);
     const metrics = useScheduleStore((s) => s.metrics);
     const sessionsIndex = useScheduleStore((s) => s.sessionsIndex);
@@ -155,7 +179,12 @@ const StatisticsView: React.FC = () => {
             />
 
             {/* 3. Progress by Group/Class (Always visible alongside General Progress Card; table rows lazy-mounted) */}
-            <GroupProgressCard groups={groupProgress} />
+            <GroupProgressCard
+                groups={groupProgress}
+                initialExpanded={autoExpandGroupProgress}
+                initialSortBy={initialSortBy}
+                initialSortDir={initialSortDir}
+            />
 
             {!isCollapsed && (
                 <div className="space-y-4 md:space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-300">

@@ -26,8 +26,9 @@
     <li><a href="#-giới-thiệu">Giới thiệu</a></li>
     <li><a href="#-cách-dùng">Cách dùng</a></li>
     <li><a href="#-cài-app-pwa">Cài app (PWA)</a></li>
+    <li><a href="#-chạy-cục-bộ-local-development">Chạy cục bộ (Local Development)</a></li>
     <li><a href="#-lộ-trình--công-nghệ">Lộ trình & Công nghệ</a></li>
-    <li><a href="./ARCHITECTURE.md">Kiến trúc (Architecture)</a></li>
+    <li><a href="#-tài-liệu-hệ-thống">Tài liệu hệ thống</a></li>
     <li><a href="#-changelog">Changelog</a></li>
     <li><a href="#-liên-hệ--hỗ-trợ">Liên hệ & Hỗ trợ</a></li>
   </ol>
@@ -44,21 +45,23 @@ TdyTime bắt đầu từ một câu hỏi quen thuộc: “Hôm nay dạy gì, 
 
 ### ✨ Tính năng chính
 
-- 📱 **Trải nghiệm như App thật**: Cài trực tiếp lên màn hình (PWA).
-- 📶 **Instant Offline-First**: Hoạt động ngoại tuyến mạnh mẽ, khởi động tức thì (~100ms) nhờ chiến lược CacheFirst.
-- 🌐 **Đa ngôn ngữ**: Hỗ trợ Việt/Eng.
-- 🎨 **Giao diện hiện đại**: Dark Mode + 7 màu accent.
-- 📊 **Dashboard trực quan**: Thống kê giảng dạy chi tiết.
-- 🏷️ **Tự động nhận diện**: Phân loại LT/TH thông minh từ dữ liệu gốc.
+- 📱 **Trải nghiệm như App thật (PWA)**: Cài trực tiếp lên màn hình chính, cập nhật an toàn do người dùng chủ động xác nhận.
+- 📶 **Instant Offline-First**: Hoạt động hoàn toàn ngoại tuyến (100% client-side), khởi động tức thì (~100ms) nhờ Zero-Dependency Service Worker & CacheFirst.
+- ⚡ **Nạp lịch nhanh từ UMS**: Hỗ trợ tải/dán HTML trực tiếp, **Bookmarklet đa nền tảng** (Android/iOS/Desktop), **Apple Shortcuts (iOS)**, **PWA Web Share Target** và mở file trực tiếp (`launchQueue`).
+- 🔍 **So sánh thay đổi lịch (Schedule Diff)**: Tự động đối chiếu khi nạp lịch mới cùng giảng viên & học kỳ, gom nhóm Đổi phòng/giờ/ngày · Thêm mới · Đã hủy và lưu lịch sử thay đổi gần nhất.
+- 🔔 **Cảnh báo lớp học phần sắp kết thúc**: Tùy chỉnh ngưỡng cảnh báo (`Tắt / 1 / 2 / 3` buổi), hiển thị nhãn `Buổi cuối` / `Còn X buổi` theo ngữ cảnh buổi dạy, banner nhắc nhanh tại màn hình Hôm nay và theo dõi số buổi còn lại kèm ngày buổi cuối trong Thống kê.
+- 📊 **Dashboard thống kê trực quan**: Theo dõi tiến độ theo tiết và theo buổi của từng lớp học phần, phân bổ LT/TH, lịch coi thi và đồng giảng viên.
+- 🏷️ **Tự động nhận diện & Tùy chỉnh**: Phân loại LT/TH thông minh, từ điển viết tắt tên môn và Sao lưu/Khôi phục dữ liệu JSON toàn vẹn.
+- 🌐 **Đa ngôn ngữ & Chủ đề**: Hỗ trợ Tiếng Việt / English, Light/Dark Mode + 7 màu accent chuẩn tương phản WCAG 2.2 AA.
 
 ---
 
 <h2 id="-cách-dùng">🎯 Cách dùng</h2>
 
-1. **Truy cập**: [tdytime.vercel.app](https://tdytime.vercel.app)
-2. **Nạp lịch**: Tải file lịch giảng (HTML) hoặc dán dữ liệu từ hệ thống UMS. 
+1. **Truy cập**: [time.tdy.io.vn](https://time.tdy.io.vn) *(hoặc [tdytime.vercel.app](https://tdytime.vercel.app))*
+2. **Nạp lịch**: Nạp nhanh trực tiếp từ UMS bằng **Bookmarklet / Apple Shortcuts / Share Target**, hoặc tải/dán file lịch giảng (HTML) từ hệ thống UMS.
    *(Nguồn: [https://cd.huemed-univ.edu.vn/giangvien/Teaching/TimeTable](https://cd.huemed-univ.edu.vn/giangvien/Teaching/TimeTable))*
-3. **Theo dõi**: Xem lịch bằng thẻ trực quan và tùy chỉnh theme ở góc phải.
+3. **Theo dõi**: Xem lịch theo Ngày/Tuần/Học kỳ, theo dõi cảnh báo lớp sắp kết thúc và tùy chỉnh giao diện trong Cài đặt.
 
 ---
 
@@ -66,17 +69,37 @@ TdyTime bắt đầu từ một câu hỏi quen thuộc: “Hôm nay dạy gì, 
 
 Cài trực tiếp lên thiết bị, mở nhanh và dùng offline.
 
-- **PC / Laptop (Chrome, Safari)**
-  
-  Mở tdytime.vercel.app → Nhấn biểu tượng Install App trên thanh địa chỉ.
+- **PC / Laptop (Chrome, Edge, Safari)**
+
+  Mở ứng dụng → Nhấn biểu tượng Install App trên thanh địa chỉ.
 
 - **Android (Chrome)**
-  
+
   Menu ⋮ → Add to Home Screen (Thêm vào màn hình chính).
 
 - **iPhone / iPad (Safari)**
-  
+
   Share → Add to Home Screen (Thêm vào màn hình chính).
+
+---
+
+<h2 id="-chạy-cục-bộ-local-development">💻 Chạy cục bộ (Local Development)</h2>
+
+Yêu cầu môi trường: **Node.js >= 22** (không cần API key hay biến môi trường).
+
+```bash
+# Cài đặt dependencies
+npm install
+
+# Khởi chạy dev server
+npm run dev
+
+# Chạy bộ kiểm thử (Vitest)
+npm test
+
+# Kiểm tra Design System, TypeScript và build production
+npm run build
+```
 
 ---
 
@@ -85,30 +108,40 @@ Cài trực tiếp lên thiết bị, mở nhanh và dùng offline.
 ### Roadmap
 
 **✅ Đã hoàn thành**
-- Theo dõi lịch giảng theo Ngày/Tuần/Học kỳ
-- Thống kê tiến độ giảng dạy
-- Tự động nhận diện loại học phần (LT/TH)
-- Ghi chú (Notes) cho lịch giảng
-- Xuất báo cáo lịch giảng chuyên nghiệp (PDF/CSV)
+- Theo dõi lịch giảng theo Ngày / Tuần / Học kỳ và Lịch coi thi
+- Nạp lịch nhanh từ UMS (Bookmarklet / Apple Shortcuts / PWA Share Target / File Handlers)
+- So sánh thay đổi lịch giảng tự động (Schedule Diff Preview & Review)
+- Cảnh báo lớp học phần sắp kết thúc (`Tắt / 1 / 2 / 3` buổi) kèm theo dõi số buổi & ngày buổi cuối
+- Thống kê tiến độ giảng dạy & tự động nhận diện loại học phần (LT/TH)
+- Sao lưu & Khôi phục nguyên tử toàn bộ dữ liệu (JSON Backup/Restore)
 
 **🚀 Sắp tới**
-- Đồng bộ dữ liệu (backend)
+- Đồng bộ dữ liệu đa thiết bị (backend tùy chọn)
+- Các tính năng mở rộng đang lưu trữ chờ triển khai lại tại [`archive/future-features/`](./archive/future-features/README.md)
 
 ### Tech Stack
 
-- **Vibe Coding**: Google AI Studio & Antigravity.
-- **Core**: React 19, TypeScript 6, Zustand.
-- **Build**: Vite 8, Rolldown, Oxc.
-- **UI**: Tailwind CSS v4, Lucide Icons, @react-pdf/renderer.
-- **PWA**: Vite PWA Plugin (CacheFirst Architecture), file-saver.
-- **Architecture**: Xem chi tiết tại [ARCHITECTURE.md](./ARCHITECTURE.md).
+- **Core**: React 19, TypeScript 6, React Router 7, Zustand 5, i18next.
+- **Build & Test**: Vite 8, Rolldown, Vitest, ESLint.
+- **UI**: Tailwind CSS v4, Lucide Icons (*Compact Academic Utility* Design System).
+- **PWA**: Zero-Dependency Service Worker (`public/sw.js`, CacheFirst App Shell + Atomic Precache + Share Target).
+
+---
+
+<h2 id="-tài-liệu-hệ-thống">📚 Tài liệu hệ thống</h2>
+
+- **Kiến trúc kỹ thuật**: [`ARCHITECTURE.md`](./ARCHITECTURE.md)
+- **Design System (Root Entry)**: [`DESIGN.md`](./DESIGN.md) & [`docs/design-system/`](./docs/design-system/README.md)
+- **Đặc tả sản phẩm (SPEC)**: [`docs/SPEC.md`](./docs/SPEC.md)
+- **Báo cáo Kiểm toán Hệ thống**: [`docs/reports/AUDIT_REPORT.md`](./docs/reports/AUDIT_REPORT.md)
+- **Vòng đời PWA**: [`docs/pwa-lifecycle.md`](./docs/pwa-lifecycle.md)
 
 ---
 
 <h2 id="-liên-hệ--hỗ-trợ">💌 Liên hệ & Hỗ trợ</h2>
 
 Nếu bạn gặp vấn đề hoặc có đề xuất gì, hãy mở một Issue hoặc nhắn tin với tôi qua:
-- **Github**: [@TdyPhan](https://github.com/TdyPhan)
+- **GitHub**: [@rinaheart](https://github.com/rinaheart/tdytime) / [@TdyPhan](https://github.com/TdyPhan)
 - **Email**: tdyphan@gmail.com
 
 ---

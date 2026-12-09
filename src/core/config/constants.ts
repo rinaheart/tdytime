@@ -49,6 +49,7 @@ export const STORAGE_KEYS = {
     pwaDismissDate: 'tdytime_pwa_dismiss_date',
     preloadReloadTs: '__tdytime_preload_reload_ts__',
     debugLogs: 'tdytime_debug_logs',
+    endingSoonThreshold: 'tdytime_ending_soon_threshold',
 } as const;
 
 /** Runtime PWA update, cache-control messages & safety timeouts */
@@ -362,6 +363,16 @@ export const DEFAULT_THRESHOLDS = {
     daily: { warning: 8, danger: 10 },
     weekly: { warning: 25, danger: 35 },
 };
+
+/** Ending-soon session warning threshold options (`0` = disabled) */
+export type EndingSoonThreshold = 0 | 1 | 2 | 3;
+
+export const ENDING_SOON_THRESHOLD_OPTIONS: readonly EndingSoonThreshold[] = [0, 1, 2, 3] as const;
+
+export const DEFAULT_ENDING_SOON_THRESHOLD: EndingSoonThreshold = 3;
+
+export const isValidEndingSoonThreshold = (value: unknown): value is EndingSoonThreshold =>
+    value === 0 || value === 1 || value === 2 || value === 3;
 
 /**
  * Standard period times in [hour, minute] format for Theory (LT):

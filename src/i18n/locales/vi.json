@@ -303,10 +303,14 @@
         "groupProgress": {
             "title": "Tiến độ theo Nhóm/Lớp",
             "course": "Học phần",
-            "classGroup": "Lớp / Nhóm",
+            "classGroup": "Lớp",
             "progress": "Tiến độ",
             "hours": "Đã dạy / Tổng",
-            "completedGroups": "{{done}}/{{total}} nhóm hoàn thành"
+            "periods": "Tiết",
+            "sessions": "Buổi",
+            "completedGroups": "{{done}}/{{total}} nhóm hoàn thành",
+            "endingSoonPill": "{{count}} lớp còn ≤ {{threshold}} buổi",
+            "sortBy": "Sắp xếp"
         },
         "tabs": {
             "overview": "Tổng quan",
@@ -344,6 +348,12 @@
             "confirmClear": "Bấm lần nữa để xóa Cache",
             "clearing": "Đang xóa cache...",
             "installed": "Đã cài đặt PWA"
+        },
+        "endingSoon": {
+            "title": "Cảnh báo lớp sắp kết thúc",
+            "description": "Hiển thị nhãn nhắc khi nhóm lớp chỉ còn tối đa số buổi đã chọn.",
+            "off": "Tắt",
+            "sessionsOption": "{{count}} buổi"
         },
         "abbreviations": {
             "title": "Viết tắt tên môn",
@@ -470,6 +480,16 @@
         "updateAvailable": "Cập nhật ngay v1.0.1",
         "changelog": "Changelog",
         "history": [
+            {
+                "version": "v2026.12.09",
+                "date": "2026-12-09",
+                "changes": [
+                    "Cảnh báo Lớp học phần Sắp kết thúc: Bổ sung tùy chọn ngưỡng cảnh báo (Tắt / 1 / 2 / 3 buổi) trong Cài đặt và đồng bộ đầy đủ khi Sao lưu & Khôi phục dữ liệu.",
+                    "Theo dõi Buổi cuối ngay tại Màn hình Hôm nay: Hiển thị nhãn Buổi cuối / Còn X buổi theo đúng thứ tự buổi dạy trên thẻ lớp và Buổi dạy kế tiếp, kèm banner nhắc nhanh dẫn thẳng sang Tiến độ học phần.",
+                    "Theo dõi Số buổi & Ngày buổi cuối trong Thống kê: Mở rộng thẻ Tiến độ từng lớp với tổng số buổi đã dạy, số buổi còn lại và ngày diễn ra buổi cuối cùng.",
+                    "Tinh gọn Bảng Tiến độ Lớp học phần (Desktop & Mobile): Rút gọn còn 4 tiêu chí sắp xếp (Học phần, Lớp, Tiết, Buổi) mặc định ưu tiên lớp sắp kết thúc lên đầu, nâng cấp thanh sort 4 cột không cuộn ngang và tối giản thẻ hiển thị trên di động."
+                ]
+            },
             {
                 "version": "v2026.12.04",
                 "date": "2026-12-04",
@@ -1136,5 +1156,11 @@
         "inlineModified": "{{count}} đổi lịch",
         "inlineAdded": "+{{count}} thêm",
         "inlineRemoved": "−{{count}} hủy"
+    },
+    "endingSoon": {
+        "lastSession": "Buổi cuối",
+        "remainingSessions": "Còn {{count}} buổi",
+        "bannerText": "Có {{count}} lớp sắp kết thúc (≤ {{threshold}} buổi)",
+        "viewAction": "Xem"
     }
 }

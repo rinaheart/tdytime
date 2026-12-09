@@ -9,104 +9,129 @@ TdyTime được thiết kế với triết lý **"Performance as a Feature"**. 
 ```
 tdytime/
 ├── index.html                          # Entry HTML, critical CSS inline, async font loading
-├── package.json                        # Dependencies & scripts
-├── vite.config.ts                      # Vite build config, manualChunks, PWA plugin
-├── tsconfig.json                       # TypeScript config
-├── postcss.config.js                   # PostCSS (Tailwind + Autoprefixer)
-├── vercel.json                         # Vercel deploy, immutable cache headers, rewrites
+├── package.json                        # Dependencies & scripts (CalVer)
+├── vite.config.ts                      # Vite 8 build config, manualChunks, build-hash SW stamping
+├── tsconfig.json                       # TypeScript 6 strict config
+├── postcss.config.js                   # PostCSS (Tailwind v4 + Autoprefixer)
+├── vercel.json                         # Vercel deploy, immutable cache headers, security headers
+├── wrangler.jsonc                      # Cloudflare Workers static assets deploy config
 ├── vite-env.d.ts                       # Vite client type reference
 ├── ARCHITECTURE.md                     # This file
-├── CHANGELOG.md                        # Version history
-├── DESIGN.md                           # Design system & tokens
+├── CHANGELOG.md                        # Version history (Keep a Changelog)
+├── DESIGN.md                           # Design System root entry point
 ├── README.md                           # Project overview
 │
+├── archive/
+│   └── future-features/                # Archived future modules (notes, pdf/csv export, devtools, thresholds)
+│
 ├── docs/
+│   ├── SPEC.md                         # Product & technical specification
+│   ├── pwa-lifecycle.md                # Zero-dependency PWA lifecycle & caching architecture
 │   ├── design-system/                  # Canonical Design System SSOT (7 core documents)
-│   ├── audits/                         # Báo cáo audit, patch, và roadmap
-│   └── changelogs/                     # Chi tiết cập nhật từng phase (Kỹ thuật)
+│   ├── reports/
+│   │   └── AUDIT_REPORT.md             # System audit report & P0/P1/P2 release gates
+│   └── changelogs/                     # Historical phase technical notes
 │
 ├── public/
+│   ├── sw.js                           # Zero-Dependency Service Worker (CacheFirst + Share Target + N-1 retention)
+│   ├── version.json                    # Runtime CalVer version manifest for update checks
+│   ├── manifest.webmanifest            # PWA manifest (share_target, file_handlers, icons)
+│   ├── _headers                        # Cloudflare Workers security & cache headers
 │   ├── favicon.svg                     # App icon (SVG)
-│   ├── pwa-192x192.png                 # PWA icon 192px
-│   ├── pwa-512x512.png                 # PWA icon 512px
+│   ├── pwa-192x192.png                 # PWA icon 192px (+ maskable variants)
+│   ├── pwa-512x512.png                 # PWA icon 512px (+ maskable variants)
 │   └── robots.txt                      # Crawler rules
 │
 ├── scripts/
-│   ├── check-design-system.mjs         # Script verify Design System integrity & WCAG AA contrast
-│   └── check-i18n-parity.mjs           # Script verify i18n parity
+│   ├── check-design-system.mjs         # Verify Design System integrity & 3-tier WCAG AA contrast
+│   └── check-i18n-parity.mjs           # Verify 100% vi.json / en.json key parity
 │
 ├── tests/
-│   └── mocks/                          # HTML fixtures cho Unit Tests (trước đây ở public/mocks)
+│   ├── mocks/                          # HTML fixtures for Unit Tests
+│   └── release-validation/             # P0 data integrity, multi-tab SW update & PWA audit suites
 │
 └── src/
-    ├── main.tsx                         # React entry point, i18n init, router mount
-    ├── types.d.ts                       # Global type augmentations (vite-plugin-pwa)
+    ├── main.tsx                         # React entry point, early PWA install capture, i18n init, router mount
+    ├── types.d.ts                       # Global compile-time constants (__APP_VERSION__, etc.)
     │
     ├── app/                             # ── App Shell Layer ──
-    │   ├── App.tsx                      # Root component, RouterProvider wrapper
-    │   ├── router.tsx                   # Hash-based routing, lazy loading, guards
-    │   ├── Monitoring.tsx               # Vercel Analytics & Speed Insights (deferred)
-    │   ├── PWAUpdateHandler.tsx         # SW update lifecycle, skip-waiting toast
+    │   ├── App.tsx                      # Root component, RouterProvider & global Toast wrapper
+    │   ├── router.tsx                   # Hash-based routing, lazyWithRetry loading, guards
+    │   ├── Monitoring.tsx               # Deferred analytics / performance hooks
+    │   ├── PWAUpdateHandler.tsx         # SW update lifecycle & user-controlled skip-waiting toast
     │   └── layout/
     │       └── AppLayout.tsx            # Main layout: sidebar nav, bottom tab bar, Outlet
     │
     ├── core/                            # ── Domain Logic Layer ──
-    │   ├── constants.ts                 # App version, days, period times (LT/TH), colors, thresholds
+    │   ├── constants.ts                 # Barrel re-export of core/config/constants.ts
+    │   ├── config/
+    │   │   └── constants.ts             # Single source for STORAGE_KEYS (incl. endingSoonThreshold), periods, links
+    │   ├── backup/
+    │   │   └── backup.service.ts        # Atomic JSON Backup/Restore (schedule, history, exams, UI prefs & endingSoonThreshold)
+    │   ├── pwa/
+    │   │   ├── pwa.controller.ts        # Typed PWA controller & usePWAStore (install, update, clearCache)
+    │   │   └── shareTarget.service.ts   # UMS Bookmarklet (postMessage/hash/clipboard), Share Target & launchQueue
     │   ├── hooks/
+    │   │   ├── useAnalytics.ts          # Lightweight offline-first interaction & CWV analytics
     │   │   ├── useScheduleFilter.ts     # Reusable filter hook (search, class, room, teacher)
-    │   │   └── useCalculatedTime.ts     # Centralized mock-aware time calculation hook
+    │   │   └── useCalculatedTime.ts     # Centralized live & mock-aware time calculation hook
     │   ├── schedule/
-    │   │   ├── index.ts                 # Public API barrel (re-exports all schedule modules)
-    │   │   ├── schedule.types.ts        # Domain types: CourseSession, WeekSchedule, Metrics, etc.
-    │   │   ├── parser.ts                # HTML parser: UMS schedule HTML → ScheduleData
+    │   │   ├── index.ts                 # Public API barrel (re-exports schedule modules)
+    │   │   ├── schedule.types.ts        # Domain types: CourseSession, WeekSchedule, Metrics, ScheduleDiff
+    │   │   ├── parser.ts                # HTML parser: UMS DOM/HTML (incl. Bootstrap Popover fallback) → ScheduleData
     │   │   ├── analyzer.ts              # Metrics calculator: ScheduleData → Metrics
+    │   │   ├── schedule.diff.ts         # Deterministic 3-step Schedule Diff engine
     │   │   ├── schedule.index.ts        # Flat index builder: week/day tree → sorted FlatSession[]
     │   │   ├── schedule.utils.ts        # Date parsing, session filtering, formatting helpers
-    │   │   ├── history.service.ts       # LocalStorage history CRUD (10 items, dedup)
-    │   │   └── schedule.index.test.ts   # Unit tests for flat index builder
+    │   │   └── history.service.ts       # IndexedDB-backed schedule history CRUD with strict APIs
     │   ├── exam/
     │   │   ├── exam.types.ts            # Exam-specific types (ExamSession, ExamData)
     │   │   ├── exam.parser.ts           # TSV/Text parser for exam schedules
     │   │   └── exam.utils.ts            # Exam status and time helpers
     │   ├── stores/
     │   │   ├── index.ts                 # Store barrel export
-    │   │   ├── schedule.store.ts        # Zustand: schedule data, metrics, overrides, abbreviations
+    │   │   ├── createAtomicStore.ts     # Atomic selector enforcement helper
+    │   │   ├── schedule.store.ts        # Zustand: schedule data, metrics, overrides, abbreviations, diff review
     │   │   ├── exam.store.ts            # Zustand: exam data management
-    │   │   ├── notes.store.ts           # Zustand: lesson notes persistence
-    │   │   └── ui.store.ts              # Zustand: theme, language, view mode, thresholds
+    │   │   ├── analytics.store.ts       # Zustand: local offline-first usage analytics
+    │   │   └── ui.store.ts              # Zustand: theme, dark mode, language, view mode, endingSoonThreshold (0|1|2|3)
     │   ├── themes/
-    │   │   └── theme.registry.ts        # 7 accent themes definition, migration map, validators
+    │   │   └── theme.registry.ts        # 7 accent themes definition, WCAG AA tokens, validators
     │   └── utils/
+    │       ├── idb.ts                   # Singleton IndexedDB wrapper with strict transaction checks
+    │       ├── lazyWithRetry.ts         # Dynamic import retry & chunk recovery helper
+    │       ├── logger.ts                # Structured boundary logger with sanitization
     │       └── scheduler.ts             # Cooperative main-thread yielding (scheduler.yield / setTimeout)
     │
     ├── i18n/                            # ── Internationalization ──
     │   ├── config.ts                    # i18next config (vi/en, localStorage persistence)
     │   └── locales/
-    │       ├── vi.json                  # Vietnamese translations (~38KB)
-    │       └── en.json                  # English translations (~33KB)
+    │       ├── vi.json                  # Vietnamese translations (100% parity with en.json)
+    │       └── en.json                  # English translations
     │
     ├── styles/                          # ── Design Tokens & Global CSS ──
-    │   ├── tokens.css                   # CSS custom properties: accent colors per theme, semantic radii, shadows
-    │   └── global.css                   # Tailwind directives, @theme token wiring, base resets, utility classes
+    │   ├── tokens.css                   # CSS custom properties: 7 accent themes, semantic radii, shadows
+    │   └── global.css                   # Tailwind v4 @import, @theme inline wiring, base resets, utilities
     │
     ├── ui/                              # ── Reusable UI Components ──
     │   ├── index.ts                     # UI barrel (primitives + composites)
+    │   ├── LazyRender.tsx               # Viewport-deferred rendering helper
     │   ├── ui.types.ts                  # UI-only types (ChangeLogEntry)
     │   ├── primitives/
     │   │   ├── index.ts                 # Primitives barrel
     │   │   ├── Button.tsx               # Button component with 4 variants (WCAG AA action tokens)
     │   │   ├── Card.tsx                 # Structured flat surface card container
     │   │   ├── Badge.tsx                # Badge with 4 functional variant categories & dot control
+    │   │   ├── ConfirmModal.tsx         # Generic confirmation dialog (Delete/Reset)
     │   │   ├── Skeleton.tsx             # Loading skeleton + SessionCardSkeleton
-    │   │   └── Toast.tsx                # Toast notification component
+    │   │   └── Toast.tsx                # Global toast notification component
     │   └── composites/
     │       ├── index.ts                 # Composites barrel
     │       ├── FilterBar.tsx            # Search + filter dropdowns (class/room/teacher)
     │       ├── EmptyState.tsx           # Empty data illustration + message
+    │       ├── ScheduleDiffModal.tsx    # Bottom Sheet / Dialog preview for Schedule Diff changes
     │       ├── TypeBadge.tsx            # LT/TH course type badge
-    │       ├── ThemePicker.tsx          # Theme selection grid with preview swatches
-    │       ├── NoteModal.tsx            # Lesson note editor modal
-    │       └── ConfirmModal.tsx         # Generic confirmation dialog (Delete/Reset)
+    │       └── ThemePicker.tsx          # Theme selection grid with preview swatches
     │
     ├── utils/                           # ── Shared Utilities ──
     │   ├── mockGenerator.ts             # Generate realistic demo ScheduleData
@@ -114,12 +139,13 @@ tdytime/
     │
     └── views/                           # ── Page Views ──
         ├── welcome/
-        │   └── WelcomeView.tsx          # Landing page: file upload, history list, demo mode
+        │   ├── WelcomeView.tsx          # Landing page: upload, paste, history list, demo mode
+        │   └── MobileQuickImportCard.tsx # UMS Bookmarklet, Apple Shortcuts & Share Target guide
         ├── today/
-        │   ├── TodayView.tsx            # Today's sessions overview
+        │   ├── TodayView.tsx            # Today's sessions overview + Ending-Soon compact banner
         │   ├── TodayHeader.tsx          # Date display header
-        │   ├── NextTeachingSection.tsx   # "Next class" countdown card
-        │   ├── SessionList.tsx          # Session list renderer
+        │   ├── NextTeachingSection.tsx  # "Next class" countdown card with ending-soon indicator
+        │   ├── SessionList.tsx          # Session list renderer with per-session remaining count
         │   ├── useTodayData.ts          # Hook: filter today's sessions from flat index
         │   └── today.types.ts           # Today view-specific types
         ├── exam/
@@ -130,17 +156,19 @@ tdytime/
         │   └── useWeeklyData.ts         # Hook: weekly data from store + current week detection
         ├── semester/
         │   ├── SemesterView.tsx         # Full semester accordion view
-        │   ├── WeekAccordion.tsx         # Collapsible week panel with day columns
+        │   ├── WeekAccordion.tsx        # Collapsible week panel with day columns
         │   └── useSemesterData.ts       # Hook: semester-level data aggregation
         ├── statistics/
-        │   ├── StatisticsView.tsx       # Dashboard with charts and insight cards
+        │   ├── StatisticsView.tsx       # Dashboard with tabs (Overview / Progress / Charts)
+        │   ├── stats.utils.ts           # Progress & session tracking (doneSessions, remainingSessions, lastSessionDateStr, remainingFromThisSession)
         │   ├── cards/
         │   │   ├── index.ts             # Cards barrel
         │   │   ├── StatsHeader.tsx      # Summary header (total hours/sessions/weeks)
         │   │   ├── InsightCard.tsx      # Single metric insight card
-        │   │   ├── ProgressCard.tsx     # Progress bar card (completion %)
+        │   │   ├── ProgressCard.tsx     # Overall semester completion progress card
+        │   │   ├── GroupProgressCard.tsx # Per-class progress table/cards (4 sorts, sessions & ending-soon tracking)
         │   │   ├── TopSubjectsCard.tsx  # Top subjects by period count
-        │   │   ├── TeachingStructureCard.tsx  # LT/TH breakdown card
+        │   │   ├── TeachingStructureCard.tsx # LT/TH breakdown card
         │   │   └── CoTeachersTable.tsx  # Co-teacher details table
         │   └── charts/
         │       ├── index.ts             # Charts barrel
@@ -148,44 +176,36 @@ tdytime/
         │       ├── WeeklyTrendChart.tsx # Weekly hours trend (line chart)
         │       └── HeatmapChart.tsx     # Week × Day heatmap grid
         ├── settings/
-        │   ├── SettingsView.tsx         # Settings page layout
-        │   ├── ThresholdsCard.tsx       # Warning/danger threshold sliders
-        │   ├── CourseTypeCard.tsx       # LT/TH override editor per course
+        │   ├── SettingsView.tsx         # 3-tab Segmented Bento Hub (Data & PWA / Courses / Info)
+        │   ├── EndingSoonThresholdCard.tsx # Configurable alert threshold (Off | 1 | 2 | 3 sessions)
         │   ├── AbbreviationsCard.tsx    # Course name abbreviation editor
-        │   ├── PeriodStandardsCard.tsx  # Period time reference table
+        │   ├── CourseTypeCard.tsx       # LT/TH override editor per course
+        │   ├── BackupRestoreCard.tsx    # Full JSON Backup & atomic Restore with rollback
+        │   ├── PeriodStandardsCard.tsx  # Period time reference table (modal)
         │   ├── DangerZoneCard.tsx       # Reset data / clear cache
-        │   └── AboutCard.tsx           # Version info, changelog
-        ├── shared/
-        │   ├── SessionCard.tsx          # Universal session card (used across views)
-        │   ├── WeekTableLayout.tsx      # Table-mode week layout (rows = periods)
-        │   ├── WeekCardLayout.tsx       # Card-mode week layout (columns = shifts)
-        │   └── ScheduleReport/          # PDF Report templates (@react-pdf/renderer)
-        └── dev/
-            ├── DevToolsView.tsx         # Developer tools page (DEV-only)
-            ├── components/
-            │   └── CollapsibleSection.tsx  # Collapsible panel for dev sections
-            ├── sections/
-            │   ├── ScheduleBuilderForm.tsx # Manual schedule JSON builder
-            │   └── StateInspector.tsx      # Zustand store state viewer
-            └── utils/
-                └── snapshotGenerator.ts    # Store snapshot export utility
+        │   └── AboutCard.tsx            # Version info, changelog modal
+        └── shared/
+            ├── SessionCard.tsx          # Universal session card (inline TH marker + EndingSoonBadge)
+            ├── EndingSoonBadge.tsx      # Compact badge ("Buổi cuối" / "Còn X buổi")
+            ├── WeekTableLayout.tsx      # Table-mode week layout (rows = periods)
+            └── WeekCardLayout.tsx       # Card-mode week layout (columns = shifts)
 ```
 
 ---
 
 ## 🚀 PWA & Service Worker (Offline-First)
 
-TdyTime áp dụng chiến lược **Offline-First** thực thụ giúp ứng dụng hoạt động như một App Native.
+TdyTime áp dụng kiến trúc **Zero-Dependency Service Worker** (`public/sw.js` + `src/core/pwa/pwa.controller.ts`), chi tiết tại [`docs/pwa-lifecycle.md`](./docs/pwa-lifecycle.md).
 
-### 1. Chiến lược CacheFirst cho Navigation
-- **Cơ chế:** Thay vì sử dụng `NetworkFirst` (gây trễ khi chờ mạng), TdyTime sử dụng `CacheFirst` cho yêu cầu điều hướng (`index.html`).
-- **Lợi ích:** Mở app gần như tức thì (~100ms) từ lần thứ 2 trở đi. Shell của ứng dụng luôn sẵn sàng trong Service Worker cache.
-- **Dự phòng (Fallback):** Nếu không có trong cache (lần đầu), nó sẽ được tải từ mạng và tự động lưu vào precache.
+### 1. Chiến lược CacheFirst & Atomic Precache
+- **Cơ chế:** TdyTime sử dụng `CacheFirst` cho App Shell (`index.html`, icons, bootstrap chunks) kết hợp kiểm tra toàn vẹn precache khi `install` và giữ lại 1 phiên bản cache liền kề (`N-1`) để ngăn `ChunkLoadError` trên các tab đang mở.
+- **Lợi ích:** Mở app gần như tức thì (~100ms) từ lần thứ 2 trở đi và hoạt động hoàn toàn ngoại tuyến.
+- **Share Target:** Service Worker tiếp nhận POST từ PWA Web Share Target (`/__share-target-payload`) với giới hạn dung lượng 2MB để nạp lịch UMS trực tiếp trên Android.
 
 ### 2. Vòng đời cập nhật (Update Lifecycle)
-- **Background Check:** Service Worker tự động kiểm tra phiên bản mới trong nền khi người dùng mở app.
-- **SkipWaiting (User-controlled):** TdyTime **không** tự động reload trang khi có bản mới để tránh làm mất dữ liệu người dùng.
-- **PWA Update Handler:** Một thông báo (Toast) sẽ hiện ra khi có bản mới. Chỉ khi người dùng nhấn "Cập nhật", Service Worker mới kích hoạt `SKIP_WAITING` và chuyển sang phiên bản mới.
+- **Background Check:** `pwaController` kiểm tra `public/version.json` và trạng thái đăng ký Service Worker mà không dùng biến toàn cục trên `window`.
+- **SkipWaiting (User-controlled):** TdyTime **không** tự động reload trang khi có bản mới để tránh gián đoạn phiên làm việc.
+- **PWA Update Handler:** Một thông báo (Toast) hiển thị khi có bản mới; chỉ khi người dùng nhấn "Cập nhật", Service Worker mới nhận `SKIP_WAITING` và chuyển sang phiên bản mới.
 
 ---
 
@@ -198,13 +218,12 @@ Sử dụng `vite.config.ts` với `manualChunks` để chia nhỏ mã nguồn t
 - **`vendor-react`**: Chứa React Core (React, ReactDOM, Scheduler). File này ít thay đổi, giúp lưu cache lâu dài.
 - **`vendor-i18n`**: Cô lập các file ngôn ngữ và thư viện dịch thuật.
 - **`vendor-router`**: Chứa logic định tuyến.
-- **`vendor-monitoring`**: Các thư viện giám sát (Analytics) được tách riêng để có thể trì hoãn tải.
 
-### 2. Module Preloading
-Vite tự động inject `<link rel="modulepreload">` cho các chunk thiết yếu. Điều này giúp trình duyệt bắt đầu tải các module phụ ngay khi đang parse module chính, loại bỏ hiện tượng waterfall (tải tuần tự).
+### 2. Module Preloading & Chunk Self-Recovery
+Vite tự động inject `<link rel="modulepreload">` cho các chunk thiết yếu, kết hợp `lazyWithRetry.ts` và xử lý `vite:preloadError` giúp tự phục hồi khi bản dựng mới được triển khai.
 
-### 3. Immortal Assets (Vercel)
-Cấu hình `vercel.json` áp dụng chính sách `Cache-Control: immutable` cho các file assets có hash trong tên. Một khi đã tải, trình duyệt sẽ không bao giờ yêu cầu lại file đó cho đến khi có phiên bản mới với hash mới.
+### 3. Immutable Assets & Security Headers (Vercel & Cloudflare)
+Cấu hình `vercel.json` và `public/_headers` áp dụng đồng bộ `Cache-Control: immutable` cho `/assets/*` cùng các header bảo mật (`CSP`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`).
 
 ---
 

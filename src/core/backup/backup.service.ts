@@ -11,7 +11,13 @@
  * - User preferences: color-theme (dark/light), accent-theme, language
  */
 
-import { APP_VERSION, BACKUP_CONFIG, STORAGE_KEYS } from '@/core/config/constants';
+import {
+    APP_VERSION,
+    BACKUP_CONFIG,
+    STORAGE_KEYS,
+    isValidEndingSoonThreshold,
+    type EndingSoonThreshold,
+} from '@/core/config/constants';
 import { createLogger } from '@/core/utils/logger';
 import { historyService, type HistoryItem } from '@/core/schedule/history.service';
 import { useScheduleStore } from '@/core/stores/schedule.store';
@@ -36,6 +42,7 @@ export interface BackupPreferences {
     accentTheme?: string | null;
     language?: string | null;
     fontSize?: string | null;
+    endingSoonThreshold?: EndingSoonThreshold | null;
 }
 
 export interface BackupDataPayload {
@@ -168,6 +175,12 @@ function isValidPreferences(value: unknown): value is BackupPreferences {
 
     if (value.fontSize !== undefined && value.fontSize !== null && typeof value.fontSize !== 'string') {
         return false;
+    }
+
+    if (value.endingSoonThreshold !== undefined && value.endingSoonThreshold !== null) {
+        if (!isValidEndingSoonThreshold(value.endingSoonThreshold)) {
+            return false;
+        }
     }
 
     return true;
@@ -311,11 +324,20 @@ export class BackupService {
         const rawColorTheme = localStorage.getItem(STORAGE_KEYS.colorTheme);
         const rawAccentTheme = localStorage.getItem(STORAGE_KEYS.accentTheme);
         const rawLanguage = localStorage.getItem(STORAGE_KEYS.language);
+        const rawEndingSoonThreshold = localStorage.getItem(STORAGE_KEYS.endingSoonThreshold);
+        const parsedEndingSoonThreshold =
+            rawEndingSoonThreshold !== null && rawEndingSoonThreshold.trim() !== ''
+                ? Number(rawEndingSoonThreshold.trim())
+                : null;
+        const endingSoonThreshold: EndingSoonThreshold = isValidEndingSoonThreshold(parsedEndingSoonThreshold)
+            ? parsedEndingSoonThreshold
+            : useUIStore.getState().endingSoonThreshold;
         const preferences: BackupPreferences = {
             theme: rawColorTheme === 'dark' || rawColorTheme === 'light' ? rawColorTheme : null,
             accentTheme: rawAccentTheme || null,
             language: rawLanguage === 'vi' || rawLanguage === 'en' ? rawLanguage : null,
             fontSize: localStorage.getItem(STORAGE_KEYS.legacyFontSize),
+            endingSoonThreshold,
         };
 
         const exportedAt = new Date().toISOString();
@@ -583,6 +605,7 @@ export class BackupService {
             languageRaw: localStorage.getItem(STORAGE_KEYS.language),
             currentLanguage: i18n.language,
             fontSizeRaw: localStorage.getItem(STORAGE_KEYS.legacyFontSize),
+            endingSoonThresholdRaw: localStorage.getItem(STORAGE_KEYS.endingSoonThreshold),
         };
 
         try {
@@ -633,7 +656,7 @@ export class BackupService {
 
             // 6. Restore Persistent Preferences (localStorage + Zustand UIStore + DOM + i18n)
             if (backup.data.preferences) {
-                const { theme, accentTheme, language, fontSize } = backup.data.preferences;
+                const { theme, accentTheme, language, fontSize, endingSoonThreshold } = backup.data.preferences;
                 if (theme === 'dark' || theme === 'light') {
                     useUIStore.getState().setDarkMode(theme === 'dark');
                 }
@@ -650,6 +673,9 @@ export class BackupService {
                 }
                 if (fontSize) {
                     localStorage.setItem(STORAGE_KEYS.legacyFontSize, fontSize);
+                }
+                if (isValidEndingSoonThreshold(endingSoonThreshold)) {
+                    useUIStore.getState().setEndingSoonThreshold(endingSoonThreshold);
                 }
             }
 
@@ -700,6 +726,7 @@ export class BackupService {
                 // Rollback Preferences (UIStore + DOM + i18n)
                 useUIStore.getState().restoreDarkMode(rollbackSnapshot.colorThemeRaw);
                 useUIStore.getState().restoreAccentTheme(rollbackSnapshot.accentThemeRaw);
+                useUIStore.getState().restoreEndingSoonThreshold(rollbackSnapshot.endingSoonThresholdRaw);
 
                 if (rollbackSnapshot.languageRaw === 'vi' || rollbackSnapshot.languageRaw === 'en') {
                     await changeLanguage(rollbackSnapshot.languageRaw);

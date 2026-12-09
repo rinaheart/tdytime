@@ -38,6 +38,7 @@ import { APP_LINKS } from '@/core/config/constants';
 import { loadLanguage } from '@/i18n/config';
 import { Card, Badge } from '@/ui/primitives';
 import MobileQuickImportCard from '../welcome/MobileQuickImportCard';
+import EndingSoonThresholdCard from './EndingSoonThresholdCard';
 import AbbreviationsCard from './AbbreviationsCard';
 import CourseTypeCard from './CourseTypeCard';
 import BackupRestoreCard from './BackupRestoreCard';
@@ -47,7 +48,7 @@ import AboutCard from './AboutCard';
 
 type SettingsTabId = 'courses' | 'data' | 'info';
 
-const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2026.12.04';
+const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2026.12.09';
 
 const SettingsView: React.FC = () => {
     const { t, i18n } = useTranslation();
@@ -287,37 +288,40 @@ const SettingsView: React.FC = () => {
                     aria-labelledby="settings-tab-courses"
                     className="animate-in fade-in duration-200"
                 >
-                    {hasCourses ? (
-                        <div className="space-y-6">
-                            <AbbreviationsCard onSuccess={showSuccessToast} />
-                            <CourseTypeCard onSuccess={showSuccessToast} />
-                        </div>
-                    ) : (
-                        <Card className="p-8 text-center flex flex-col items-center justify-center gap-3">
-                            <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400">
-                                <BookOpen size={22} />
-                            </div>
-                            <div className="space-y-1 max-w-md">
-                                <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                                    {t('settings.coursesEmptyTitle', 'Chưa có dữ liệu học phần')}
-                                </h3>
-                                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                                    {t(
-                                        'settings.coursesEmptyDesc',
-                                        'Tải lên file lịch giảng hoặc tải dữ liệu mẫu để tùy chỉnh tên viết tắt và phân loại Lý thuyết (LT) / Thực hành (TH).'
-                                    )}
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => navigate('/')}
-                                className="mt-1 px-4 h-10 bg-accent-action hover:bg-accent-action-hover text-accent-on-action rounded-xl text-xs font-bold flex items-center gap-2 transition-colors cursor-pointer"
-                            >
-                                <Upload size={14} />
-                                {t('nav.changeFile', 'Đổi file lịch')}
-                            </button>
-                        </Card>
-                    )}
+                    <div className="space-y-6">
+                        <EndingSoonThresholdCard />
+                        {hasCourses ? (
+                            <>
+                                <AbbreviationsCard onSuccess={showSuccessToast} />
+                                <CourseTypeCard onSuccess={showSuccessToast} />
+                            </>
+                        ) : (
+                            <Card className="p-8 text-center flex flex-col items-center justify-center gap-3">
+                                <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400">
+                                    <BookOpen size={22} />
+                                </div>
+                                <div className="space-y-1 max-w-md">
+                                    <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                                        {t('settings.coursesEmptyTitle', 'Chưa có dữ liệu học phần')}
+                                    </h3>
+                                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                                        {t(
+                                            'settings.coursesEmptyDesc',
+                                            'Tải lên file lịch giảng hoặc tải dữ liệu mẫu để tùy chỉnh tên viết tắt và phân loại Lý thuyết (LT) / Thực hành (TH).'
+                                        )}
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => navigate('/')}
+                                    className="mt-1 px-4 h-10 bg-accent-action hover:bg-accent-action-hover text-accent-on-action rounded-xl text-xs font-bold flex items-center gap-2 transition-colors cursor-pointer"
+                                >
+                                    <Upload size={14} />
+                                    {t('nav.changeFile', 'Đổi file lịch')}
+                                </button>
+                            </Card>
+                        )}
+                    </div>
                 </div>
             )}
 

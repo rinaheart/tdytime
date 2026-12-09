@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2026.12.09] - 2026-12-09
+
+### Added
+- **Cảnh báo & Theo dõi Lớp học phần Sắp kết thúc (`src/core/config/constants.ts`, `src/core/stores/ui.store.ts`, `src/core/backup/backup.service.ts`, `src/views/settings/EndingSoonThresholdCard.tsx`, `src/views/settings/SettingsView.tsx`):**
+  - Bổ sung cấu hình ngưỡng cảnh báo lớp sắp kết thúc với 4 mức **Tắt (`0`) | `1` | `2` | `3` buổi** (mặc định `3`) dạng segmented control trên tab Học phần của Cài đặt, lưu cục bộ qua `STORAGE_KEYS.endingSoonThreshold`, reset về `3` trong `resetAll()` và đồng bộ đầy đủ qua luồng Sao lưu / Khôi phục JSON (`BackupFile`).
+- **Mở rộng Tính toán Tiến độ Buổi học & Đếm Ngược theo Buổi (`src/views/statistics/stats.utils.ts`):**
+  - Mở rộng `GroupProgressItem` với `doneSessions`, `totalSessions`, `remainingSessions` và `lastSessionDateStr` (ngày của buổi học cuối cùng chưa bị hủy thuộc giảng viên chính), đồng bộ kết quả 100% giữa hai hàm `calculateProgressFromIndex` và `calculateProgressLegacy`.
+  - Bổ sung helper thuần `remainingFromThisSession(session, sessionsIndex, teacherName)` giúp phân biệt chính xác từng buổi học trong cùng ngày (ví dụ cùng ngày có 2 buổi cuối thì buổi sáng hiện `Còn 2 buổi`, buổi chiều hiện `Buổi cuối`).
+- **Badge & Compact Banner Cảnh báo tại Màn hình Hôm nay (`src/views/shared/EndingSoonBadge.tsx`, `src/views/shared/SessionCard.tsx`, `src/views/today/NextTeachingSection.tsx`, `src/views/today/SessionList.tsx`, `src/views/today/TodayView.tsx`):**
+  - Hiển thị nhãn `Buổi cuối` (đỏ) / `Còn X buổi` (hổ phách) trên `SessionCard` và `NextTeachingSection` cho các buổi thuộc giảng viên chính nằm trong ngưỡng cảnh báo.
+  - Bổ sung Compact Banner trên `TodayView` tổng hợp số lớp sắp kết thúc và điều hướng thẳng sang `StatisticsView` (`?tab=progress`) để xem chi tiết tiến độ.
+
+### Changed
+- **Tinh gọn `GroupProgressCard` cho Desktop & Mobile (`src/views/statistics/cards/GroupProgressCard.tsx`, `src/i18n/locales/vi.json`, `src/i18n/locales/en.json`):**
+  - Loại bỏ cột và tiêu chí sort **Tiến độ** trùng lặp, gộp thanh progress bar vào cột **Tiết**, giữ đúng 4 tiêu chí sort **Học phần | Lớp | Tiết | Buổi** với mặc định `sortBy = 'sessions'`, `sortDir = 'desc'` (đưa các lớp sắp kết thúc `1 → 2 → 3` buổi lên đầu và đẩy lớp đã hoàn thành xuống cuối).
+  - Chuyển thanh sort trên Mobile sang Segmented Control 4 cột phẳng không cuộn ngang, nhẹ hơn thanh tab chính; đồng bộ header bảng Desktop 5 cột (`# | Học phần | Lớp | Tiết | Buổi`) không dùng nút pill đặc.
+  - Tinh gọn thẻ Mobile theo hướng tối giản đồng nhất với Desktop: gộp dòng thông báo `· X lớp còn ≤ Y buổi` dạng text gọn lên header, chuyển nhãn buổi còn lại sang thuần text (`Buổi cuối · DD/MM` / `Còn X buổi · DD/MM`), bỏ số thứ tự & mã học phần dư trên Mobile, đồng thời ẩn nhãn `LT` mặc định trên cả Mobile và Desktop (chỉ hiển thị `TH` đồng bộ với `SessionCard`).
+
 ## [2026.12.04] - 2026-12-04
 
 ### Changed

@@ -4,12 +4,13 @@
  * completed sessions consolidated into a compact list.
  */
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Play } from 'lucide-react';
 import SessionCard from '@/views/shared/SessionCard';
-import { useScheduleStore } from '@/core/stores';
+import { useScheduleStore, useUIStore } from '@/core/stores';
 import { formatClassDisplay } from '@/core/schedule/schedule.utils';
+import { remainingFromThisSession } from '@/views/statistics/stats.utils';
 import type { SessionWithStatus } from './today.types';
 
 interface SessionListProps {
@@ -19,24 +20,41 @@ interface SessionListProps {
 const SessionList: React.FC<SessionListProps> = ({ sessions }) => {
     const { t } = useTranslation();
     const abbreviations = useScheduleStore((s) => s.abbreviations);
+    const sessionsIndex = useScheduleStore((s) => s.sessionsIndex);
+    const teacherName = useScheduleStore((s) => s.data?.metadata?.teacher || '');
+    const endingSoonThreshold = useUIStore((s) => s.endingSoonThreshold);
 
-    const { completedSessions, activeSessions, pendingCount, totalPeriods } = sessions.reduce((acc, s) => {
-        if (s.status === 'COMPLETED') {
-            acc.completedSessions.push(s);
-        } else {
-            acc.activeSessions.push(s);
-            if (s.status === 'PENDING') {
-                acc.pendingCount++;
-            }
-        }
-        acc.totalPeriods += s.periodCount;
-        return acc;
-    }, {
-        completedSessions: [] as SessionWithStatus[],
-        activeSessions: [] as SessionWithStatus[],
-        pendingCount: 0,
-        totalPeriods: 0
-    });
+    const { completedSessions, activeSessions, pendingCount, totalPeriods } = useMemo(
+        () =>
+            sessions.reduce(
+                (acc, s) => {
+                    if (s.status === 'COMPLETED') {
+                        acc.completedSessions.push(s);
+                    } else {
+                        acc.activeSessions.push(s);
+                        if (s.status === 'PENDING') {
+                            acc.pendingCount++;
+                        }
+                    }
+                    acc.totalPeriods += s.periodCount;
+                    return acc;
+                },
+                {
+                    completedSessions: [] as SessionWithStatus[],
+                    activeSessions: [] as SessionWithStatus[],
+                    pendingCount: 0,
+                    totalPeriods: 0,
+                }
+            ),
+        [sessions]
+    );
+
+    const activeRemainingList = useMemo(() => {
+        if (endingSoonThreshold <= 0 || activeSessions.length === 0) return [];
+        return activeSessions.map((session) =>
+            remainingFromThisSession(session, sessionsIndex, teacherName)
+        );
+    }, [endingSoonThreshold, activeSessions, sessionsIndex, teacherName]);
 
     const isTodayFinished = sessions.length > 0 && activeSessions.length === 0;
 
@@ -70,6 +88,7 @@ const SessionList: React.FC<SessionListProps> = ({ sessions }) => {
                         abbreviations={abbreviations}
                         startTimeStr={session.startTimeStr}
                         endTimeStr={session.endTimeStr}
+                        remainingSessions={activeRemainingList[idx]}
                     />
                 ))}
 

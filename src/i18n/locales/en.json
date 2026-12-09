@@ -304,10 +304,14 @@
         "groupProgress": {
             "title": "Progress by Group/Class",
             "course": "Course",
-            "classGroup": "Class / Group",
+            "classGroup": "Class",
             "progress": "Progress",
             "hours": "Done / Total",
-            "completedGroups": "{{done}}/{{total}} groups completed"
+            "periods": "Periods",
+            "sessions": "Sessions",
+            "completedGroups": "{{done}}/{{total}} groups completed",
+            "endingSoonPill": "{{count}} classes ≤ {{threshold}} left",
+            "sortBy": "Sort by"
         },
         "tabs": {
             "overview": "Overview",
@@ -345,6 +349,12 @@
             "confirmClear": "Tap again to Clear Cache",
             "clearing": "Clearing cache...",
             "installed": "PWA Installed"
+        },
+        "endingSoon": {
+            "title": "Ending-Soon Course Alerts",
+            "description": "Show warning badges when a class group has at most the selected number of sessions remaining.",
+            "off": "Off",
+            "sessionsOption": "{{count}} sess"
         },
         "abbreviations": {
             "title": "Subject Abbreviations",
@@ -471,6 +481,16 @@
         "updateAvailable": "Update to v1.0.1 Now",
         "changelog": "Changelog",
         "history": [
+            {
+                "version": "v2026.12.09",
+                "date": "2026-12-09",
+                "changes": [
+                    "Ending-Soon Course Alerts: Added a configurable alert threshold (Off / 1 / 2 / 3 sessions) in Settings, persisted locally and synchronized across JSON Backup & Restore.",
+                    "Session-Aware Warnings on Today View: Added Final Session / X left badges on Session Cards and Next Teaching Section based on exact session order, plus a compact banner linking directly to Course Progress.",
+                    "Session Count & Last Session Date Tracking: Extended Group Progress calculations to track completed sessions, remaining sessions, and each class group's final non-cancelled session date.",
+                    "Streamlined Course Progress Card (Desktop & Mobile): Consolidated sorting to 4 criteria (Course, Class, Periods, Sessions) defaulting to ending-soon classes first, with a non-scrolling 4-column mobile sort bar and clean text-first mobile cards."
+                ]
+            },
             {
                 "version": "v2026.12.04",
                 "date": "2026-12-04",
@@ -1137,5 +1157,11 @@
         "inlineModified": "{{count}} changed",
         "inlineAdded": "+{{count}} added",
         "inlineRemoved": "−{{count}} removed"
+    },
+    "endingSoon": {
+        "lastSession": "Last session",
+        "remainingSessions": "{{count}} sessions left",
+        "bannerText": "{{count}} classes ending soon (≤ {{threshold}} sessions)",
+        "viewAction": "View"
     }
 }
