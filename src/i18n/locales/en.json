@@ -1161,7 +1161,6 @@
     "endingSoon": {
         "lastSession": "Last session",
         "remainingSessions": "{{count}} sessions left",
-        "bannerText": "{{count}} classes ending soon (≤ {{threshold}} sessions)",
-        "viewAction": "View"
+        "bannerText": "{{count}} classes ≤ {{threshold}} sessions left"
     }
 }

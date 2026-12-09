@@ -1160,7 +1160,6 @@
     "endingSoon": {
         "lastSession": "Buổi cuối",
         "remainingSessions": "Còn {{count}} buổi",
-        "bannerText": "Có {{count}} lớp sắp kết thúc (≤ {{threshold}} buổi)",
-        "viewAction": "Xem"
+        "bannerText": "{{count}} lớp còn ≤ {{threshold}} buổi"
     }
 }

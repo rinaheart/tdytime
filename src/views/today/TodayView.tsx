@@ -100,42 +100,41 @@ const TodayView: React.FC = () => {
 
                 {showEndingSoonBanner && (
                     <div className="px-2 mt-4">
-                        <div
-                            role="status"
-                            className="rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/60 dark:bg-amber-950/20 px-3.5 py-2 flex items-center justify-between gap-2.5"
+                        <button
+                            type="button"
+                            onClick={() =>
+                                navigate('/stats', {
+                                    state: {
+                                        autoExpandGroupProgress: true,
+                                        sortBy: 'sessions',
+                                        sortDir: 'desc',
+                                    },
+                                })
+                            }
+                            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/60 dark:bg-amber-950/20 flex items-center justify-between gap-2 text-left cursor-pointer transition-all hover:border-amber-300 dark:hover:border-amber-700 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus group"
                         >
-                            <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="flex items-center gap-2 min-w-0">
                                 <AlertTriangle
                                     size={16}
                                     strokeWidth={2.2}
                                     className="text-amber-600 dark:text-amber-400 shrink-0"
                                     aria-hidden="true"
                                 />
-                                <p className="text-xs font-semibold text-amber-900 dark:text-amber-200 font-num leading-snug truncate">
+                                <span className="text-xs font-semibold text-amber-900 dark:text-amber-200 font-num tabular-nums leading-snug truncate">
                                     {t('endingSoon.bannerText', {
                                         count: endingSoonGroups.length,
                                         threshold: endingSoonThreshold,
-                                        defaultValue: `Có ${endingSoonGroups.length} lớp sắp kết thúc (≤ ${endingSoonThreshold} buổi)`,
+                                        defaultValue: `${endingSoonGroups.length} lớp còn ≤ ${endingSoonThreshold} buổi`,
                                     })}
-                                </p>
+                                </span>
                             </div>
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    navigate('/stats', {
-                                        state: {
-                                            autoExpandGroupProgress: true,
-                                            sortBy: 'sessions',
-                                            sortDir: 'desc',
-                                        },
-                                    })
-                                }
-                                className="min-h-[44px] px-3 rounded-xl text-xs font-bold text-amber-800 dark:text-amber-200 hover:bg-amber-100/80 dark:hover:bg-amber-900/40 transition-colors cursor-pointer shrink-0 inline-flex items-center gap-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
-                            >
-                                <span>{t('endingSoon.viewAction', { defaultValue: 'Xem' })}</span>
-                                <ChevronRight size={14} strokeWidth={2.5} aria-hidden="true" />
-                            </button>
-                        </div>
+                            <ChevronRight
+                                size={16}
+                                strokeWidth={2.2}
+                                className="shrink-0 text-amber-600/80 dark:text-amber-400/80 group-hover:translate-x-0.5 transition-transform"
+                                aria-hidden="true"
+                            />
+                        </button>
                     </div>
                 )}
 
