@@ -468,6 +468,16 @@
         "changelog": "Changelog",
         "history": [
             {
+                "version": "v2026.12.11",
+                "date": "2026-12-11",
+                "changes": [
+                    "TdyTime Design System vNext (Minimal Academic Utility): Áp dụng nhận diện màu đơn nhất Sapphire Ink (#113377) kèm hệ Light/Dark trung tính phẳng (1px border, bỏ bóng đổ và gradient trang trí), gỡ bỏ 7 accent themes cũ nhưng vẫn tương thích ngược 100% với tệp sao lưu JSON cũ.",
+                    "Công tắc Giao diện (Sáng / Tối) Tinh gọn: Bổ sung nút chuyển chế độ Sáng / Tối 2 trạng thái trực quan trong Cài đặt, mặc định Light Mode và đồng bộ tức thì thanh trạng thái PWA.",
+                    "Chuẩn hóa Toàn bộ 7 Màn hình & Tương phản WCAG 2.2 AA: Đồng bộ Today, Weekly, Semester, Statistics, Examination, Settings và Welcome; thống nhất màu biểu đồ đơn sắc (--brand-chart), gỡ bảng màu ca học S/C/T cũ, giữ nhãn mảnh không khung (· TH) và nâng độ tương phản đạt chuẩn WCAG 2.2 AA & SC 1.4.11.",
+                    "Đồng bộ Nhận diện PWA & Bộ Icon #113377: Cập nhật đồng bộ favicon.svg, manifest.webmanifest, theme-color và bộ 6 icon raster PWA sang màu thương hiệu Sapphire Ink (#113377)."
+                ]
+            },
+            {
                 "version": "v2026.12.09",
                 "date": "2026-12-09",
                 "changes": [

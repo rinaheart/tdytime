@@ -12,7 +12,7 @@
  * 5. Strips cache-busting & tracking parameters (`?v=`, `?utm_*`, `?fbclid`) when matching cached shell assets.
  */
 
-const CACHE_NAME = 'tdytime-pwa-v2026.12.09';
+const CACHE_NAME = 'tdytime-pwa-v2026.12.11';
 const SHARE_TARGET_CACHE = 'tdytime-share-target-v1';
 const SHARE_TARGET_KEY = '/__share-target-payload';
 const MAX_SHARE_TARGET_BYTES = 2 * 1024 * 1024;

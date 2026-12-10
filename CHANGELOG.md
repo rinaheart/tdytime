@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2026.12.11] - 2026-12-11
+
+### Added
+- **Công tắc Giao diện Sáng / Tối 2 trạng thái trong Cài đặt (`src/views/settings/SettingsView.tsx`):**
+  - Bổ sung segmented control 2 trạng thái **Sáng (`Light`) / Tối (`Dark`)** ngay đầu tab `Dữ liệu & PWA` trong Cài đặt, đồng bộ tức thì với lớp `.dark` trên `<html>`, `localStorage['color-theme']` và thẻ `<meta name="theme-color">`.
+- **Tài liệu Di trú & Đặc tả Màn hình Chuẩn vNext (`docs/design-system/MIGRATION_GUIDE.md`, `docs/design-system/SCREEN_SPECIFICATIONS.md`, `docs/design-system/*`, `DESIGN.md`):**
+  - Hoàn thiện bộ 9 tài liệu chuẩn trong `docs/design-system/` và `DESIGN.md` làm nguồn chân lý duy nhất (SSOT) cho hệ thống **TdyTime Design System vNext — Minimal Academic Utility**.
+
+### Changed
+- **Hợp nhất Nhận diện Thương hiệu Sapphire Ink (`#113377`) & Bề mặt Trung tính Phẳng (`src/styles/tokens.css`, `src/styles/global.css`, `scripts/check-design-system.mjs`):**
+  - Áp dụng nhận diện màu đơn nhất **TdyTime Sapphire Ink (`#113377`)** (`brand-600: #113377` cho hành động chính/tab active trên Light Mode, `brand-500: #2B529E` cho biểu đồ/thanh tiến độ/nút chính Dark Mode, `brand-400: #7A9CE0` cho nhấn chữ/icon/focus ring trên Dark Mode).
+  - Chuẩn hóa 2 chế độ hiển thị Light (`background: #F8FAFC`, `surface: #FFFFFF`) và Dark (`background: #0B1220`, `surface: #111C2E`) với phân cấp bề mặt phẳng qua đường viền `1px border-border`, loại bỏ bóng đổ và gradient trang trí, đạt chuẩn tương phản WCAG 2.2 AA (`>= 4.5:1`) và SC 1.4.11 (`>= 3.0:1`).
+  - Chuẩn hóa toàn bộ 7 màn hình (`Today`, `Weekly`, `Semester`, `Statistics`, `Examination`, `Settings`, `Welcome`), thống nhất màu biểu đồ đơn sắc (`--brand-chart`), cho phép tên học phần dài hiển thị 2 dòng (`line-clamp-2`) kèm tên viết tắt và `title` tooltip, ẩn nhãn `LT` mặc định và giữ nhãn chữ mảnh không khung `· TH` cho ca Thực hành.
+  - Đồng bộ `public/favicon.svg`, `public/manifest.webmanifest` (`theme_color: "#113377"`), `index.html` (`theme-color` thích ứng Light `#FFFFFF` / Dark `#111C2E`) và bộ 6 icon raster PWA trong `public/` sang `#113377`.
+
+### Removed
+- **Loại bỏ Hệ thống 7 Accent Themes Cũ & Bảo toàn Tương thích Ngược (`src/core/stores/ui.store.ts`, `src/core/backup/backup.service.ts`, `src/core/constants.ts`):**
+  - Gỡ bỏ hoàn toàn `ThemePicker`, `theme.registry.ts`, `THEME_PALETTES`, thuộc tính `[data-accent]`, bảng màu ca học Sáng/Chiều/Tối (`SESSION_COLORS`, `COURSE_TYPE_COLORS`) và toàn bộ lớp tiện ích `accent-*`.
+  - Bảo toàn 100% tương thích ngược: bỏ qua an toàn khóa `localStorage['accent-theme']` và trường `preferences.accentTheme` trong các tệp JSON sao lưu cũ mà không ảnh hưởng lịch giảng, từ điển viết tắt hay ngưỡng cảnh báo lớp sắp kết thúc.
+
 ## [2026.12.09] - 2026-12-09
 
 ### Added

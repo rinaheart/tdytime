@@ -469,6 +469,16 @@
         "changelog": "Changelog",
         "history": [
             {
+                "version": "v2026.12.11",
+                "date": "2026-12-11",
+                "changes": [
+                    "TdyTime Design System vNext (Minimal Academic Utility): Adopted a unified Sapphire Ink (#113377) brand identity with flat 1px-bordered Light/Dark neutral surfaces (no decorative shadows or gradients), retiring the legacy 7 accent themes while preserving 100% backward compatibility with older JSON backups.",
+                    "Streamlined 2-State Appearance Switch (Light / Dark): Added a clean 2-state Light / Dark appearance toggle in Settings, defaulting to Light Mode with synchronized PWA status bar colors.",
+                    "Unified 7-Screen Experience & WCAG 2.2 AA Contrast: Standardized Today, Weekly, Semester, Statistics, Examination, Settings, and Welcome views with monochrome data charts (--brand-chart), neutral shift headers (retiring S/C/T shift colors), unboxed inline practice markers (· TH), and verified WCAG 2.2 AA & SC 1.4.11 contrast.",
+                    "Synchronized #113377 PWA Identity & Icon Suite: Updated favicon.svg, manifest.webmanifest, theme-color, and all 6 raster PWA icons to Sapphire Ink (#113377)."
+                ]
+            },
+            {
                 "version": "v2026.12.09",
                 "date": "2026-12-09",
                 "changes": [

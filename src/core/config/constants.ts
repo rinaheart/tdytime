@@ -10,7 +10,7 @@
 
 declare const __APP_VERSION__: string;
 
-export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.0.0';
+export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2026.12.11';
 
 /** Public static & service-worker endpoints */
 export const API_ENDPOINTS = {
