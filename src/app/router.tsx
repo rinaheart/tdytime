@@ -44,23 +44,23 @@ const RouteError = () => {
     };
 
     return (
-        <div className="min-h-dvh flex flex-col items-center justify-center p-6 text-center bg-white dark:bg-slate-950">
-            <div className="w-16 h-16 bg-red-50 dark:bg-red-900/20 text-red-500 rounded-full flex items-center justify-center mb-4">
+        <div className="min-h-dvh flex flex-col items-center justify-center p-6 text-center bg-background text-text-primary">
+            <div className="w-16 h-16 bg-danger-subtle text-danger rounded-full flex items-center justify-center mb-4">
                 <span className="text-2xl">⚠️</span>
             </div>
-            <h2 className="text-xl font-black text-slate-900 dark:text-slate-100 mb-2">
+            <h2 className="text-xl font-bold text-text-primary mb-2">
                 {isChunkError
                     ? 'Ứng dụng vừa được cập nhật'
                     : 'Unexpected Application Error!'}
             </h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm mb-8">
+            <p className="text-sm text-text-secondary max-w-sm mb-8">
                 {isChunkError ? (
                     'Không thể tải mô-đun giao diện do bộ nhớ đệm cũ hoặc kết nối tạm gián đoạn. Nhấn tải lại để đồng bộ phiên bản mới (dữ liệu của bạn được giữ nguyên 100%).'
                 ) : (
                     <>
                         Something went wrong while rendering this page.
                         <br />
-                        <span className="text-[10px] opacity-70 mt-2 block">
+                        <span className="text-[11px] opacity-70 mt-2 block">
                             Hint: If you&apos;re using Google Translate, try disabling it for this site.
                         </span>
                     </>
@@ -70,14 +70,14 @@ const RouteError = () => {
                 <button
                     type="button"
                     onClick={handleReloadApp}
-                    className="px-6 py-3 bg-accent-action hover:bg-accent-action-hover text-accent-on-action rounded-2xl font-bold shadow-xl shadow-accent-500/20 active:scale-95 transition-all outline-none cursor-pointer"
+                    className="px-6 py-3 bg-brand-action hover:bg-brand-action-hover text-brand-on-action rounded-control font-bold transition-colors outline-none cursor-pointer focus-visible:ring-2 focus-visible:ring-focus"
                 >
                     {isChunkError ? 'Tải lại ứng dụng' : 'Reload App'}
                 </button>
                 <button
                     type="button"
                     onClick={handleReturnHome}
-                    className="px-6 py-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-2xl font-bold active:scale-95 transition-all outline-none cursor-pointer"
+                    className="px-6 py-3 bg-surface-subtle hover:bg-border/40 border border-border text-text-primary rounded-control font-bold transition-colors outline-none cursor-pointer focus-visible:ring-2 focus-visible:ring-focus"
                 >
                     Return Home
                 </button>

@@ -1825,7 +1825,71 @@ export async function runDesignSystemAudit() {
         errors.push('src/core/config/constants.ts must not retain retired SESSION_COLORS or SESSION_ACCENT_COLORS constants.');
     }
 
-    // 9. Walk `src/` for 3-Tier Semantic & Fixed-Color Contrast + Two-Way Manifest Verification
+    // 8c. Verify Phase 4 Analytics & Examination Guardrails
+    if (constantsTs && constantsTs.includes('COURSE_TYPE_COLORS')) {
+        errors.push('src/core/config/constants.ts must not retain retired COURSE_TYPE_COLORS constant.');
+    }
+
+    const statsHeaderTsx = readFileSafe('src/views/statistics/cards/StatsHeader.tsx');
+    if (statsHeaderTsx) {
+        if (!statsHeaderTsx.includes('text-text-primary') || statsHeaderTsx.includes('text-accent-700')) {
+            errors.push('src/views/statistics/cards/StatsHeader.tsx must render static KPIs in primary ink (text-text-primary) without legacy text-accent-700.');
+        }
+    }
+
+    const progressCardTsx = readFileSafe('src/views/statistics/cards/ProgressCard.tsx');
+    if (progressCardTsx) {
+        if (progressCardTsx.includes('border-2') || progressCardTsx.includes('shadow-lg')) {
+            errors.push('src/views/statistics/cards/ProgressCard.tsx must use flat 1px border-border without border-2 or shadow-lg.');
+        }
+        if (!progressCardTsx.includes('bg-brand-chart')) {
+            errors.push('src/views/statistics/cards/ProgressCard.tsx must use monochrome bg-brand-chart progress bars.');
+        }
+    }
+
+    const statisticsViewTsx = readFileSafe('src/views/statistics/StatisticsView.tsx');
+    if (statisticsViewTsx) {
+        if (statisticsViewTsx.includes('bg-gradient-to-r')) {
+            errors.push('src/views/statistics/StatisticsView.tsx must use a flat bg-surface Exam banner without bg-gradient-to-r.');
+        }
+        if (!statisticsViewTsx.includes('--brand-chart')) {
+            errors.push('src/views/statistics/StatisticsView.tsx must wire charts to monochrome --brand-chart.');
+        }
+    }
+
+    const heatmapChartTsx = readFileSafe('src/views/statistics/charts/HeatmapChart.tsx');
+    if (heatmapChartTsx && heatmapChartTsx.includes('accent-')) {
+        errors.push('src/views/statistics/charts/HeatmapChart.tsx must use monochrome brand/surface-subtle tokens without legacy accent-* classes.');
+    }
+
+    const teachingStructureTsx = readFileSafe('src/views/statistics/cards/TeachingStructureCard.tsx');
+    if (teachingStructureTsx && teachingStructureTsx.includes('accent-')) {
+        errors.push('src/views/statistics/cards/TeachingStructureCard.tsx must use monochrome brand-chart + neutral tokens without legacy accent-* classes.');
+    }
+
+    // 8d. Verify Phase 5 Settings, Import, Diff & Zero-Legacy Accent Bridge Guardrails
+    if (globalCss && globalCss.includes('--color-accent-')) {
+        errors.push('src/styles/global.css must not retain the temporary --color-accent-* migration bridge.');
+    }
+
+    const settingsViewTsx = readFileSafe('src/views/settings/SettingsView.tsx');
+    if (settingsViewTsx) {
+        if (!settingsViewTsx.includes('setDarkMode(false)') || !settingsViewTsx.includes('setDarkMode(true)')) {
+            errors.push('src/views/settings/SettingsView.tsx must provide the 2-state Light / Dark appearance switch.');
+        }
+        if (settingsViewTsx.includes('ThemePicker')) {
+            errors.push('src/views/settings/SettingsView.tsx must not reference retired ThemePicker.');
+        }
+    }
+
+    const periodStandardsTsx = readFileSafe('src/views/settings/PeriodStandardsCard.tsx');
+    if (periodStandardsTsx && /text-(?:blue|sky|indigo)-700/.test(periodStandardsTsx)) {
+        errors.push('src/views/settings/PeriodStandardsCard.tsx must not use legacy morning/afternoon/evening shift colors.');
+    }
+
+    // 9. Walk `src/` for 3-Tier Semantic & Fixed-Color Contrast + Two-Way Manifest Verification + Zero-Legacy `accent-*` Class Guardrail
+    const legacyAccentClassRegex = /\b(?:bg|text|border|ring|from|to|via|shadow|outline|divide|decoration|fill|stroke)-accent-(?:\d{2,3}|action|action-hover|on-action|focus)\b/;
+
     function walkDirForContrast(dirPath) {
         for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
             const fullPath = path.join(dirPath, entry.name);
@@ -1838,6 +1902,9 @@ export async function runDesignSystemAudit() {
             ) {
                 const rel = path.relative(rootDir, fullPath).replace(/\\/g, '/');
                 const sourceText = fs.readFileSync(fullPath, 'utf8');
+                if (legacyAccentClassRegex.test(sourceText)) {
+                    errors.push(`[Zero-Legacy Accent Guardrail] ${rel} still uses retired accent-* utility classes. Use vNext brand/surface/border tokens.`);
+                }
                 const { errors: fileErrors, discoveredExceptions } = scanFileContentForContrast(sourceText, rel);
                 errors.push(...fileErrors);
                 allDiscoveredExceptions.push(...discoveredExceptions);

@@ -9,17 +9,12 @@ import { PieChart as PieChartIcon } from 'lucide-react';
 import { useScheduleStore } from '@/core/stores';
 import { CourseType } from '@/core/schedule/schedule.types';
 
-const SHIFT_COLORS = [
-    'bg-accent-400',
-    'bg-accent-600',
-    'bg-accent-800 dark:bg-accent-300',
-];
-
-const SHIFT_DOT_COLORS = [
-    'var(--color-accent-400)',
-    'var(--color-accent-600)',
-    'var(--color-accent-800)',
-];
+/** Monochrome brand-chart + distinct neutral tones (zero legacy S/C/T shift colors) */
+const SHIFT_SERIES_CLASSES = [
+    'bg-brand-chart',
+    'bg-text-muted',
+    'bg-border-strong',
+] as const;
 
 const TeachingStructureCard: React.FC = () => {
     const { t } = useTranslation();
@@ -63,68 +58,68 @@ const TeachingStructureCard: React.FC = () => {
     })();
 
     return (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-4 md:p-5 flex flex-col justify-between gap-5 h-full">
-            <h2 className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                <PieChartIcon size={16} className="text-accent-600 shrink-0" /> {t('stats.structure.title')}
+        <div className="bg-surface rounded-container border border-border p-4 md:p-5 flex flex-col justify-between gap-5 h-full">
+            <h2 className="text-xs font-bold text-text-secondary uppercase tracking-wider flex items-center gap-2">
+                <PieChartIcon size={16} className="text-brand shrink-0" /> {t('stats.structure.title')}
             </h2>
 
             {/* 1. LT / TH Stacked Bar */}
             <div className="space-y-2">
-                <div className="flex justify-between items-baseline gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
+                <div className="flex justify-between items-baseline gap-2 text-xs font-semibold text-text-secondary">
                     <span className="truncate">{t('stats.structure.typeLabel')}</span>
-                    <span className="font-num text-xs font-black text-accent-600 dark:text-accent-400 shrink-0">
+                    <span className="font-num tabular-nums text-xs font-bold text-text-primary shrink-0">
                         {ltPercentLabel}% / {thPercentLabel}%
                     </span>
                 </div>
-                <div className="h-2.5 w-full flex rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800 gap-0.5">
+                <div className="h-2 w-full flex rounded-full overflow-hidden bg-surface-subtle gap-0.5">
                     {parseFloat(ltPercentLabel) > 0 && (
                         <div
-                            className="bg-accent-600 transition-all duration-500"
+                            className="bg-brand-chart transition-all duration-500"
                             style={{ width: `${ltPercentLabel}%` }}
                             title={`${t('stats.theory')}: ${ltHours} (${ltPercentLabel}%)`}
                         />
                     )}
                     {parseFloat(thPercentLabel) > 0 && (
                         <div
-                            className="bg-accent-300 dark:bg-accent-700 transition-all duration-500"
+                            className="bg-border-strong transition-all duration-500"
                             style={{ width: `${thPercentLabel}%` }}
                             title={`${t('stats.practice')}: ${thHours} (${thPercentLabel}%)`}
                         />
                     )}
                 </div>
-                <div className="flex justify-between gap-2 text-xs text-slate-600 dark:text-slate-400 font-num pt-0.5">
+                <div className="flex justify-between gap-2 text-xs text-text-muted font-num tabular-nums pt-0.5">
                     <span className="flex items-center gap-1.5 min-w-0 truncate">
-                        <span className="w-2 h-2 rounded-full bg-accent-600 shrink-0" />
+                        <span className="w-2 h-2 rounded-full bg-brand-chart shrink-0" />
                         <span className="truncate">{t('stats.theory')}:</span>{' '}
-                        <strong className="text-slate-800 dark:text-slate-200">{ltHours}</strong>
+                        <strong className="text-text-primary font-semibold">{ltHours}</strong>
                     </span>
                     <span className="flex items-center gap-1.5 min-w-0 truncate">
-                        <span className="w-2 h-2 rounded-full bg-accent-300 dark:bg-accent-700 shrink-0" />
+                        <span className="w-2 h-2 rounded-full bg-border-strong shrink-0" />
                         <span className="truncate">{t('stats.practice')}:</span>{' '}
-                        <strong className="text-slate-800 dark:text-slate-200">{thHours}</strong>
+                        <strong className="text-text-primary font-semibold">{thHours}</strong>
                     </span>
                 </div>
             </div>
 
-            <div className="border-t border-slate-100 dark:border-slate-800/80" />
+            <div className="border-t border-border" />
 
             {/* 2. Shift Distribution Stacked Bar + 3-Column Summary */}
             <div className="space-y-2.5">
-                <div className="flex justify-between items-baseline gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
+                <div className="flex justify-between items-baseline gap-2 text-xs font-semibold text-text-secondary">
                     <span className="truncate">{t('stats.structure.shiftLabel')}</span>
-                    <span className="font-num text-xs text-slate-500 dark:text-slate-400 shrink-0">
+                    <span className="font-num tabular-nums text-xs text-text-muted shrink-0">
                         {metrics.totalSessions} {t('common.sessions').toLowerCase()}
                     </span>
                 </div>
 
-                <div className="h-2.5 w-full flex rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800 gap-0.5">
+                <div className="h-2 w-full flex rounded-full overflow-hidden bg-surface-subtle gap-0.5">
                     {shiftData.map((d, i) => {
                         const pct = parseFloat(shiftPercentages[i]);
                         if (pct <= 0) return null;
                         return (
                             <div
                                 key={i}
-                                className={`${SHIFT_COLORS[i]} transition-all duration-500`}
+                                className={`${SHIFT_SERIES_CLASSES[i]} transition-all duration-500`}
                                 style={{ width: `${pct}%` }}
                                 title={`${d.name}: ${d.value} (${shiftPercentages[i]}%)`}
                             />
@@ -135,18 +130,17 @@ const TeachingStructureCard: React.FC = () => {
                 <div className="grid grid-cols-3 gap-2 pt-1">
                     {shiftData.map((d, i) => (
                         <div key={i} className="flex flex-col min-w-0">
-                            <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
+                            <div className="flex items-center gap-1.5 text-xs text-text-secondary">
                                 <span
-                                    className="w-2 h-2 rounded-full shrink-0"
-                                    style={{ backgroundColor: SHIFT_DOT_COLORS[i] }}
+                                    className={`w-2 h-2 rounded-full shrink-0 ${SHIFT_SERIES_CLASSES[i]}`}
                                 />
                                 <span className="truncate font-medium">{d.name}</span>
                             </div>
-                            <div className="font-num pl-3.5 mt-0.5 truncate">
-                                <span className="text-xs font-black text-slate-800 dark:text-slate-100">
+                            <div className="font-num tabular-nums pl-3.5 mt-0.5 truncate">
+                                <span className="text-xs font-bold text-text-primary">
                                     {shiftPercentages[i]}%
                                 </span>
-                                <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold ml-1">
+                                <span className="text-xs text-text-muted font-medium ml-1">
                                     ({d.value})
                                 </span>
                             </div>

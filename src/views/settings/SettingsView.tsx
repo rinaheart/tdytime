@@ -1,191 +1,209 @@
 /**
- * SettingsView — Option A: Segmented Bento Hub (3-tab segmented layout)
- * Tab 1 (courses): Unified Course Abbreviations & LT/TH Course Type Table
- * Tab 2 (data): System & PWA Offline Cache (Update/Sync, Clear Cache, Install) + BackupRestore + DangerZone
- * Tab 3 (info): Compact App Identity + Modal Triggers for PeriodStandardsCard & AboutCard (Changelog)
+ * Settings View — TdyTime vNext
+ * Clean 3-tab mobile-first Settings layout:
+ * 1. Dữ liệu & PWA (Giao diện Sáng/Tối, Tải lịch mới, Sao lưu & Khôi phục, PWA & Cache, Xóa dữ liệu)
+ * 2. Môn học (Nhãn "Còn X buổi", Tên viết tắt, Phân loại LT / TH)
+ * 3. Thông tin (Khung giờ tiết học, Lịch sử cập nhật, Liên hệ & Bản quyền)
  */
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import {
-    BookOpen,
-    Database,
-    Info,
-    RefreshCw,
-    Download,
-    Trash2,
+    Settings,
     Clock,
     Sparkles,
-    ChevronRight,
+    Tag,
+    CheckCircle2,
+    X,
+    UploadCloud,
+    Download,
+    RefreshCw,
     Mail,
     Code2,
     Globe,
-    Wifi,
-    WifiOff,
-    Check,
-    AlertTriangle,
-    Upload,
-    X,
+    Database,
+    BookOpen,
+    Info,
+    BellRing,
+    Smartphone,
+    ChevronRight,
     GitCompareArrows,
+    Sun,
+    Moon,
 } from 'lucide-react';
-import { useScheduleStore, useExamStore, useUIStore } from '@/core/stores';
-import { doesDiffMatchSchedule, summarizeDiffEntries } from '@/core/schedule';
-import { isBookmarkletCodeText } from '@/core/pwa/shareTarget.service';
+import { useScheduleStore } from '@/core/stores/schedule.store';
+import { useUIStore } from '@/core/stores/ui.store';
+import { Card } from '@/ui/primitives/Card';
+import { Badge } from '@/ui/primitives/Badge';
+import { APP_VERSION } from '@/core/config/constants';
 import { pwaController, usePWAStore } from '@/core/pwa/pwa.controller';
-import { useAnalytics } from '@/core/hooks/useAnalytics';
-import { APP_LINKS } from '@/core/config/constants';
-import { loadLanguage } from '@/i18n/config';
-import { Card, Badge } from '@/ui/primitives';
-import MobileQuickImportCard from '../welcome/MobileQuickImportCard';
-import EndingSoonThresholdCard from './EndingSoonThresholdCard';
+import type { CourseType } from '@/core/schedule/schedule.types';
+import PeriodStandardsCard from './PeriodStandardsCard';
 import AbbreviationsCard from './AbbreviationsCard';
 import CourseTypeCard from './CourseTypeCard';
 import BackupRestoreCard from './BackupRestoreCard';
 import DangerZoneCard from './DangerZoneCard';
-import PeriodStandardsCard from './PeriodStandardsCard';
-import AboutCard from './AboutCard';
+import EndingSoonThresholdCard from './EndingSoonThresholdCard';
 
-type SettingsTabId = 'courses' | 'data' | 'info';
-
-const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2026.12.09';
+type SettingsTab = 'data' | 'courses' | 'info';
 
 const SettingsView: React.FC = () => {
-    const { t, i18n } = useTranslation();
+    const { t } = useTranslation();
     const navigate = useNavigate();
-    const { trackInteraction } = useAnalytics();
-    const activeScheduleData = useScheduleStore((s) => s.data);
-    const hasCourses = Boolean(activeScheduleData && activeScheduleData.allCourses.length > 0);
-    const isProcessingSchedule = useScheduleStore((s) => s.isProcessing);
-    const prepareOrApplyUpload = useScheduleStore((s) => s.prepareOrApplyUpload);
+
+    const data = useScheduleStore((s) => s.data);
+    const abbreviations = useScheduleStore((s) => s.abbreviations);
+    const overrides = useScheduleStore((s) => s.overrides);
+    const setAbbreviations = useScheduleStore((s) => s.setAbbreviations);
+    const setOverrides = useScheduleStore((s) => s.setOverrides);
+    const resetSchedule = useScheduleStore((s) => s.resetAll);
     const lastScheduleDiff = useScheduleStore((s) => s.lastScheduleDiff);
     const openDiffReview = useScheduleStore((s) => s.openDiffReview);
-    const setExamData = useExamStore((s) => s.setExamData);
 
-    const matchingLastDiff =
-        lastScheduleDiff &&
-        lastScheduleDiff.entries.length > 0 &&
-        doesDiffMatchSchedule(lastScheduleDiff, activeScheduleData)
-            ? lastScheduleDiff
-            : null;
-    const lastDiffSummary = matchingLastDiff ? summarizeDiffEntries(matchingLastDiff.entries) : null;
-
-    // Default to 'data' (Dữ liệu & PWA) tab so users can immediately check for updates or clear cache
-    const [activeTab, setActiveTab] = useState<SettingsTabId>('data');
-    const [isOnline, setIsOnline] = useState<boolean>(() =>
-        typeof navigator !== 'undefined' ? navigator.onLine : true
-    );
-    const isStandalone = usePWAStore((s) => s.isInstalled);
-    const [confirmClearCache, setConfirmClearCache] = useState(false);
-    const [isClearingCache, setIsClearingCache] = useState(false);
-    const [activeModal, setActiveModal] = useState<'periods' | 'changelog' | null>(null);
+    const darkMode = useUIStore((s) => s.darkMode);
+    const setDarkMode = useUIStore((s) => s.setDarkMode);
     const setToast = useUIStore((s) => s.setToast);
-    const clearCacheConfirmTimerRef = useRef<number | null>(null);
 
-    const tabRefs = useRef<Record<SettingsTabId, HTMLButtonElement | null>>({
-        courses: null,
-        data: null,
-        info: null,
-    });
+    const [activeTab, setActiveTab] = useState<SettingsTab>('data');
+    const [showPeriods, setShowPeriods] = useState(false);
+    const [showChangelog, setShowChangelog] = useState(false);
+    const [isClearingCache, setIsClearingCache] = useState(false);
+    const [confirmClearCache, setConfirmClearCache] = useState(false);
+    const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
 
-    useEffect(() => {
-        return () => {
-            if (clearCacheConfirmTimerRef.current !== null) {
-                window.clearTimeout(clearCacheConfirmTimerRef.current);
-            }
-        };
-    }, []);
+    const isInstalled = usePWAStore((s) => s.isInstalled);
+    const needUpdate = usePWAStore((s) => s.needUpdate);
+    const checkStatus = usePWAStore((s) => s.checkStatus);
+    const isChecking = checkStatus === 'checking';
 
     useEffect(() => {
         const handleOnline = () => setIsOnline(true);
         const handleOffline = () => setIsOnline(false);
+
         window.addEventListener('online', handleOnline);
         window.addEventListener('offline', handleOffline);
+
         return () => {
             window.removeEventListener('online', handleOnline);
             window.removeEventListener('offline', handleOffline);
         };
     }, []);
 
+    // Auto-reset 2-step cache clear confirmation after 4 seconds
     useEffect(() => {
-        if (!activeModal) return;
+        if (!confirmClearCache) return;
+        const timer = window.setTimeout(() => setConfirmClearCache(false), 4000);
+        return () => window.clearTimeout(timer);
+    }, [confirmClearCache]);
+
+    // Close modals on Escape key
+    useEffect(() => {
+        if (!showPeriods && !showChangelog) return;
         const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') setActiveModal(null);
+            if (e.key === 'Escape') {
+                setShowPeriods(false);
+                setShowChangelog(false);
+            }
         };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [activeModal]);
+    }, [showPeriods, showChangelog]);
 
-    const showSuccessToast = (msg: string) => {
-        setToast(msg, 'success');
+    const handleInstallClick = async () => {
+        await pwaController.triggerInstall();
     };
 
-    const showErrorToast = (msg: string) => {
-        setToast(msg, 'error');
+    const handleCheckForUpdates = async () => {
+        if (isChecking) return;
+        if (needUpdate) {
+            await pwaController.applyUpdate();
+            return;
+        }
+        await pwaController.checkUpdate();
     };
 
-    const handleQuickImportContent = async (content: string) => {
-        await loadLanguage(i18n.language);
+    const handleClearCacheClick = async () => {
+        if (isClearingCache) return;
 
-        if (isBookmarkletCodeText(content)) {
-            setToast(
-                t(
-                    'mobileImport.errors.clipboardIsBookmarklet',
-                    'Bảng nhớ tạm đang chứa mã Bookmarklet, chưa phải dữ liệu lịch UMS. Hãy lưu mã này vào Dấu trang trình duyệt rồi chạy trên trang lịch giảng UMS trước.'
-                ),
-                'info'
-            );
+        // Step 1: Request in-place confirmation without native window.confirm()
+        if (!confirmClearCache) {
+            setConfirmClearCache(true);
             return;
         }
 
+        // Step 2: Execute cache & service worker cleanup via pwaController.clearCache()
+        setConfirmClearCache(false);
+        setIsClearingCache(true);
         try {
-            const { parseExamText } = await import('@/core/exam/exam.parser');
-            const exams = parseExamText(content);
-            if (exams && exams.length > 0) {
-                setExamData('', exams);
-                showSuccessToast(
-                    t('exam.toastSuccess', {
-                        count: exams.length,
-                        defaultValue: `Đã nhận diện ${exams.length} buổi coi thi.`,
-                    })
-                );
-                navigate('/exam');
-                return;
-            }
-        } catch {
-            // Fall through to HTML/JSON schedule parser
+            await pwaController.clearCache();
+        } finally {
+            setIsClearingCache(false);
         }
-
-        await prepareOrApplyUpload(content, t, i18n.language, () => {
-            trackInteraction('mobile_quick_import_success');
-            navigate('/today');
-        });
     };
 
-    const tabs: { id: SettingsTabId; label: string; icon: React.ReactNode }[] = [
-        {
-            id: 'data',
-            label: t('settings.tabs.data', 'Dữ liệu & PWA'),
-            icon: <Database size={15} />,
+    const handleSaveAbbrev = useCallback(
+        (localMap: Record<string, string>) => {
+            setAbbreviations(localMap);
+            setToast(t('settings.toast.abbreviationsSaved'), 'success');
         },
-        {
-            id: 'courses',
-            label: t('settings.tabs.courses', 'Môn học'),
-            icon: <BookOpen size={15} />,
-        },
-        {
-            id: 'info',
-            label: t('settings.tabs.info', 'Thông tin'),
-            icon: <Info size={15} />,
-        },
-    ];
+        [setAbbreviations, setToast, t]
+    );
 
-    const handleTabChange = (tabId: SettingsTabId) => {
-        setActiveTab(tabId);
-        trackInteraction('settings_tab_change', { tab: tabId });
-    };
+    const handleResetAbbrev = useCallback(() => {
+        setToast(t('settings.toast.abbreviationsReset'), 'info');
+    }, [setToast, t]);
 
-    const handleTabKeyDown = (e: React.KeyboardEvent, index: number) => {
+    const handleSaveType = useCallback(
+        (localMap: Record<string, CourseType>) => {
+            setOverrides(localMap);
+            setToast(t('settings.toast.courseTypeSaved'), 'success');
+        },
+        [setOverrides, setToast, t]
+    );
+
+    const handleResetType = useCallback(() => {
+        setToast(t('settings.toast.courseTypeReset'), 'success');
+    }, [setToast, t]);
+
+    const handleResetAll = useCallback(async () => {
+        try {
+            await resetSchedule();
+            navigate('/', { replace: true });
+        } catch (error) {
+            console.error('Failed to reset application data:', error);
+            setToast(t('settings.dangerZone.resetError'), 'error');
+        }
+    }, [resetSchedule, navigate, setToast, t]);
+
+    const changelogItems =
+        (t('about.history', { returnObjects: true }) as {
+            version: string;
+            date: string;
+            isMajor?: boolean;
+            changes: string[];
+        }[]) || [];
+
+    const tabs: { id: SettingsTab; label: string; icon: React.ComponentType<{ size?: number; className?: string }> }[] =
+        [
+            {
+                id: 'data',
+                label: t('settings.tabs.data', 'Dữ liệu & PWA'),
+                icon: Database,
+            },
+            {
+                id: 'courses',
+                label: t('settings.tabs.courses', 'Môn học'),
+                icon: BookOpen,
+            },
+            {
+                id: 'info',
+                label: t('settings.tabs.info', 'Thông tin'),
+                icon: Info,
+            },
+        ];
+
+    const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
         let nextIndex: number | null = null;
         if (e.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
         else if (e.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
@@ -194,470 +212,588 @@ const SettingsView: React.FC = () => {
 
         if (nextIndex !== null) {
             e.preventDefault();
-            const nextTab = tabs[nextIndex].id;
-            handleTabChange(nextTab);
-            tabRefs.current[nextTab]?.focus();
+            const nextTab = tabs[nextIndex];
+            setActiveTab(nextTab.id);
+            const nextEl = document.getElementById(`settings-tab-${nextTab.id}`);
+            nextEl?.focus();
         }
-    };
-
-    const handleTriggerClearCache = async () => {
-        if (!confirmClearCache) {
-            setConfirmClearCache(true);
-            if (clearCacheConfirmTimerRef.current !== null) {
-                window.clearTimeout(clearCacheConfirmTimerRef.current);
-            }
-            clearCacheConfirmTimerRef.current = window.setTimeout(() => {
-                setConfirmClearCache(false);
-                clearCacheConfirmTimerRef.current = null;
-            }, 4500);
-            return;
-        }
-
-        if (clearCacheConfirmTimerRef.current !== null) {
-            window.clearTimeout(clearCacheConfirmTimerRef.current);
-            clearCacheConfirmTimerRef.current = null;
-        }
-        setIsClearingCache(true);
-        trackInteraction('clear_pwa_cache', { source: 'settings_data_tab' });
-        await pwaController.clearCache();
-    };
-
-    const handleTriggerUpdateCheck = () => {
-        trackInteraction('manual_pwa_update_check', { source: 'settings_data_tab' });
-        void pwaController.checkUpdate();
-    };
-
-    const handleTriggerInstall = () => {
-        trackInteraction('manual_pwa_install_click', { source: 'settings_data_tab' });
-        void pwaController.triggerInstall();
     };
 
     return (
-        <div className="space-y-6 pb-8">
-            {/* Header + 3-Tab Segmented Bento Control */}
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                <div>
-                    <h1 className="text-xl md:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                        {t('settings.title')}
-                    </h1>
-                    <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400 mt-1">
-                        {t('settings.subtitle')}
-                    </p>
+        <div className="space-y-4 pb-8 max-w-5xl mx-auto">
+            {/* Compact Header + Segmented Navigation Tabs */}
+            <div className="pt-1 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                    <div>
+                        <h1 className="text-lg md:text-2xl font-bold text-text-primary tracking-tight flex items-center gap-2">
+                            <Settings className="text-brand shrink-0" size={20} />
+                            {t('settings.title')}
+                        </h1>
+                        <p className="text-xs text-text-secondary mt-0.5">
+                            {t('settings.subtitle')}
+                        </p>
+                    </div>
+                    <Badge variant="pending" className="font-mono text-[11px] shrink-0">
+                        v{APP_VERSION}
+                    </Badge>
                 </div>
 
+                {/* Segmented Tab Bar */}
                 <div
                     role="tablist"
                     aria-label={t('settings.title')}
-                    className="grid grid-cols-3 p-1 bg-slate-100/90 dark:bg-slate-800/80 backdrop-blur-md rounded-2xl border border-slate-200/70 dark:border-slate-700/60 w-full sm:w-auto sm:min-w-[360px]"
+                    className="grid grid-cols-3 gap-1 p-1 bg-surface-subtle rounded-container border border-border"
                 >
                     {tabs.map((tab, idx) => {
-                        const isSelected = activeTab === tab.id;
+                        const Icon = tab.icon;
+                        const isActive = activeTab === tab.id;
                         return (
                             <button
                                 key={tab.id}
-                                type="button"
-                                ref={(el) => {
-                                    tabRefs.current[tab.id] = el;
-                                }}
-                                role="tab"
                                 id={`settings-tab-${tab.id}`}
-                                aria-selected={isSelected}
+                                role="tab"
+                                type="button"
+                                tabIndex={isActive ? 0 : -1}
+                                aria-selected={isActive}
                                 aria-controls={`settings-panel-${tab.id}`}
-                                tabIndex={isSelected ? 0 : -1}
-                                onClick={() => handleTabChange(tab.id)}
+                                onClick={() => setActiveTab(tab.id)}
                                 onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                                className={`min-h-[44px] px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 transition-all select-none cursor-pointer whitespace-nowrap ${
-                                    isSelected
-                                        ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-xs border border-slate-200/50 dark:border-slate-700/60'
-                                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                                className={`min-h-[40px] px-2 py-2 rounded-control text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+                                    isActive
+                                        ? 'bg-surface text-brand border border-border'
+                                        : 'text-text-secondary hover:text-text-primary'
                                 }`}
                             >
-                                {tab.icon}
-                                <span>{tab.label}</span>
+                                <Icon size={15} className="shrink-0" />
+                                <span className="truncate">{tab.label}</span>
                             </button>
                         );
                     })}
                 </div>
             </div>
 
-            {/* TAB 1: MÔN HỌC (COURSES) */}
-            {activeTab === 'courses' && (
-                <div
-                    role="tabpanel"
-                    id="settings-panel-courses"
-                    aria-labelledby="settings-tab-courses"
-                    className="animate-in fade-in duration-200"
-                >
-                    <div className="space-y-6">
-                        <EndingSoonThresholdCard />
-                        {hasCourses ? (
-                            <>
-                                <AbbreviationsCard onSuccess={showSuccessToast} />
-                                <CourseTypeCard onSuccess={showSuccessToast} />
-                            </>
-                        ) : (
-                            <Card className="p-8 text-center flex flex-col items-center justify-center gap-3">
-                                <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400">
-                                    <BookOpen size={22} />
-                                </div>
-                                <div className="space-y-1 max-w-md">
-                                    <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                                        {t('settings.coursesEmptyTitle', 'Chưa có dữ liệu học phần')}
-                                    </h3>
-                                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                                        {t(
-                                            'settings.coursesEmptyDesc',
-                                            'Tải lên file lịch giảng hoặc tải dữ liệu mẫu để tùy chỉnh tên viết tắt và phân loại Lý thuyết (LT) / Thực hành (TH).'
-                                        )}
-                                    </p>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() => navigate('/')}
-                                    className="mt-1 px-4 h-10 bg-accent-action hover:bg-accent-action-hover text-accent-on-action rounded-xl text-xs font-bold flex items-center gap-2 transition-colors cursor-pointer"
-                                >
-                                    <Upload size={14} />
-                                    {t('nav.changeFile', 'Đổi file lịch')}
-                                </button>
-                            </Card>
-                        )}
-                    </div>
-                </div>
-            )}
-
-            {/* TAB 2: DỮ LIỆU & PWA (DATA & PWA) */}
+            {/* =========================================================
+                TAB 1: DATA & PWA (Appearance, Upload, Backup/Restore, PWA, Danger Zone)
+               ========================================================= */}
             {activeTab === 'data' && (
                 <div
-                    role="tabpanel"
                     id="settings-panel-data"
+                    role="tabpanel"
                     aria-labelledby="settings-tab-data"
-                    className="space-y-5 animate-in fade-in duration-200"
+                    className="space-y-4 animate-in fade-in duration-150"
                 >
-                    {/* System & PWA Offline Cache Bento Card */}
-                    <Card className="p-5 sm:p-6">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-100 dark:border-slate-800/60">
-                            <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-xl bg-accent-50 dark:bg-accent-900/20 text-accent-600 dark:text-accent-400 flex items-center justify-center shrink-0">
-                                    <RefreshCw size={20} strokeWidth={2.2} />
+                    {/* Appearance Switch (Light / Dark mode only — vNext Minimal Academic Utility) */}
+                    <Card className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-10 h-10 rounded-control bg-brand-subtle flex items-center justify-center text-brand shrink-0">
+                                {darkMode ? <Moon size={18} /> : <Sun size={18} />}
+                            </div>
+                            <div className="min-w-0">
+                                <h2 className="text-sm font-bold text-text-primary">
+                                    {t('nav.appearance', 'Giao diện')}
+                                </h2>
+                                <p className="text-xs text-text-secondary mt-0.5 leading-relaxed">
+                                    {t('settings.appearanceDesc', 'Chọn chế độ Sáng hoặc Tối phù hợp với môi trường làm việc.')}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div
+                            role="group"
+                            aria-label={t('nav.appearance', 'Giao diện')}
+                            className="grid grid-cols-2 gap-1 p-1 bg-surface-subtle border border-border rounded-control shrink-0"
+                        >
+                            <button
+                                type="button"
+                                aria-pressed={!darkMode}
+                                onClick={() => setDarkMode(false)}
+                                className={`min-h-[36px] px-3 rounded-[8px] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+                                    !darkMode
+                                        ? 'bg-surface text-brand border border-border'
+                                        : 'text-text-secondary hover:text-text-primary'
+                                }`}
+                            >
+                                <Sun size={14} />
+                                <span>{t('common.lightMode', 'Sáng')}</span>
+                            </button>
+                            <button
+                                type="button"
+                                aria-pressed={darkMode}
+                                onClick={() => setDarkMode(true)}
+                                className={`min-h-[36px] px-3 rounded-[8px] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+                                    darkMode
+                                        ? 'bg-surface text-brand border border-border'
+                                        : 'text-text-secondary hover:text-text-primary'
+                                }`}
+                            >
+                                <Moon size={14} />
+                                <span>{t('common.darkMode', 'Tối')}</span>
+                            </button>
+                        </div>
+                    </Card>
+
+                    {/* Primary Action: Upload New Schedule + Backup/Restore */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+                        {/* Upload New Schedule Card */}
+                        <Card className="flex flex-col justify-between gap-4">
+                            <div className="space-y-3">
+                                <div className="flex items-start gap-3">
+                                    <div className="w-10 h-10 rounded-control bg-brand-subtle flex items-center justify-center text-brand shrink-0">
+                                        <UploadCloud size={20} />
+                                    </div>
+                                    <div className="min-w-0">
+                                        <h2 className="text-sm font-bold text-text-primary">
+                                            {t('app.uploadTitle', 'Tải tệp lịch')}
+                                        </h2>
+                                        <p className="text-xs text-text-secondary mt-0.5 leading-relaxed">
+                                            {t('upload.description')}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {/* Current active schedule summary pill */}
+                                {data?.metadata && (
+                                    <div className="p-3 rounded-control bg-surface-subtle border border-border text-xs space-y-1">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-text-muted font-medium">
+                                                {t('report.teacher', 'Giảng viên')}:
+                                            </span>
+                                            <span className="font-bold text-text-primary truncate">
+                                                {data.metadata.teacher}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-text-muted font-medium">
+                                                {t('nav.semester', 'Học kỳ')}:
+                                            </span>
+                                            <span className="font-semibold text-text-secondary font-mono text-[11px]">
+                                                {data.metadata.semester} ({data.metadata.academicYear})
+                                            </span>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="space-y-2">
+                                {lastScheduleDiff && lastScheduleDiff.entries.length > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={openDiffReview}
+                                        className="w-full min-h-[40px] px-3.5 py-2 bg-surface-subtle hover:bg-brand-subtle border border-border rounded-control text-xs font-semibold text-brand flex items-center justify-between gap-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                                    >
+                                        <span className="flex items-center gap-1.5 truncate">
+                                            <GitCompareArrows size={15} className="shrink-0" />
+                                            <span className="truncate">
+                                                {t('scheduleDiff.settingsCardTitle', 'Thay đổi lịch gần nhất')} ({lastScheduleDiff.entries.length})
+                                            </span>
+                                        </span>
+                                        <ChevronRight size={14} className="shrink-0" />
+                                    </button>
+                                )}
+
+                                <button
+                                    type="button"
+                                    onClick={() => navigate('/', { state: { forceUpload: true } })}
+                                    className="w-full min-h-[42px] px-4 py-2.5 bg-brand-action hover:bg-brand-action-hover text-brand-on-action text-xs font-bold rounded-control transition-colors flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                                >
+                                    <UploadCloud size={16} />
+                                    {t('nav.loadData', 'Nạp dữ liệu')}
+                                </button>
+                            </div>
+                        </Card>
+
+                        {/* Backup & Restore Card */}
+                        <BackupRestoreCard
+                            onSuccess={(msg) => setToast(msg, 'success')}
+                            onError={(msg) => setToast(msg, 'error')}
+                        />
+                    </div>
+
+                    {/* PWA & Offline Cache Status Card */}
+                    <Card>
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 mb-3 border-b border-border">
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-9 h-9 rounded-control bg-surface-subtle border border-border flex items-center justify-center text-text-secondary shrink-0">
+                                    <Smartphone size={18} />
                                 </div>
                                 <div>
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                        <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                                            {t('settings.pwaCache.title', 'Bộ nhớ đệm PWA & Đồng bộ Offline')}
-                                        </h3>
-                                        <Badge
-                                            variant={isOnline ? 'live' : 'info'}
-                                            className="text-[10px] py-0.5 px-2 flex items-center gap-1"
-                                        >
-                                            {isOnline ? <Wifi size={10} /> : <WifiOff size={10} />}
-                                            {isOnline
-                                                ? t('settings.pwaCache.online', 'Trực tuyến')
-                                                : t('settings.pwaCache.offline', 'Ngoại tuyến (100% Offline Ready)')}
-                                        </Badge>
-                                    </div>
-                                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                        {t(
-                                            'settings.pwaCache.subtitle',
-                                            'Làm mới giao diện đã lưu trong Service Worker mà vẫn giữ nguyên 100% lịch giảng dạy của bạn.'
-                                        )}
+                                    <h2 className="text-sm font-bold text-text-primary">
+                                        {t('settings.pwaCache.title')}
+                                    </h2>
+                                    <p className="text-[11px] text-text-secondary">
+                                        {t('settings.pwaCache.subtitle')}
                                     </p>
                                 </div>
                             </div>
-                            <span className="text-[11px] font-mono font-bold text-slate-400 dark:text-slate-500 shrink-0">
-                                SW v{APP_VERSION}
-                            </span>
+                            <Badge variant={isOnline ? 'live' : 'info'} showDot className="self-start sm:self-center">
+                                {isOnline ? t('settings.pwaCache.online') : t('settings.pwaCache.offline')}
+                            </Badge>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                            {/* Update / Sync Button */}
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            {!isInstalled && (
+                                <button
+                                    type="button"
+                                    onClick={handleInstallClick}
+                                    className="min-h-[40px] px-3.5 py-2 bg-brand-action hover:bg-brand-action-hover text-brand-on-action text-xs font-bold rounded-control transition-colors flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                                >
+                                    <Download size={14} strokeWidth={2.5} />
+                                    {t('pwa.install_app', 'Cài đặt ứng dụng')}
+                                </button>
+                            )}
+
                             <button
                                 type="button"
-                                onClick={handleTriggerUpdateCheck}
-                                className="w-full min-h-[44px] px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center gap-2 text-xs font-bold transition-colors cursor-pointer"
+                                onClick={handleCheckForUpdates}
+                                disabled={isChecking}
+                                className={`min-h-[40px] px-3.5 py-2 text-xs font-bold rounded-control transition-colors flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+                                    needUpdate
+                                        ? 'bg-brand-action hover:bg-brand-action-hover text-brand-on-action'
+                                        : 'bg-surface-subtle hover:bg-border/40 text-text-primary border border-border'
+                                } ${isChecking ? 'opacity-70 cursor-wait' : ''}`}
                             >
-                                <RefreshCw size={15} />
-                                {isOnline ? t('pwa.update_check', 'Cập nhật/Đồng bộ') : t('about.reloadApp', 'Tải lại ứng dụng')}
+                                <RefreshCw size={14} className={isChecking ? 'animate-spin' : ''} />
+                                {isChecking
+                                    ? t('pwa.checking')
+                                    : needUpdate
+                                      ? t('pwa.reloadButton')
+                                      : t('pwa.update_check')}
                             </button>
 
-                            {/* Clear Cache Button (2-step safe confirmation) */}
                             <button
                                 type="button"
-                                onClick={handleTriggerClearCache}
+                                onClick={handleClearCacheClick}
                                 disabled={isClearingCache}
-                                className={`w-full min-h-[44px] px-4 rounded-xl flex items-center justify-center gap-2 text-xs font-bold transition-all cursor-pointer disabled:opacity-50 ${
+                                className={`min-h-[40px] px-3.5 py-2 text-xs font-bold rounded-control transition-colors flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                                     confirmClearCache
-                                        ? 'bg-red-600 hover:bg-red-700 text-white shadow-sm'
-                                        : 'text-amber-700 dark:text-amber-300 bg-amber-50/80 dark:bg-amber-950/30 hover:bg-amber-100 dark:hover:bg-amber-900/40 border border-amber-200/60 dark:border-amber-800/50'
+                                        ? 'bg-red-600 hover:bg-red-700 text-white'
+                                        : 'bg-surface hover:bg-danger-subtle text-danger border border-border'
                                 }`}
                             >
-                                {confirmClearCache ? <AlertTriangle size={15} /> : <Trash2 size={15} />}
                                 {isClearingCache
-                                    ? t('settings.pwaCache.clearing', 'Đang xóa cache...')
+                                    ? t('settings.pwaCache.clearing')
                                     : confirmClearCache
                                       ? t('settings.pwaCache.confirmClear', 'Bấm lần nữa để xóa Cache')
                                       : t('settings.pwaCache.clearBtn', 'Xóa bộ nhớ đệm (Clear Cache)')}
                             </button>
-
-                            {/* Install PWA Button */}
-                            {!isStandalone ? (
-                                <button
-                                    type="button"
-                                    onClick={handleTriggerInstall}
-                                    className="w-full min-h-[44px] px-4 rounded-xl bg-accent-action hover:bg-accent-action-hover text-accent-on-action flex items-center justify-center gap-2 text-xs font-bold transition-colors shadow-sm cursor-pointer"
-                                >
-                                    <Download size={15} />
-                                    {t('pwa.install_app', 'Cài đặt ứng dụng')}
-                                </button>
-                            ) : (
-                                <div className="min-h-[44px] px-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-800/40 flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                                    <Check size={15} />
-                                    {t('settings.pwaCache.installed', 'Đã cài đặt PWA')}
-                                </div>
-                            )}
                         </div>
                     </Card>
 
-                    {/* Mobile Quick Import (Bookmarklet, Apple Shortcuts & Clipboard) */}
-                    <MobileQuickImportCard
-                        onImportContent={handleQuickImportContent}
-                        onRequestManualPaste={() => navigate('/', { state: { forceUpload: true } })}
-                        isProcessing={isProcessingSchedule}
-                    />
-
-                    {/* Latest Schedule Diff Review Trigger (only when matching active teacher & semester) */}
-                    {matchingLastDiff && lastDiffSummary && (
-                        <button
-                            type="button"
-                            onClick={() => {
-                                trackInteraction('open_saved_schedule_diff');
-                                openDiffReview();
-                            }}
-                            className="w-full min-h-[64px] p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-accent-300 dark:hover:border-accent-700 shadow-xs flex items-center justify-between gap-3 text-left transition-all group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
-                        >
-                            <div className="flex items-center gap-3 min-w-0">
-                                <div className="w-10 h-10 rounded-xl bg-accent-50 dark:bg-accent-900/20 text-accent-600 dark:text-accent-400 flex items-center justify-center shrink-0">
-                                    <GitCompareArrows size={19} strokeWidth={2.2} />
-                                </div>
-                                <div className="min-w-0">
-                                    <div className="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
-                                        {t('scheduleDiff.settingsCardTitle', 'Thay đổi lịch gần nhất')}
-                                    </div>
-                                    <div className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 truncate font-num tabular-nums">
-                                        {lastDiffSummary.total === 0
-                                            ? t('scheduleDiff.settingsCardNoChanges', 'Không có thay đổi so với bản trước')
-                                            : [
-                                                  new Date(matchingLastDiff.comparedAt).toLocaleString(
-                                                      i18n.language.startsWith('en') ? 'en-US' : 'vi-VN',
-                                                      {
-                                                          day: '2-digit',
-                                                          month: '2-digit',
-                                                          hour: '2-digit',
-                                                          minute: '2-digit',
-                                                          hour12: false,
-                                                      }
-                                                  ),
-                                                  lastDiffSummary.modified > 0
-                                                      ? t('scheduleDiff.inlineModified', {
-                                                            count: lastDiffSummary.modified,
-                                                            defaultValue: `${lastDiffSummary.modified} đổi lịch`,
-                                                        })
-                                                      : null,
-                                                  lastDiffSummary.added > 0
-                                                      ? t('scheduleDiff.inlineAdded', {
-                                                            count: lastDiffSummary.added,
-                                                            defaultValue: `+${lastDiffSummary.added} thêm`,
-                                                        })
-                                                      : null,
-                                                  lastDiffSummary.removed > 0
-                                                      ? t('scheduleDiff.inlineRemoved', {
-                                                            count: lastDiffSummary.removed,
-                                                            defaultValue: `−${lastDiffSummary.removed} hủy`,
-                                                        })
-                                                      : null,
-                                              ]
-                                                  .filter(Boolean)
-                                                  .join(' · ')}
-                                    </div>
-                                </div>
-                            </div>
-                            <ChevronRight
-                                size={18}
-                                className="text-slate-400 group-hover:text-accent-600 dark:group-hover:text-accent-400 group-hover:translate-x-0.5 transition-all shrink-0"
-                            />
-                        </button>
-                    )}
-
-                    {/* Backup/Restore & Danger Zone Bento Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
-                        <BackupRestoreCard onSuccess={showSuccessToast} onError={showErrorToast} />
-                        <DangerZoneCard />
-                    </div>
+                    {/* Danger Zone */}
+                    <DangerZoneCard onResetAll={handleResetAll} />
                 </div>
             )}
 
-            {/* TAB 3: THÔNG TIN (INFO) */}
-            {activeTab === 'info' && (
+            {/* =========================================================
+                TAB 2: COURSES & RULES (Ending Soon Threshold, Abbrev, LT/TH)
+               ========================================================= */}
+            {activeTab === 'courses' && (
                 <div
+                    id="settings-panel-courses"
                     role="tabpanel"
-                    id="settings-panel-info"
-                    aria-labelledby="settings-tab-info"
-                    className="space-y-4 animate-in fade-in duration-200"
+                    aria-labelledby="settings-tab-courses"
+                    className="space-y-4 animate-in fade-in duration-150"
                 >
-                    {/* Compact App Identity Bento Card */}
-                    <Card className="p-5 sm:p-6">
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                            <div className="flex items-center gap-3.5">
-                                <div className="w-12 h-12 rounded-2xl bg-accent-50 dark:bg-slate-800 border border-accent-100 dark:border-slate-700 flex items-center justify-center shadow-xs shrink-0">
-                                    <img src="/favicon.svg" alt="TdyTime Logo" className="w-8 h-8" />
+                    {/* Compact inline Ending Soon Threshold row */}
+                    <Card>
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="flex items-start gap-2.5">
+                                <div className="w-8 h-8 rounded-control bg-brand-subtle flex items-center justify-center text-brand shrink-0 mt-0.5">
+                                    <BellRing size={16} />
                                 </div>
                                 <div>
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                        <h3 className="text-base font-black text-slate-900 dark:text-white tracking-tight">
-                                            TdyTime
-                                        </h3>
-                                        <Badge variant="info" className="text-[10px] py-0.5 px-2">
-                                            v{APP_VERSION}
-                                        </Badge>
-                                    </div>
-                                    <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mt-0.5">
-                                        {t('about.tagline', 'Your Time Your Today')}
+                                    <h2 className="text-sm font-bold text-text-primary">
+                                        {t('settings.endingSoon.title')}
+                                    </h2>
+                                    <p className="text-xs text-text-secondary mt-0.5">
+                                        {t('settings.endingSoon.description')}
                                     </p>
                                 </div>
                             </div>
-
-                            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                                <a
-                                    href={APP_LINKS.mailto}
-                                    title={APP_LINKS.email}
-                                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-accent-50 dark:hover:bg-accent-900/20 text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-accent-600 dark:hover:text-accent-400 transition-colors"
-                                >
-                                    <Mail size={14} />
-                                    <span>Email</span>
-                                </a>
-                                <a
-                                    href={APP_LINKS.github}
-                                    title={APP_LINKS.github}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-accent-50 dark:hover:bg-accent-900/20 text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-accent-600 dark:hover:text-accent-400 transition-colors"
-                                >
-                                    <Code2 size={14} />
-                                    <span>GitHub</span>
-                                </a>
-                                <a
-                                    href={APP_LINKS.web}
-                                    title={APP_LINKS.web}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-accent-50 dark:hover:bg-accent-900/20 text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-accent-600 dark:hover:text-accent-400 transition-colors"
-                                >
-                                    <Globe size={14} />
-                                    <span>Web</span>
-                                </a>
+                            <div className="sm:w-72 shrink-0">
+                                <EndingSoonThresholdCard />
                             </div>
                         </div>
-
-                        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800/60">
-                            {t('about.description')}
-                        </p>
                     </Card>
 
-                    {/* Interactive Bento Modal Trigger Rows */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setActiveModal('periods');
-                                trackInteraction('open_settings_modal', { modal: 'periods' });
-                            }}
-                            className="min-h-[64px] p-4 rounded-2xl bg-white/95 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-accent-300 dark:hover:border-accent-700 shadow-xs flex items-center justify-between gap-3 text-left transition-all group cursor-pointer"
-                        >
-                            <div className="flex items-center gap-3 min-w-0">
-                                <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                                    <Clock size={19} strokeWidth={2.2} />
-                                </div>
-                                <div className="min-w-0">
-                                    <div className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
-                                        {t('about.periodStandards')}
-                                    </div>
-                                    <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                                        {t('about.note')}
-                                    </div>
-                                </div>
-                            </div>
-                            <ChevronRight
-                                size={18}
-                                className="text-slate-400 group-hover:text-accent-600 dark:group-hover:text-accent-400 group-hover:translate-x-0.5 transition-all shrink-0"
+                    {/* Course Abbreviations & LT/TH Classification side-by-side on desktop */}
+                    {data && data.allCourses.length > 0 ? (
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+                            <AbbreviationsCard
+                                courses={data.allCourses}
+                                abbrevMap={abbreviations}
+                                onSave={handleSaveAbbrev}
+                                onReset={handleResetAbbrev}
                             />
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setActiveModal('changelog');
-                                trackInteraction('open_settings_modal', { modal: 'changelog' });
-                            }}
-                            className="min-h-[64px] p-4 rounded-2xl bg-white/95 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-accent-300 dark:hover:border-accent-700 shadow-xs flex items-center justify-between gap-3 text-left transition-all group cursor-pointer"
-                        >
-                            <div className="flex items-center gap-3 min-w-0">
-                                <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                                    <Sparkles size={19} strokeWidth={2.2} />
-                                </div>
-                                <div className="min-w-0">
-                                    <div className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
-                                        {t('about.changelog')}
-                                    </div>
-                                    <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                                        v{APP_VERSION} • {t('about.tagline', 'Your Time Your Today')}
-                                    </div>
-                                </div>
-                            </div>
-                            <ChevronRight
-                                size={18}
-                                className="text-slate-400 group-hover:text-accent-600 dark:group-hover:text-accent-400 group-hover:translate-x-0.5 transition-all shrink-0"
+                            <CourseTypeCard
+                                courses={data.allCourses}
+                                typeMap={overrides}
+                                onSave={handleSaveType}
+                                onReset={handleResetType}
                             />
-                        </button>
-                    </div>
+                        </div>
+                    ) : (
+                        <Card className="text-center py-8 space-y-1.5">
+                            <h3 className="text-sm font-bold text-text-primary">
+                                {t('settings.coursesEmptyTitle')}
+                            </h3>
+                            <p className="text-xs text-text-secondary max-w-md mx-auto">
+                                {t('settings.coursesEmptyDesc')}
+                            </p>
+                        </Card>
+                    )}
                 </div>
             )}
 
-            {/* On-Demand Accessible Modal Dialog for Period Standards & Changelog */}
-            {activeModal && (
+            {/* =========================================================
+                TAB 3: INFO & STANDARDS (Period Standards, Changelog, Contact)
+               ========================================================= */}
+            {activeTab === 'info' && (
+                <div
+                    id="settings-panel-info"
+                    role="tabpanel"
+                    aria-labelledby="settings-tab-info"
+                    className="space-y-4 animate-in fade-in duration-150"
+                >
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {/* Period Standards Trigger Card */}
+                        <button
+                            type="button"
+                            onClick={() => setShowPeriods(true)}
+                            className="w-full text-left p-4 rounded-container bg-surface border border-border hover:border-border-strong transition-colors flex items-center justify-between gap-3 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                        >
+                            <div className="flex items-center gap-3 min-w-0">
+                                <div className="w-10 h-10 rounded-control bg-brand-subtle flex items-center justify-center text-brand shrink-0">
+                                    <Clock size={18} />
+                                </div>
+                                <div className="min-w-0">
+                                    <h3 className="text-sm font-bold text-text-primary truncate">
+                                        {t('about.periodStandards', 'Quy chuẩn thời gian tiết giảng')}
+                                    </h3>
+                                    <p className="text-xs text-text-secondary truncate mt-0.5">
+                                        {t('about.note')}
+                                    </p>
+                                </div>
+                            </div>
+                            <ChevronRight
+                                size={16}
+                                className="text-text-muted group-hover:text-brand shrink-0 transition-transform group-hover:translate-x-0.5"
+                            />
+                        </button>
+
+                        {/* Changelog Trigger Card */}
+                        <button
+                            type="button"
+                            onClick={() => setShowChangelog(true)}
+                            className="w-full text-left p-4 rounded-container bg-surface border border-border hover:border-border-strong transition-colors flex items-center justify-between gap-3 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                        >
+                            <div className="flex items-center gap-3 min-w-0">
+                                <div className="w-10 h-10 rounded-control bg-brand-subtle flex items-center justify-center text-brand shrink-0">
+                                    <Sparkles size={18} />
+                                </div>
+                                <div className="min-w-0">
+                                    <h3 className="text-sm font-bold text-text-primary truncate">
+                                        {t('about.changelog', 'Changelog')} (v{APP_VERSION})
+                                    </h3>
+                                    <p className="text-xs text-text-secondary truncate mt-0.5">
+                                        {t('about.description')}
+                                    </p>
+                                </div>
+                            </div>
+                            <ChevronRight
+                                size={16}
+                                className="text-text-muted group-hover:text-brand shrink-0 transition-transform group-hover:translate-x-0.5"
+                            />
+                        </button>
+                    </div>
+
+                    {/* About & Contact Card */}
+                    <Card className="text-center space-y-4">
+                        <div>
+                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-control bg-brand-subtle text-brand text-xs font-bold mb-2">
+                                TdyTime v{APP_VERSION}
+                            </div>
+                            <p className="text-xs text-text-secondary max-w-md mx-auto">
+                                {t('common.copyright')}
+                            </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-center gap-2">
+                            <a
+                                href="mailto:tdyphan@gmail.com"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-control bg-surface-subtle hover:bg-brand-subtle border border-border text-text-secondary hover:text-brand text-xs font-semibold transition-colors"
+                            >
+                                <Mail size={14} /> Email
+                            </a>
+                            <a
+                                href="https://github.com/rinaheart/tdytime"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-control bg-surface-subtle hover:bg-brand-subtle border border-border text-text-secondary hover:text-brand text-xs font-semibold transition-colors"
+                            >
+                                <Code2 size={14} /> GitHub
+                            </a>
+                            <a
+                                href="https://time.tdy.io.vn/"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-control bg-surface-subtle hover:bg-brand-subtle border border-border text-text-secondary hover:text-brand text-xs font-semibold transition-colors"
+                            >
+                                <Globe size={14} /> Web
+                            </a>
+                        </div>
+                    </Card>
+                </div>
+            )}
+
+            {/* =========================================================
+                MODALS: Period Standards & Changelog
+               ========================================================= */}
+            {showPeriods && (
                 <div
                     role="dialog"
                     aria-modal="true"
-                    aria-labelledby="settings-modal-title"
-                    onClick={() => setActiveModal(null)}
-                    className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
+                    aria-labelledby="period-standards-modal-title"
+                    onClick={() => setShowPeriods(false)}
+                    className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
                 >
                     <div
                         onClick={(e) => e.stopPropagation()}
-                        className="w-full max-w-3xl max-h-[85vh] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col animate-in zoom-in-95 duration-200"
+                        className="bg-surface w-full max-w-2xl rounded-dialog shadow-modal border border-border overflow-hidden flex flex-col max-h-[85vh]"
                     >
-                        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-                            <h2
-                                id="settings-modal-title"
-                                className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider"
-                            >
-                                {activeModal === 'periods'
-                                    ? t('about.periodStandards')
-                                    : `${t('about.changelog')} (v${APP_VERSION})`}
-                            </h2>
+                        <div className="p-5 border-b border-border flex items-center justify-between bg-surface-subtle">
+                            <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-control bg-brand-subtle flex items-center justify-center text-brand">
+                                    <Clock size={20} />
+                                </div>
+                                <div>
+                                    <h3
+                                        id="period-standards-modal-title"
+                                        className="font-bold text-text-primary leading-tight"
+                                    >
+                                        {t('about.periodStandards', 'Quy chuẩn thời gian tiết giảng')}
+                                    </h3>
+                                </div>
+                            </div>
                             <button
                                 type="button"
-                                onClick={() => setActiveModal(null)}
+                                onClick={() => setShowPeriods(false)}
                                 aria-label={t('common.close', 'Đóng')}
-                                className="p-1.5 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                className="w-8 h-8 rounded-control flex items-center justify-center text-text-muted hover:bg-surface hover:text-text-primary transition-colors cursor-pointer"
                             >
                                 <X size={18} />
                             </button>
                         </div>
-                        <div className="p-5 sm:p-6 overflow-y-auto custom-scrollbar">
-                            {activeModal === 'periods' ? (
-                                <PeriodStandardsCard hideHeader />
-                            ) : (
-                                <AboutCard hideHeader />
-                            )}
+
+                        <div className="flex-1 overflow-y-auto p-5 custom-scrollbar">
+                            <PeriodStandardsCard />
+                        </div>
+
+                        <div className="p-4 border-t border-border bg-surface-subtle text-center">
+                            <button
+                                type="button"
+                                onClick={() => setShowPeriods(false)}
+                                className="px-6 py-2 bg-brand-action hover:bg-brand-action-hover text-brand-on-action text-xs font-bold rounded-control transition-colors cursor-pointer"
+                            >
+                                {t('common.close')}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {showChangelog && (
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="changelog-modal-title"
+                    onClick={() => setShowChangelog(false)}
+                    className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
+                >
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="bg-surface w-full max-w-lg rounded-dialog shadow-modal border border-border overflow-hidden flex flex-col max-h-[80vh]"
+                    >
+                        <div className="p-5 border-b border-border flex items-center justify-between bg-surface-subtle">
+                            <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-control bg-brand-subtle flex items-center justify-center text-brand">
+                                    <Sparkles size={20} />
+                                </div>
+                                <div>
+                                    <h3
+                                        id="changelog-modal-title"
+                                        className="font-bold text-text-primary leading-tight"
+                                    >
+                                        {t('about.changelog', 'Changelog')}
+                                    </h3>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setShowChangelog(false)}
+                                aria-label={t('common.close', 'Đóng')}
+                                className="w-8 h-8 rounded-control flex items-center justify-center text-text-muted hover:bg-surface hover:text-text-primary transition-colors cursor-pointer"
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar">
+                            {Array.isArray(changelogItems) &&
+                                changelogItems.map((ver, idx) => (
+                                    <div
+                                        key={ver.version}
+                                        className="relative pl-6 border-l-2 border-border last:border-transparent pb-1"
+                                    >
+                                        <div
+                                            className={`absolute -left-[9px] top-0 w-4 h-4 rounded-full border-2 border-surface ${
+                                                idx === 0
+                                                    ? 'bg-brand-action ring-4 ring-brand-subtle'
+                                                    : 'bg-text-muted'
+                                            }`}
+                                        />
+
+                                        <div className="flex items-center justify-between mb-2">
+                                            <div className="flex items-center gap-2">
+                                                <span
+                                                    className={`text-sm font-bold tracking-tight ${
+                                                        idx === 0 ? 'text-brand' : 'text-text-primary'
+                                                    }`}
+                                                >
+                                                    {ver.version}
+                                                </span>
+                                            </div>
+                                            <span className="text-[11px] font-medium text-text-muted flex items-center gap-1">
+                                                <Tag size={10} /> {ver.date}
+                                            </span>
+                                        </div>
+
+                                        <ul className="space-y-2">
+                                            {ver.changes.map((change, cIdx) => (
+                                                <li
+                                                    key={cIdx}
+                                                    className="text-xs text-text-secondary leading-relaxed flex items-start gap-2"
+                                                >
+                                                    <CheckCircle2
+                                                        size={13}
+                                                        className="text-success shrink-0 mt-0.5"
+                                                    />
+                                                    <span>{change}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                ))}
+                        </div>
+
+                        <div className="p-4 border-t border-border bg-surface-subtle text-center">
+                            <button
+                                type="button"
+                                onClick={() => setShowChangelog(false)}
+                                className="px-6 py-2 bg-brand-action hover:bg-brand-action-hover text-brand-on-action text-xs font-bold rounded-control transition-colors cursor-pointer"
+                            >
+                                {t('common.close')}
+                            </button>
                         </div>
                     </div>
                 </div>

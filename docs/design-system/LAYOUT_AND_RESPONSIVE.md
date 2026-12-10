@@ -1,70 +1,60 @@
-# TdyTime Layout & Responsive Guidelines
+# TdyTime Layout & Responsive Guidelines (vNext)
 
-Tài liệu này hợp nhất các quy chuẩn về **Bố cục (Layout), Khoảng cách (Spacing) và Chiến lược Đáp ứng theo Tác vụ (Task-Driven Responsive Design)** của **TdyTime (`v2026.11.24`)**.
+Tài liệu này hợp nhất các quy chuẩn về **Bố cục Phẳng (Flat Layout), Khoảng cách (Spacing) và Chiến lược Đáp ứng theo Tác vụ (Task-Driven Responsive Design)** của **TdyTime (`Design System vNext — Minimal Academic Utility`)**.
 
 ---
 
-## 1. Cấu trúc Khung Ứng dụng (Application Shell — `AppLayout.tsx`)
+## 1. Cấu trúc Khung Ứng dụng Phẳng (Application Shell — `AppLayout.tsx`)
 
-TdyTime sử dụng cấu trúc khung đơn nhất (`src/app/layout/AppLayout.tsx`) thích ứng tự động giữa Desktop và Mobile quanh điểm gãy `md` (`768px`):
+TdyTime sử dụng cấu trúc khung phẳng tách lớp rõ ràng giữa nền canvas (`bg-background`: `#F8FAFC` Light / `#0B1220` Dark) và các bề mặt điều hướng (`bg-surface`: `#FFFFFF` Light / `#111C2E` Dark) qua đường kẻ `1px border-border`, không dùng bóng đổ trang trí:
 
 | Thành phần | Mobile (`< 768px`) | Desktop (`md: >= 768px`) |
 | :--- | :--- | :--- |
-| **Top Header** | `fixed top-0 h-12 z-40` — Hiển thị Logo, Tên giảng viên, Học kỳ, `LanguagePicker`, `ThemePicker`, nút Đổi giao diện Sáng/Tối. | `fixed top-0 h-14 z-40` — Tích hợp thêm thanh điều hướng ngang 5 tab chính (`Hôm nay`, `Tuần`, `Học kỳ`, `Lịch thi`, `Thống kê`) + nút `Cài đặt`. |
-| **Main Viewport** | `max-w-7xl mx-auto px-3.5 pt-16 pb-20` (Chừa khoảng trống an toàn cho thanh điều hướng đáy). | `max-w-7xl mx-auto px-6 pt-20 pb-8`. |
-| **Bottom Navigation** | `fixed bottom-0 h-14 z-40 pb-safe` — Thanh 5 tab nổi trong vùng ngón tay cái (Thumb Zone) kèm chỉ báo `w-5 h-0.5 bg-accent-600`. | Ẩn hoàn toàn (`md:hidden`). |
+| **Top Header** | `fixed top-0 h-12 z-40 bg-surface border-b border-border` — Hiển thị Logo `#113377`, Tên giảng viên, Học kỳ, nút chuyển ngôn ngữ (`Globe`) và nút chế độ Sáng/Tối (`Sun`/`Moon`). Không có `ThemePicker`. | `fixed top-0 h-14 z-40 bg-surface border-b border-border` — Tích hợp nút đóng/mở Sidebar và thông tin học kỳ hiện tại. |
+| **Desktop Sidebar** | Ẩn hoàn toàn (`hidden md:flex`). | Cố định bên trái (`w-56` hoặc thu gọn `w-16`), nền `bg-surface border-r border-border`, mục đang chọn nhấn bằng `bg-brand-subtle text-brand font-semibold`. |
+| **Main Viewport** | `bg-background px-3 pt-[60px] pb-24` (Tối ưu cho độ rộng `360px`, chừa khoảng trống an toàn cho BottomNav). | `bg-background px-6 lg:px-8 pt-[76px] pb-10`. |
+| **Mobile BottomNav** | `fixed bottom-0 h-16 z-40 bg-surface border-t border-border pb-safe` — Thanh 6 mục điều hướng vùng ngón tay cái (`min-h-[44px]`), mục active dùng `text-brand` (`#113377` Light / `#7A9CE0` Dark) + vạch chỉ báo `w-5 h-0.5 bg-brand`. | Ẩn hoàn toàn (`md:hidden`). |
 
 ---
 
-## 2. Thích ứng theo Tác vụ (Responsive by Task)
+## 2. Thích ứng theo Tác vụ & Chuẩn Mobile `360px` (Responsive by Task)
 
-Nguyên tắc đáp ứng của TdyTime không chỉ là thu nhỏ phần tử khi màn hình hẹp lại, mà là **chuyển đổi mô hình hiển thị theo tác vụ của người dùng trên thiết bị đó**:
+Nguyên tắc đáp ứng của TdyTime chuyển đổi mô hình trình bày theo ngữ cảnh sử dụng thực tế trên từng thiết bị và đảm bảo **không tràn ngang (`scrollWidth <= innerWidth`) ở độ rộng `360px`**:
 
-### 2.1. Lịch Tuần & Học Kỳ (`WeekTableLayout` ↔ `WeekCardLayout`)
-- **Tác vụ Desktop (Đối chiếu toàn cảnh 7 ngày)**:
-  - Mặc định hiển thị `WeekTableLayout` (`src/views/shared/WeekTableLayout.tsx`) — Bảng ma trận 7 cột (Thứ Hai → Chủ Nhật) × 3 hàng ca học (`S` / `C` / `T`).
-  - Cột Chủ Nhật tự động thu gọn về `80px` nếu không có tiết giảng để nhường diện tích cho 6 ngày trong tuần.
-  - Cột ngày hôm nay được đánh dấu nổi bật bằng `bg-accent-action text-accent-on-action`.
-- **Tác vụ Mobile (Cuộn đọc nhanh bằng một tay)**:
-  - Mặc định chuyển sang `WeekCardLayout` (`src/views/shared/WeekCardLayout.tsx`) — Danh sách thẻ xếp dọc theo từng ngày có lịch, giúp đọc trọn vẹn tên môn học và phòng học mà không phải cuộn ngang.
-  - Người dùng vẫn có thể chủ động chuyển đổi qua lại giữa 2 chế độ (`Dọc` / `Ngang`) bằng nút chuyển đổi trên `WeekNavigation`.
+### 2.1. Lịch Hôm nay & Tên Học phần Dài (`TodayView.tsx` & `SessionCard.tsx`)
+- Tên học phần dài trên màn hình di động `360px` sử dụng `line-clamp-2` kết hợp tên viết tắt tùy chỉnh (khi bật chế độ viết tắt) và thuộc tính `title={session.courseName}` để xem đầy đủ.
+- Thẻ `NextTeachingSection` sử dụng khung phẳng `1px border-border` kèm vạch nhấn trái `3px` màu `brand` (`border-l-[3px] border-l-brand`), giúp nhận diện tức thì mà không làm dày khung thẻ.
 
-### 2.2. Bảng Tùy chỉnh Môn học trong Cài đặt (`CourseTypeCard.tsx` & `AbbreviationsCard.tsx`)
-- **Trên Desktop (`sm: >= 640px`)**: Hiển thị đầy đủ các cột `STT`, `Tên học phần`, `Mã nhóm`, `Lớp`, `Nhóm`, `Hình thức (LT/TH)`.
-- **Trên Mobile (`< 640px`)**: Ẩn các cột phụ (`hidden sm:table-cell`) và gộp thông tin `Mã nhóm • Lớp • Nhóm` thành một dòng metadata gọn gàng ngay bên dưới tên môn học, loại bỏ hoàn toàn hiện tượng tràn bảng ngang.
+### 2.2. Lịch Tuần & Học Kỳ (`WeekTableLayout` ↔ `WeekCardLayout`)
+- **Tác vụ Desktop (`WeekTableLayout.tsx`)**:
+  - Bảng ma trận 7 cột (Thứ Hai → Chủ Nhật) × 3 hàng ca học với nhãn chữ trung tính rõ ràng (`Sáng`, `Chiều`, `Tối` — cỡ chữ `>= 11px`, bỏ hoàn toàn các nút tròn gradient màu ca `S`/`C`/`T` và chữ `text-[8px]`).
+  - Cột ngày hôm nay được đánh dấu bằng tiêu đề `bg-brand-action text-brand-on-action` và nền cột `bg-brand-subtle/30`.
+- **Tác vụ Mobile (`WeekCardLayout.tsx`)**:
+  - Tự động chuyển sang danh sách thẻ xếp dọc theo từng ngày có lịch, phân nhóm ca học bằng tiêu đề chữ trung tính `text-text-secondary`, giúp đọc trọn vẹn trên màn hình `360px` bằng một tay.
 
-### 2.3. Lịch Coi Thi (`ExamView.tsx`)
-- Hỗ trợ chuyển đổi giữa chế độ **Thẻ (Card View)** và **Bảng 2 Cột (Flexbox Two-Row Table View)** với chiều cao hàng tối thiểu `min-h-[52px]` và cột Giờ/Phòng cố định `w-[60px] font-num` căn phải, đảm bảo không xảy ra dịch chuyển bố cục (CLS = 0) trên màn hình hẹp `320px–390px`.
+### 2.3. Thống kê & Biểu đồ Đơn sắc (`StatisticsView.tsx`)
+- **StatsHeader**: Lưới 4 thẻ KPI phẳng (`grid-cols-2 lg:grid-cols-4`), số liệu tĩnh hiển thị bằng mực chính `text-text-primary font-num`.
+- **GroupProgressCard**: Bảo toàn bảng 4 cột có sắp xếp (`Lớp / Nhóm`, `Tiến độ`, `Trạng thái`, `Tuần kết thúc`) với chữ trạng thái ngữ nghĩa phẳng và nhãn nội tuyến `· TH`.
+- **HeatmapChart & TeachingStructureCard**: Sử dụng thang cường độ đơn sắc `surface-subtle` ⟶ `--brand-chart` (`#2B529E` / `#113377` trên Light và `#7A9CE0` trên Dark), hỗ trợ cuộn ngang có thanh cuộn mảnh `.scrollbar-mobile-visible` trên màn hình hẹp.
 
----
-
-## 3. Phạm vi Áp dụng các Pattern Bố cục Đặc thù (Scoped Layout Patterns)
-
-Để giữ giao diện tinh gọn và tự nhiên, các pattern bố cục nâng cao chỉ được sử dụng đúng nơi có nhu cầu thực tế:
-
-1. **Segmented Focus (Thanh chuyển đổi 3 Tab)**:
-   - **Phạm vi áp dụng**: Chỉ áp dụng cho các màn hình tổng hợp đa chiều có nguy cơ gây quá tải DOM/cuộn dài là `StatisticsView` (`Tổng quan`, `Xu hướng`, `Lớp & Phòng`) và `SettingsView` (`Dữ liệu & PWA`, `Môn học`, `Thông tin`).
-   - **Không bắt buộc toàn cục**: Các màn hình tác vụ trực tiếp như `TodayView`, `WeeklyView`, `SemesterView`, `ExamView` giữ nguyên cấu trúc một luồng thẳng đứng trực quan.
-2. **Bento Metric Grid**:
-   - **Phạm vi áp dụng**: Sử dụng cho cụm 4 chỉ số tổng quan trong `StatisticsView` (`grid-cols-2 lg:grid-cols-4`) và lưới thẻ cài đặt trong `SettingsView`. Không dùng để mô tả toàn bộ ứng dụng.
-3. **Horizontal Scroll Containers (`.scrollbar-mobile-visible`)**:
-   - Chỉ sử dụng cho biểu đồ nhiệt học kỳ 15–20 tuần (`HeatmapChart.tsx`) kèm căn lề trái trên di động (`justify-start sm:justify-center`) để không bị cắt mất các tuần đầu tiên.
+### 2.4. Cài đặt & So sánh Lịch (`SettingsView.tsx` & `ScheduleDiffModal.tsx`)
+- **SettingsView**: Tổ chức thành 3 tab phân đoạn (`Dữ liệu & PWA`, `Học phần & Quy tắc`, `Thông tin`); đầu tab `Dữ liệu & PWA` tích hợp công tắc **Giao diện hiển thị (Sáng / Tối)** 2 trạng thái gọn gàng (`role="group"`).
+- **ScheduleDiffModal**: Hiển thị dạng Bottom Sheet (`rounded-t-dialog`) trên mobile và hộp thoại căn giữa (`sm:rounded-dialog`) trên desktop, gộp số lượng thay đổi vào một hàng nút lọc không cuộn và trình bày từng buổi thay đổi trên 2 dòng padat dễ quét.
 
 ---
 
-## 4. Hệ thống Khoảng cách, Z-Index & Safe Area
+## 3. Hệ thống Khoảng cách, Z-Index & Safe Area
 
-### 4.1. Thang Khoảng cách Chuẩn (4px Grid)
+### 3.1. Thang Khoảng cách Chuẩn (4px Grid)
 - **Khoảng cách trong thẻ (`Card` padding)**: `p-4 md:p-5` (`16px` trên mobile, `20px` trên desktop).
 - **Khoảng cách giữa các thẻ trong danh sách**: `gap-3` (`12px`) hoặc `gap-4` (`16px`).
-- **Khoảng cách giữa các khối section lớn**: `space-y-4 md:space-y-6`.
+- **Khoảng cách giữa các khối section**: `space-y-4 md:space-y-6`.
 
-### 4.2. Phân tầng Độ cao (Z-Index Scale)
-- `z-10`: Ô ngày hôm nay và chỉ báo dọc trong bảng lịch (`WeekTableLayout`, `WeekAccordion`).
-- `z-20`: Cột cố định bên trái (`sticky left-0`) của bảng lịch tuần.
-- `z-40`: Thanh Header cố định phía trên và thanh Bottom Tab Bar cố định phía dưới (`AppLayout`).
-- `z-50`: Menu thả xuống (`ThemePicker`, `LanguagePicker`).
-- `z-[100]` – `z-[110]`: Thông báo `Toast`, banner cập nhật PWA và hộp thoại `ConfirmModal`.
+### 3.2. Phân tầng Độ cao (Z-Index Scale)
+- `z-10` – `z-20`: Ô ngày hôm nay và cột cố định bên trái (`sticky left-0`) của bảng lịch tuần.
+- `z-40`: Thanh Header cố định phía trên, Sidebar và thanh Bottom Navigation cố định phía dưới (`AppLayout`).
+- `z-[100]` – `z-[130]`: Thông báo `Toast`, banner cập nhật PWA, hộp thoại `ConfirmModal` và `ScheduleDiffModal`.
 
-### 4.3. Tiện ích Vùng An toàn PWA (`src/styles/global.css`)
-- `.pt-safe`, `.pb-safe`, `.mt-safe`, `.mb-safe`: Bù trừ phần khuyết màn hình (notch / Dynamic Island) và thanh Home Indicator khi cài đặt làm ứng dụng PWA độc lập trên iOS/Android.
+### 3.3. Tiện ích Vùng An toàn PWA & Đồng bộ Status Bar
+- `.pt-safe`, `.pb-safe`, `.mt-safe`, `.mb-safe`: Bù trừ phần khuyết màn hình và thanh Home Indicator trên thiết bị di động.
+- `meta[name="theme-color"]` tự động đồng bộ `#FFFFFF` (Light Mode) và `#111C2E` (Dark Mode) khớp chính xác với nền Header `bg-surface`.

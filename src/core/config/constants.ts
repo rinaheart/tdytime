@@ -230,12 +230,6 @@ export const VI_DAYS_OF_WEEK = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 export const UNKNOWN_TEACHER = 'Unknown Teacher';
 export const CHUA_RO = 'Chưa rõ';
 
-/** Course type badge colors (Phase 4 cleanup target) */
-export const COURSE_TYPE_COLORS = {
-    LT: 'bg-accent-100 text-accent-700 border-accent-200 dark:bg-accent-900/40 dark:text-accent-300 dark:border-accent-800',
-    TH: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-700',
-};
-
 /** Warning thresholds defaults */
 export const DEFAULT_THRESHOLDS = {
     daily: { warning: 8, danger: 10 },

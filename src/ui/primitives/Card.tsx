@@ -34,4 +34,5 @@ const Card: React.FC<CardProps> = ({ children, className = '', title, descriptio
     </div>
 );
 
+export { Card };
 export default Card;

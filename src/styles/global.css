@@ -46,23 +46,6 @@
   --color-danger: rgb(var(--status-danger));
   --color-info: rgb(var(--status-info));
 
-  /* Temporary Phase 1-4 migration bridge for unrefactored views (removed in Phase 5) */
-  --color-accent-50: rgb(var(--brand-50));
-  --color-accent-100: rgb(var(--brand-100));
-  --color-accent-200: rgb(var(--brand-200));
-  --color-accent-300: rgb(var(--brand-300));
-  --color-accent-400: rgb(var(--brand-400));
-  --color-accent-500: rgb(var(--brand-500));
-  --color-accent-600: rgb(var(--brand-600));
-  --color-accent-700: rgb(var(--brand-700));
-  --color-accent-800: rgb(var(--brand-800));
-  --color-accent-900: rgb(var(--brand-900));
-  --color-accent-950: rgb(var(--brand-950));
-  --color-accent-action: rgb(var(--brand-action-bg));
-  --color-accent-action-hover: rgb(var(--brand-action-hover));
-  --color-accent-on-action: rgb(var(--brand-on-action));
-  --color-accent-focus: rgb(var(--focus));
-
   /* Functional Radius Utilities (wired to tokens.css --tdy-radius-*) */
   --radius-badge: var(--tdy-radius-badge);
   --radius-control: var(--tdy-radius-control);

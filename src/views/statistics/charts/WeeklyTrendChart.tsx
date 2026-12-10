@@ -33,12 +33,12 @@ const WeeklyTrendChart: React.FC<WeeklyTrendChartProps> = ({ data, color }) => {
     const denseLabels = points.length > 10;
 
     return (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 md:p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col h-full">
-            <h2 className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
-                <TrendingUp size={16} className="text-accent-600 shrink-0" /> {t('stats.trend.weekly')}
+        <div className="bg-surface rounded-container p-4 md:p-5 border border-border flex flex-col h-full">
+            <h2 className="text-xs font-bold text-text-secondary uppercase tracking-wider mb-4 flex items-center gap-2">
+                <TrendingUp size={16} className="text-brand shrink-0" /> {t('stats.trend.weekly')}
             </h2>
             {points.length === 0 ? (
-                <p className="text-xs text-slate-500 dark:text-slate-400 py-8 text-center">
+                <p className="text-xs text-text-muted py-8 text-center">
                     {t('common.noData', 'Không có dữ liệu')}
                 </p>
             ) : (
@@ -57,8 +57,7 @@ const WeeklyTrendChart: React.FC<WeeklyTrendChartProps> = ({ data, color }) => {
                                 y1={paddingTop + chartHeight * (1 - p)}
                                 x2={width - paddingX}
                                 y2={paddingTop + chartHeight * (1 - p)}
-                                stroke="currentColor"
-                                className="text-slate-100 dark:text-slate-800"
+                                stroke="rgb(var(--border))"
                                 strokeDasharray="4 4"
                             />
                         ))}
@@ -68,10 +67,10 @@ const WeeklyTrendChart: React.FC<WeeklyTrendChartProps> = ({ data, color }) => {
                                 d={pathData}
                                 fill="none"
                                 stroke={color}
-                                strokeWidth="2.75"
+                                strokeWidth="2.5"
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
-                                className="transition-all duration-500 opacity-85"
+                                className="transition-all duration-500 opacity-95"
                             />
                         )}
                         {/* Dots & Tooltips */}
@@ -84,7 +83,7 @@ const WeeklyTrendChart: React.FC<WeeklyTrendChartProps> = ({ data, color }) => {
                                         cx={p.x}
                                         cy={p.y}
                                         r="4"
-                                        fill="white"
+                                        fill="rgb(var(--surface))"
                                         stroke={color}
                                         strokeWidth="2"
                                         className="transition-all duration-300"
@@ -94,7 +93,8 @@ const WeeklyTrendChart: React.FC<WeeklyTrendChartProps> = ({ data, color }) => {
                                             x={p.x}
                                             y={height - 4}
                                             textAnchor="middle"
-                                            className="text-xs fill-slate-500 dark:fill-slate-400 font-bold font-num"
+                                            fill="rgb(var(--text-muted))"
+                                            className="text-xs font-semibold font-num"
                                         >
                                             {p.name}
                                         </text>

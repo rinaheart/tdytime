@@ -169,4 +169,5 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
     );
 };
 
+export { ConfirmModal };
 export default ConfirmModal;

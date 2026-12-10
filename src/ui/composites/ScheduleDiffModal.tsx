@@ -1,7 +1,7 @@
 /**
  * ScheduleDiffModal — Pre-save Diff Preview & Post-Update Saved Diff Review
  *
- * Compact mobile-first bottom sheet (rounded-t-3xl) on narrow screens, expanding
+ * Compact mobile-first bottom sheet on narrow screens, expanding
  * to a balanced centered dialog on desktop. Merges summary counts into a single
  * non-scrolling interactive filter bar (omitting zero-count noise), uses dense
  * 2-line scannable rows without redundant per-row status prefixes, and maximizes
@@ -117,19 +117,19 @@ const DiffEntryRow = React.memo(({ entry, lang }: DiffEntryRowProps) => {
                         title={primary.courseName || primary.courseCode}
                         className={`max-w-full truncate ${
                             entry.kind === 'removed'
-                                ? 'font-semibold line-through text-slate-500 dark:text-slate-400'
-                                : 'font-bold text-slate-900 dark:text-slate-100'
+                                ? 'font-semibold line-through text-text-muted'
+                                : 'font-bold text-text-primary'
                         }`}
                     >
                         {primary.courseName || primary.courseCode}
                     </span>
                     {hasClassInfo && (
-                        <span className="shrink-0 whitespace-nowrap font-normal text-xs text-slate-500 dark:text-slate-400">
+                        <span className="shrink-0 whitespace-nowrap font-normal text-xs text-text-secondary">
                             {classLabel}
                         </span>
                     )}
                 </div>
-                <span className="shrink-0 text-xs font-semibold font-num tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap leading-snug">
+                <span className="shrink-0 text-xs font-semibold font-num tabular-nums text-text-secondary whitespace-nowrap leading-snug">
                     {dateWithShortYear}
                 </span>
             </div>
@@ -139,15 +139,15 @@ const DiffEntryRow = React.memo(({ entry, lang }: DiffEntryRowProps) => {
                 <div className="mt-1 space-y-0.5 text-xs leading-snug">
                     {showDateChanged && (
                         <div className="flex flex-wrap items-center gap-1.5 font-num tabular-nums">
-                            <span className="text-slate-500 dark:text-slate-400">
+                            <span className="text-text-secondary">
                                 {t('scheduleDiff.fields.date', 'Ngày')}:
                             </span>
-                            <span className="line-through text-slate-500 dark:text-slate-400">
+                            <span className="line-through text-text-muted">
                                 {formatDayShort(entry.before.dayOfWeek, lang)}{' '}
                                 {formatDateShortYear(entry.before.dateStr)}
                             </span>
-                            <ArrowRight size={11} className="text-slate-400 shrink-0" aria-hidden="true" />
-                            <span className="font-bold text-amber-800 dark:text-amber-300">
+                            <ArrowRight size={11} className="text-text-muted shrink-0" aria-hidden="true" />
+                            <span className="font-bold text-warning">
                                 {formatDayShort(entry.after.dayOfWeek, lang)}{' '}
                                 {formatDateShortYear(entry.after.dateStr)}
                             </span>
@@ -156,14 +156,14 @@ const DiffEntryRow = React.memo(({ entry, lang }: DiffEntryRowProps) => {
 
                     {showTimeChanged && (
                         <div className="flex flex-wrap items-center gap-1.5 font-num tabular-nums">
-                            <span className="text-slate-500 dark:text-slate-400">
+                            <span className="text-text-secondary">
                                 {t('scheduleDiff.fields.time', 'Tiết')}:
                             </span>
-                            <span className="line-through text-slate-500 dark:text-slate-400">
+                            <span className="line-through text-text-muted">
                                 {entry.before.timeSlot}
                             </span>
-                            <ArrowRight size={11} className="text-slate-400 shrink-0" aria-hidden="true" />
-                            <span className="font-bold text-amber-800 dark:text-amber-300">
+                            <ArrowRight size={11} className="text-text-muted shrink-0" aria-hidden="true" />
+                            <span className="font-bold text-warning">
                                 {entry.after.timeSlot}
                             </span>
                         </div>
@@ -171,14 +171,14 @@ const DiffEntryRow = React.memo(({ entry, lang }: DiffEntryRowProps) => {
 
                     {showRoomChanged && (
                         <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-slate-500 dark:text-slate-400">
+                            <span className="text-text-secondary">
                                 {t('scheduleDiff.fields.room', 'Phòng')}:
                             </span>
-                            <span className="line-through text-slate-500 dark:text-slate-400">
+                            <span className="line-through text-text-muted">
                                 {entry.before.room}
                             </span>
-                            <ArrowRight size={11} className="text-slate-400 shrink-0" aria-hidden="true" />
-                            <span className="font-bold text-amber-800 dark:text-amber-300">
+                            <ArrowRight size={11} className="text-text-muted shrink-0" aria-hidden="true" />
+                            <span className="font-bold text-warning">
                                 {entry.after.room}
                             </span>
                         </div>
@@ -186,21 +186,21 @@ const DiffEntryRow = React.memo(({ entry, lang }: DiffEntryRowProps) => {
 
                     {showTeacherChanged && (
                         <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-slate-500 dark:text-slate-400">
+                            <span className="text-text-secondary">
                                 {t('scheduleDiff.fields.teacher', 'GV')}:
                             </span>
-                            <span className="line-through text-slate-500 dark:text-slate-400">
+                            <span className="line-through text-text-muted">
                                 {entry.before.teacher}
                             </span>
-                            <ArrowRight size={11} className="text-slate-400 shrink-0" aria-hidden="true" />
-                            <span className="font-bold text-amber-800 dark:text-amber-300">
+                            <ArrowRight size={11} className="text-text-muted shrink-0" aria-hidden="true" />
+                            <span className="font-bold text-warning">
                                 {entry.after.teacher}
                             </span>
                         </div>
                     )}
 
                     {/* Quiet unchanged context: Tiết 6-9 · B.301 · Tuần 8 */}
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 font-num tabular-nums">
+                    <div className="text-[11px] text-text-secondary font-num tabular-nums">
                         {[
                             !showTimeChanged
                                 ? `${t('scheduleDiff.fields.time', 'Tiết')} ${entry.after.timeSlot}`
@@ -213,21 +213,21 @@ const DiffEntryRow = React.memo(({ entry, lang }: DiffEntryRowProps) => {
                     </div>
                 </div>
             ) : (
-                <div className="mt-0.5 text-xs text-slate-600 dark:text-slate-400 font-num tabular-nums flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                <div className="mt-0.5 text-xs text-text-secondary font-num tabular-nums flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                     <span>
                         {t('scheduleDiff.fields.time', 'Tiết')} {primary.timeSlot}
                     </span>
-                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+                    <span aria-hidden="true" className="text-text-muted">
                         ·
                     </span>
                     <span>{primary.room}</span>
-                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+                    <span aria-hidden="true" className="text-text-muted">
                         ·
                     </span>
                     <span>{weekText}</span>
                     {!primary.isMainTeacher && primary.teacher && (
                         <>
-                            <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+                            <span aria-hidden="true" className="text-text-muted">
                                 ·
                             </span>
                             <span>{primary.teacher}</span>
@@ -313,7 +313,7 @@ const ScheduleDiffDialog: React.FC<ScheduleDiffDialogProps> = ({
                 kind: 'modified',
                 symbol: '↻',
                 title: t('scheduleDiff.groups.modified', 'Đổi phòng / giờ / ngày'),
-                accentClass: 'text-amber-700 dark:text-amber-300',
+                accentClass: 'text-warning',
                 items: groupedEntries.modified,
             });
         }
@@ -322,7 +322,7 @@ const ScheduleDiffDialog: React.FC<ScheduleDiffDialogProps> = ({
                 kind: 'added',
                 symbol: '+',
                 title: t('scheduleDiff.groups.added', 'Buổi mới thêm'),
-                accentClass: 'text-emerald-700 dark:text-emerald-300',
+                accentClass: 'text-success',
                 items: groupedEntries.added,
             });
         }
@@ -331,7 +331,7 @@ const ScheduleDiffDialog: React.FC<ScheduleDiffDialogProps> = ({
                 kind: 'removed',
                 symbol: '−',
                 title: t('scheduleDiff.groups.removed', 'Buổi đã hủy'),
-                accentClass: 'text-red-700 dark:text-red-300',
+                accentClass: 'text-danger',
                 items: groupedEntries.removed,
             });
         }
@@ -353,7 +353,7 @@ const ScheduleDiffDialog: React.FC<ScheduleDiffDialogProps> = ({
                     count: activeCounts.modified,
                     defaultValue: `Đổi (${activeCounts.modified})`,
                 }),
-                inactiveTone: 'text-amber-800 dark:text-amber-300',
+                inactiveTone: 'text-warning',
             });
         }
         if (activeCounts.added > 0) {
@@ -363,7 +363,7 @@ const ScheduleDiffDialog: React.FC<ScheduleDiffDialogProps> = ({
                     count: activeCounts.added,
                     defaultValue: `Thêm (+${activeCounts.added})`,
                 }),
-                inactiveTone: 'text-emerald-700 dark:text-emerald-300',
+                inactiveTone: 'text-success',
             });
         }
         if (activeCounts.removed > 0) {
@@ -373,7 +373,7 @@ const ScheduleDiffDialog: React.FC<ScheduleDiffDialogProps> = ({
                     count: activeCounts.removed,
                     defaultValue: `Hủy (−${activeCounts.removed})`,
                 }),
-                inactiveTone: 'text-red-700 dark:text-red-300',
+                inactiveTone: 'text-danger',
             });
         }
 
@@ -408,31 +408,31 @@ const ScheduleDiffDialog: React.FC<ScheduleDiffDialogProps> = ({
         >
             <div
                 onClick={(e) => e.stopPropagation()}
-                className="w-full sm:max-w-2xl max-h-[92dvh] sm:max-h-[85vh] bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden"
+                className="w-full sm:max-w-2xl max-h-[92dvh] sm:max-h-[85vh] bg-surface rounded-t-dialog sm:rounded-dialog shadow-modal border-t sm:border border-border flex flex-col overflow-hidden"
             >
                 {/* Compact Header */}
-                <div className="px-4 sm:px-5 pt-2.5 sm:pt-4 pb-3 border-b border-slate-100 dark:border-slate-800 shrink-0">
+                <div className="px-4 sm:px-5 pt-2.5 sm:pt-4 pb-3 border-b border-border shrink-0">
                     {/* Mobile grab handle */}
                     <div
                         aria-hidden="true"
-                        className="sm:hidden w-9 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mb-2"
+                        className="sm:hidden w-9 h-1 bg-border-strong rounded-full mx-auto mb-2"
                     />
                     <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                             <h2
                                 id="schedule-diff-modal-title"
-                                className="text-[15px] sm:text-base font-black text-slate-900 dark:text-white tracking-tight leading-snug"
+                                className="text-[15px] sm:text-base font-bold text-text-primary tracking-tight leading-snug"
                             >
                                 {mode === 'preview'
                                     ? t('scheduleDiff.previewTitle', 'So sánh thay đổi lịch giảng')
                                     : t('scheduleDiff.reviewTitle', 'Thay đổi lịch gần nhất')}
                             </h2>
                             {report.teacher && (
-                                <p className="text-xs font-bold text-slate-700 dark:text-slate-200 mt-0.5 truncate">
+                                <p className="text-xs font-bold text-text-primary mt-0.5 truncate">
                                     {report.teacher}
                                 </p>
                             )}
-                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate font-num tabular-nums">
+                            <p className="text-xs text-text-secondary mt-0.5 truncate font-num tabular-nums">
                                 <span>
                                     {`${formatSemester(report.semester)} (${report.academicYear})`}
                                 </span>
@@ -444,7 +444,7 @@ const ScheduleDiffDialog: React.FC<ScheduleDiffDialogProps> = ({
                             onClick={onCancel}
                             disabled={isProcessing}
                             aria-label={t('common.close', 'Đóng')}
-                            className="min-h-[44px] min-w-[44px] -mr-2 -mt-1.5 flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+                            className="min-h-[44px] min-w-[44px] -mr-2 -mt-1.5 flex items-center justify-center rounded-control text-text-secondary hover:bg-surface-subtle hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                         >
                             <X size={18} />
                         </button>
@@ -456,7 +456,7 @@ const ScheduleDiffDialog: React.FC<ScheduleDiffDialogProps> = ({
                             <div
                                 role="tablist"
                                 aria-label={t('scheduleDiff.scopeLabel', 'Phạm vi thời gian so sánh')}
-                                className="grid grid-cols-2 p-0.5 bg-slate-100 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 rounded-xl"
+                                className="grid grid-cols-2 p-0.5 bg-surface-subtle border border-border rounded-control"
                             >
                                 <button
                                     type="button"
@@ -466,10 +466,10 @@ const ScheduleDiffDialog: React.FC<ScheduleDiffDialogProps> = ({
                                         setScope('upcoming');
                                         setCategoryFilter('all');
                                     }}
-                                    className={`min-h-[38px] px-2 rounded-[10px] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap truncate font-num tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
+                                    className={`min-h-[38px] px-2 rounded-[8px] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap truncate font-num tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                                         scope === 'upcoming'
-                                            ? 'bg-white dark:bg-slate-800 text-accent-700 dark:text-accent-300 shadow-xs'
-                                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                                            ? 'bg-surface text-brand border border-border'
+                                            : 'text-text-secondary hover:text-text-primary'
                                     }`}
                                 >
                                     {t('scheduleDiff.scopeUpcoming', {
@@ -485,10 +485,10 @@ const ScheduleDiffDialog: React.FC<ScheduleDiffDialogProps> = ({
                                         setScope('all');
                                         setCategoryFilter('all');
                                     }}
-                                    className={`min-h-[38px] px-2 rounded-[10px] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap truncate font-num tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
+                                    className={`min-h-[38px] px-2 rounded-[8px] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap truncate font-num tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                                         scope === 'all'
-                                            ? 'bg-white dark:bg-slate-800 text-accent-700 dark:text-accent-300 shadow-xs'
-                                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                                            ? 'bg-surface text-brand border border-border'
+                                            : 'text-text-secondary hover:text-text-primary'
                                     }`}
                                 >
                                     {t('scheduleDiff.scopeAll', {
@@ -512,10 +512,10 @@ const ScheduleDiffDialog: React.FC<ScheduleDiffDialogProps> = ({
                                                 role="tab"
                                                 aria-selected={categoryFilter === 'all'}
                                                 onClick={() => setCategoryFilter('all')}
-                                                className={`min-h-[32px] px-2.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer font-num tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
+                                                className={`min-h-[32px] px-2.5 rounded-badge text-xs font-bold whitespace-nowrap transition-colors cursor-pointer font-num tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                                                     categoryFilter === 'all'
-                                                        ? 'bg-accent-action text-accent-on-action'
-                                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                                                        ? 'bg-brand-action text-brand-on-action'
+                                                        : 'bg-surface-subtle border border-border text-text-secondary hover:text-text-primary'
                                                 }`}
                                             >
                                                 {t('scheduleDiff.filters.all', {
@@ -532,10 +532,10 @@ const ScheduleDiffDialog: React.FC<ScheduleDiffDialogProps> = ({
                                                         role="tab"
                                                         aria-selected={selected}
                                                         onClick={() => setCategoryFilter(tab.id)}
-                                                        className={`min-h-[32px] px-2.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer font-num tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
+                                                        className={`min-h-[32px] px-2.5 rounded-badge text-xs font-bold whitespace-nowrap transition-colors cursor-pointer font-num tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                                                             selected
-                                                                ? 'bg-accent-action text-accent-on-action'
-                                                                : `bg-slate-100 dark:bg-slate-800 ${tab.inactiveTone} hover:bg-slate-200 dark:hover:bg-slate-700`
+                                                                ? 'bg-brand-action text-brand-on-action'
+                                                                : `bg-surface-subtle border border-border ${tab.inactiveTone}`
                                                         }`}
                                                     >
                                                         {tab.label}
@@ -557,8 +557,8 @@ const ScheduleDiffDialog: React.FC<ScheduleDiffDialogProps> = ({
                                         <span
                                             className={`shrink-0 text-xs font-bold font-num tabular-nums whitespace-nowrap ${
                                                 activeCounts.periodDelta > 0
-                                                    ? 'text-emerald-700 dark:text-emerald-300'
-                                                    : 'text-red-700 dark:text-red-300'
+                                                    ? 'text-success'
+                                                    : 'text-danger'
                                             }`}
                                         >
                                             {t('scheduleDiff.periodDeltaLabel', {
@@ -577,13 +577,13 @@ const ScheduleDiffDialog: React.FC<ScheduleDiffDialogProps> = ({
                 <div className="flex-1 overflow-y-auto px-4 sm:px-5 py-3 custom-scrollbar">
                     {isIdenticalAll ? (
                         <div className="py-8 text-center flex flex-col items-center justify-center gap-2.5">
-                            <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                            <div className="w-11 h-11 rounded-container bg-success-subtle text-success flex items-center justify-center">
                                 <CheckCircle2 size={22} />
                             </div>
-                            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                            <h3 className="text-sm font-bold text-text-primary">
                                 {t('scheduleDiff.identicalTitle', 'Lịch giảng không có thay đổi nào')}
                             </h3>
-                            <p className="text-xs text-slate-600 dark:text-slate-400 max-w-sm leading-relaxed">
+                            <p className="text-xs text-text-secondary max-w-sm leading-relaxed">
                                 {t(
                                     'scheduleDiff.identicalDesc',
                                     'Dữ liệu mới trùng khớp hoàn toàn với lịch hiện tại của học kỳ này. Bạn có thể giữ nguyên lịch đang dùng.',
@@ -592,14 +592,14 @@ const ScheduleDiffDialog: React.FC<ScheduleDiffDialogProps> = ({
                         </div>
                     ) : isNoUpcomingButPastChanged ? (
                         <div className="py-7 text-center flex flex-col items-center justify-center gap-3">
-                            <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                            <div className="w-11 h-11 rounded-container bg-success-subtle text-success flex items-center justify-center">
                                 <CheckCircle2 size={22} />
                             </div>
                             <div className="space-y-1 max-w-sm">
-                                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                                <h3 className="text-sm font-bold text-text-primary">
                                     {t('scheduleDiff.noUpcomingTitle', 'Không có thay đổi từ hôm nay trở đi')}
                                 </h3>
-                                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                                <p className="text-xs text-text-secondary leading-relaxed">
                                     {t('scheduleDiff.noUpcomingDesc', {
                                         count: allCounts.total,
                                         defaultValue: `Có ${allCounts.total} thay đổi thuộc các tuần đã qua trong học kỳ.`,
@@ -609,32 +609,32 @@ const ScheduleDiffDialog: React.FC<ScheduleDiffDialogProps> = ({
                             <button
                                 type="button"
                                 onClick={() => setScope('all')}
-                                className="min-h-[44px] px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+                                className="min-h-[44px] px-4 rounded-control bg-surface-subtle hover:bg-border/40 border border-border text-text-primary text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                             >
                                 {t('scheduleDiff.viewFullSemester', 'Xem thay đổi toàn bộ học kỳ')}
                             </button>
                         </div>
                     ) : visibleGroups.length === 0 ? (
-                        <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                        <div className="py-8 text-center text-xs text-text-secondary">
                             {t('scheduleDiff.emptyCategory', 'Không có thay đổi nào thuộc mục lọc này.')}
                         </div>
                     ) : (
                         <div className="space-y-4">
                             {visibleGroups.map((group) => (
                                 <section key={group.kind} aria-label={group.title}>
-                                    <div className="flex items-baseline justify-between pb-1 border-b border-slate-200/80 dark:border-slate-800">
+                                    <div className="flex items-baseline justify-between pb-1 border-b border-border">
                                         <h3 className={`text-xs font-bold flex items-center gap-1 ${group.accentClass}`}>
                                             <span aria-hidden="true">{group.symbol}</span>
                                             <span>{group.title}</span>
                                         </h3>
-                                        <span className="text-[11px] font-num tabular-nums text-slate-500 dark:text-slate-400">
+                                        <span className="text-[11px] font-num tabular-nums text-text-secondary">
                                             {t('scheduleDiff.sessionCount', {
                                                 count: group.items.length,
                                                 defaultValue: `${group.items.length} buổi`,
                                             })}
                                         </span>
                                     </div>
-                                    <ul className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                                    <ul className="divide-y divide-border">
                                         {group.items.map((entry) => (
                                             <DiffEntryRow key={entry.id} entry={entry} lang={i18n.language} />
                                         ))}
@@ -646,7 +646,7 @@ const ScheduleDiffDialog: React.FC<ScheduleDiffDialogProps> = ({
                 </div>
 
                 {/* Compact Sticky Bottom Action Footer */}
-                <div className="px-4 sm:px-5 py-2.5 sm:py-3 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
+                <div className="px-4 sm:px-5 py-2.5 sm:py-3 border-t border-border bg-surface shrink-0">
                     {mode === 'preview' ? (
                         isIdenticalAll ? (
                             <div className="flex items-center justify-end">
@@ -654,14 +654,14 @@ const ScheduleDiffDialog: React.FC<ScheduleDiffDialogProps> = ({
                                     type="button"
                                     onClick={onCancel}
                                     disabled={isProcessing}
-                                    className="w-full sm:w-auto min-w-[160px] h-11 px-5 rounded-xl bg-accent-action hover:bg-accent-action-hover text-accent-on-action text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
+                                    className="w-full sm:w-auto min-w-[160px] h-11 px-5 rounded-control bg-brand-action hover:bg-brand-action-hover text-brand-on-action text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                                 >
                                     {t('scheduleDiff.keepCurrentClose', 'Đóng (Giữ nguyên)')}
                                 </button>
                             </div>
                         ) : (
                             <div className="space-y-1.5">
-                                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight truncate">
+                                <p className="text-[11px] text-text-secondary leading-tight truncate">
                                     {t(
                                         'scheduleDiff.preserveNote',
                                         'Giữ nguyên viết tắt và phân loại LT/TH hiện có.',
@@ -672,7 +672,7 @@ const ScheduleDiffDialog: React.FC<ScheduleDiffDialogProps> = ({
                                         type="button"
                                         onClick={onCancel}
                                         disabled={isProcessing}
-                                        className="h-11 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+                                        className="h-11 px-4 rounded-control bg-surface-subtle hover:bg-border/40 border border-border text-text-primary text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                                     >
                                         {t('scheduleDiff.cancelKeepOld', 'Giữ lịch cũ')}
                                     </button>
@@ -680,7 +680,7 @@ const ScheduleDiffDialog: React.FC<ScheduleDiffDialogProps> = ({
                                         type="button"
                                         onClick={onConfirm}
                                         disabled={isProcessing}
-                                        className="flex-1 h-11 px-4 rounded-xl bg-accent-action hover:bg-accent-action-hover text-accent-on-action text-sm font-bold flex items-center justify-center gap-2 transition-colors active:scale-[0.99] shadow-sm cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
+                                        className="flex-1 h-11 px-4 rounded-control bg-brand-action hover:bg-brand-action-hover text-brand-on-action text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                                     >
                                         {isProcessing && <RefreshCw size={15} className="animate-spin" />}
                                         <span>{t('scheduleDiff.confirmApply', 'Áp dụng lịch mới')}</span>
@@ -693,7 +693,7 @@ const ScheduleDiffDialog: React.FC<ScheduleDiffDialogProps> = ({
                             <button
                                 type="button"
                                 onClick={onClearSaved}
-                                className="h-11 px-3.5 rounded-xl text-red-700 dark:text-red-300 bg-red-50/80 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/40 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+                                className="h-11 px-3.5 rounded-control text-danger bg-danger-subtle hover:opacity-90 text-xs font-bold flex items-center gap-1.5 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                             >
                                 <Trash2 size={14} />
                                 <span>{t('scheduleDiff.clearSavedBtn', 'Xóa bản ghi')}</span>
@@ -701,7 +701,7 @@ const ScheduleDiffDialog: React.FC<ScheduleDiffDialogProps> = ({
                             <button
                                 type="button"
                                 onClick={onCancel}
-                                className="h-11 px-5 rounded-xl bg-accent-action hover:bg-accent-action-hover text-accent-on-action text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+                                className="h-11 px-5 rounded-control bg-brand-action hover:bg-brand-action-hover text-brand-on-action text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                             >
                                 {t('common.close', 'Đóng')}
                             </button>

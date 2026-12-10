@@ -1,5 +1,5 @@
 /**
- * Welcome View — TdyTime v2
+ * Welcome View — TdyTime vNext
  * Full-screen upload page with drag & drop, file input, paste, and history.
  */
 
@@ -57,9 +57,6 @@ const HistoryCard = React.memo(({ item, isActive, onLoad, onDelete }: {
         };
     }, [item]);
 
-    // Reset confirmation when selection changes or mouse leaves could be nice
-    // but let's keep it simple for now as requested (streamlined).
-
     return (
         <div
             role="button"
@@ -71,26 +68,26 @@ const HistoryCard = React.memo(({ item, isActive, onLoad, onDelete }: {
                     onLoad(item);
                 }
             }}
-            className={`group p-4 rounded-2xl flex items-center justify-between transition-all duration-300 cursor-pointer border shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus
+            className={`group p-4 rounded-container flex items-center justify-between transition-colors cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus
                 ${isActive
-                    ? 'bg-white dark:bg-slate-900 border-accent-500 dark:border-accent-400 shadow-accent-500/5'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:shadow-md hover:border-accent-200 dark:hover:border-accent-900'
+                    ? 'bg-surface border-brand'
+                    : 'bg-surface border-border hover:bg-surface-subtle hover:border-border-strong'
                 }`}
         >
-            <div className="flex items-center gap-4">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center font-black text-xs shadow-md uppercase transition-all
-                    ${isActive ? 'bg-accent-action text-accent-on-action shadow-accent-500/20' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}`}>
+            <div className="flex items-center gap-4 min-w-0">
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs uppercase transition-colors shrink-0
+                    ${isActive ? 'bg-brand-action text-brand-on-action' : 'bg-surface-subtle border border-border text-text-secondary'}`}>
                     {avatarChar}
                 </div>
                 <div className="min-w-0">
-                    <p className={`text-sm font-semibold truncate transition-colors ${isActive ? 'text-accent-600 dark:text-accent-400' : 'text-slate-700 dark:text-slate-200'}`}>
+                    <p className={`text-sm font-semibold truncate transition-colors ${isActive ? 'text-brand' : 'text-text-primary'}`}>
                         {teacherName}
                     </p>
                     <div className="flex items-center gap-2 mt-0.5">
-                        <p className={`text-[10px] font-bold whitespace-nowrap uppercase tracking-tighter ${isActive ? 'text-accent-500/70 dark:text-accent-400/70' : 'text-slate-400 dark:text-slate-500'}`}>
+                        <p className={`text-[11px] font-semibold whitespace-nowrap uppercase tracking-tight ${isActive ? 'text-brand' : 'text-text-secondary'}`}>
                             {item.data.metadata.academicYear} • {formatSemester(item.data.metadata.semester)}
                         </p>
-                        <span className={`text-[10px] font-num ${isActive ? 'text-accent-300 dark:text-accent-700' : 'text-slate-300 dark:text-slate-600'}`}>
+                        <span className="text-[11px] font-num text-text-muted">
                             {dateLabel}
                         </span>
                     </div>
@@ -98,20 +95,20 @@ const HistoryCard = React.memo(({ item, isActive, onLoad, onDelete }: {
             </div>
             <div className="flex items-center gap-1 min-w-[32px] justify-end">
                 {isConfirming ? (
-                    <div className="flex items-center gap-1.5 animate-in fade-in slide-in-from-right-3 duration-300">
-                        <span className="text-[10px] font-black text-red-500 uppercase tracking-tighter mr-1 select-none">
+                    <div className="flex items-center gap-1.5 animate-in fade-in slide-in-from-right-3 duration-200">
+                        <span className="text-[11px] font-bold text-danger uppercase tracking-tight mr-1 select-none">
                             {t('common.save') === 'Lưu' ? 'Xóa?' : 'Delete?'}
                         </span>
                         <button
                             onClick={(e) => { e.stopPropagation(); setIsConfirming(false); }}
-                            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 bg-slate-100 dark:bg-slate-800 rounded-xl transition-colors"
+                            className="p-1.5 text-text-secondary hover:text-text-primary bg-surface-subtle border border-border rounded-control transition-colors"
                             aria-label={t('common.cancel')}
                         >
                             <X size={14} />
                         </button>
                         <button
                             onClick={(e) => { e.stopPropagation(); onDelete(item.id); }}
-                            className="p-1.5 text-white bg-red-600 hover:bg-red-700 rounded-xl shadow-lg shadow-red-600/20 transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                            className="p-1.5 text-white bg-red-600 hover:bg-red-700 rounded-control transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
                             aria-label={t('settings.dangerZone.confirmButton')}
                         >
                             <Check size={14} strokeWidth={3} />
@@ -123,10 +120,7 @@ const HistoryCard = React.memo(({ item, isActive, onLoad, onDelete }: {
                             e.stopPropagation();
                             setIsConfirming(true);
                         }}
-                        className={`p-2 rounded-xl transition-all
-                            ${isActive
-                                ? 'text-accent-300 dark:text-accent-700 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20'
-                                : 'text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20'}`}
+                        className="p-2 rounded-control text-text-muted hover:text-danger hover:bg-danger-subtle transition-colors"
                         aria-label={t('settings.dangerZone.title')}
                     >
                         <Trash2 size={16} />
@@ -148,22 +142,22 @@ const PasteInput = React.memo(({ onCancel, onSubmit, isProcessing }: {
     const [pastedContent, setPastedContent] = useState('');
 
     return (
-        <div className="w-full max-w-lg md:max-w-xl animate-in fade-in slide-in-from-bottom-2 duration-300">
+        <div className="w-full max-w-lg md:max-w-xl animate-in fade-in slide-in-from-bottom-2 duration-200">
             <textarea
                 autoFocus
                 value={pastedContent}
                 onChange={(e) => setPastedContent(e.target.value)}
                 placeholder={t('app.pastePlaceholder')}
-                className="w-full h-[35vh] min-h-[180px] max-h-[450px] p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm text-slate-700 dark:text-slate-300 resize-none focus-visible:ring-2 focus-visible:ring-accent-focus outline-none font-mono shadow-inner custom-scrollbar"
+                className="w-full h-[35vh] min-h-[180px] max-h-[450px] p-4 bg-surface border border-border rounded-container text-sm text-text-primary resize-none focus-visible:ring-2 focus-visible:ring-focus outline-none font-mono custom-scrollbar"
             />
             <div className="flex gap-2 mt-4">
-                <button onClick={onCancel} className="px-5 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors">
+                <button onClick={onCancel} className="px-5 py-2.5 text-sm font-medium text-text-secondary hover:bg-surface-subtle border border-border rounded-control transition-colors">
                     {t('common.cancel')}
                 </button>
                 <button
                     onClick={() => pastedContent.trim() && onSubmit(pastedContent)}
                     disabled={isProcessing || !pastedContent.trim()}
-                    className="flex-1 px-5 py-2.5 bg-accent-action hover:bg-accent-action-hover disabled:opacity-50 text-accent-on-action rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-colors transition-transform shadow-lg shadow-accent-500/20 active:scale-[0.98]"
+                    className="flex-1 px-5 py-2.5 bg-brand-action hover:bg-brand-action-hover disabled:opacity-50 text-brand-on-action rounded-control text-sm font-bold flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 >
                     {isProcessing ? (
                         <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -586,21 +580,21 @@ const WelcomeView: React.FC = () => {
     );
 
     return (
-        <main className="min-h-dvh bg-white dark:bg-slate-950 flex transition-colors duration-200">
-            {/* Pixel-perfect Header Bar matching AppLayout */}
-            <header className="fixed top-0 left-0 right-0 z-40 h-12 md:h-14 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 transition-colors shadow-sm">
+        <main className="min-h-dvh bg-background text-text-primary flex transition-colors duration-200">
+            {/* Flat Header Bar matching AppLayout */}
+            <header className="fixed top-0 left-0 right-0 z-40 h-12 md:h-14 bg-surface border-b border-border transition-colors">
                 <div className="flex items-center justify-between h-full px-3 md:px-6">
                     {/* Left: Back button or App Name */}
                     <div className="flex items-center gap-2">
                         {data && (isForceUpload || importTrigger !== null) ? (
                             <button
                                 onClick={() => navigate('/today', { replace: true })}
-                                className="flex items-center gap-2 px-3 h-8 md:h-9 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium text-sm transition-colors cursor-pointer"
+                                className="flex items-center gap-2 px-3 h-8 md:h-9 rounded-control hover:bg-surface-subtle text-text-secondary hover:text-text-primary font-medium text-sm transition-colors cursor-pointer"
                             >
                                 <ArrowLeft size={18} /> <span className="hidden sm:inline">{t('common.back')}</span>
                             </button>
                         ) : (
-                            <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                            <div className="text-sm font-bold text-text-primary font-display">
                                 TdyTime
                             </div>
                         )}
@@ -610,7 +604,7 @@ const WelcomeView: React.FC = () => {
                     <div className="flex items-center gap-1">
                         <button
                             onClick={toggleLanguage}
-                            className="w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-xl cursor-pointer hover:bg-accent-50 dark:hover:bg-accent-950/40 text-slate-500 dark:text-slate-400 transition-colors"
+                            className="w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-control cursor-pointer hover:bg-surface-subtle text-text-secondary hover:text-text-primary transition-colors"
                             aria-label={t('common.switchLanguage')}
                             title={i18n.language === 'vi' ? 'English' : 'Tiếng Việt'}
                         >
@@ -618,7 +612,7 @@ const WelcomeView: React.FC = () => {
                         </button>
                         <button
                             onClick={toggleDarkMode}
-                            className="w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-xl cursor-pointer hover:bg-accent-50 dark:hover:bg-accent-950/40 text-slate-500 dark:text-slate-400 transition-colors"
+                            className="w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-control cursor-pointer hover:bg-surface-subtle text-text-secondary hover:text-text-primary transition-colors"
                             aria-label={darkMode ? t('common.lightMode', 'Sáng') : t('common.darkMode', 'Tối')}
                             title={darkMode ? t('common.lightMode', 'Chế độ sáng') : t('common.darkMode', 'Chế độ tối')}
                         >
@@ -629,7 +623,7 @@ const WelcomeView: React.FC = () => {
             </header>
 
             <div className="flex-1 flex flex-col items-center justify-start p-3 md:p-8 max-w-xl mx-auto w-full pt-[60px] md:pt-[88px]">
-                {/* Title Section - pt-1 to match Settings and other views */}
+                {/* Title Section */}
                 <div className="pt-1 pb-4 flex flex-col items-center text-center mb-6">
                     <svg
                         role="img"
@@ -639,21 +633,21 @@ const WelcomeView: React.FC = () => {
                         viewBox="84 84 344 344"
                         fill="none"
                         xmlns="http://www.w3.org/2000/svg"
-                        className="w-16 h-16 mb-4 drop-shadow-sm"
+                        className="w-16 h-16 mb-4"
                     >
-                        <rect x="96" y="108" width="320" height="308" rx="48" fill="#fff" stroke="#0358d5" strokeWidth="24" />
-                        <path d="M96 168h320M190 96v25m132-25v25" stroke="#0358d5" strokeWidth="24" strokeLinecap="round" />
-                        <path d="M203 246h106m-53 0v100" stroke="#0358d5" strokeWidth="40" strokeLinecap="round" strokeLinejoin="round" />
+                        <rect x="96" y="108" width="320" height="308" rx="48" fill="#fff" stroke="#113377" strokeWidth="24" />
+                        <path d="M96 168h320M190 96v25m132-25v25" stroke="#113377" strokeWidth="24" strokeLinecap="round" />
+                        <path d="M203 246h106m-53 0v100" stroke="#113377" strokeWidth="40" strokeLinecap="round" strokeLinejoin="round" />
                         <rect x="294" y="326" width="40" height="40" rx="10" fill="#ba1a1a" />
                     </svg>
 
-                    <h1 className="text-xl font-black text-slate-800 dark:text-slate-100 tracking-tight flex items-baseline gap-1.5">
+                    <h1 className="text-xl font-bold text-text-primary tracking-tight flex items-baseline gap-1.5 font-display">
                         TdyTime 
-                        <span className="text-slate-500 dark:text-slate-400 font-num text-[10px] font-medium select-none">
+                        <span className="text-text-muted font-num text-[11px] font-medium select-none">
                             v{APP_VERSION}
                         </span>
                     </h1>
-                    <p className="text-xs text-accent-600 dark:text-accent-400 mt-0.5 font-medium tracking-wide">
+                    <p className="text-xs text-brand mt-0.5 font-medium tracking-wide">
                         {t('app.tagline')}
                     </p>
                 </div>
@@ -662,7 +656,7 @@ const WelcomeView: React.FC = () => {
                 {(isConsumingShare || isConsumingHash || isAwaitingBookmarklet) && (
                     <div
                         role="status"
-                        className="w-full mb-4 p-3.5 bg-accent-50 dark:bg-accent-950/30 border border-accent-200 dark:border-accent-800 text-accent-700 dark:text-accent-300 rounded-2xl text-xs font-bold text-center"
+                        className="w-full mb-4 p-3.5 bg-brand-subtle border border-border text-brand rounded-container text-xs font-bold text-center"
                     >
                         {isConsumingHash
                             ? t('mobileImport.consumingHash', 'Đang giải mã và nạp lịch giảng từ Bookmarklet...')
@@ -677,13 +671,13 @@ const WelcomeView: React.FC = () => {
                     <div
                         role="region"
                         aria-label={t('mobileImport.confirmOriginTitle', 'Xác nhận cập nhật lịch giảng')}
-                        className="w-full mb-4 p-4 bg-white dark:bg-slate-900 border border-accent-400 dark:border-accent-500 rounded-2xl shadow-sm space-y-3"
+                        className="w-full mb-4 p-4 bg-surface border border-brand rounded-container space-y-3"
                     >
                         <div className="space-y-1">
-                            <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                            <p className="text-sm font-bold text-text-primary">
                                 {t('mobileImport.confirmOriginTitle', 'Xác nhận cập nhật lịch giảng')}
                             </p>
-                            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                            <p className="text-xs text-text-secondary leading-relaxed">
                                 {t('mobileImport.confirmOriginDesc', {
                                     origin: pendingBookmarklet.sourceOrigin,
                                     defaultValue: `Đã nhận dữ liệu trang web từ ${pendingBookmarklet.sourceOrigin}. Bạn có muốn nạp và cập nhật lịch hiện tại không?`,
@@ -697,7 +691,7 @@ const WelcomeView: React.FC = () => {
                                     setPendingBookmarklet(null);
                                     navigate('/', { replace: true, state: { forceUpload: Boolean(data) } });
                                 }}
-                                className="min-h-[44px] px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
+                                className="min-h-[44px] px-4 rounded-control bg-surface-subtle hover:bg-border/40 border border-border text-text-primary text-xs font-bold transition-colors cursor-pointer"
                             >
                                 {t('common.cancel')}
                             </button>
@@ -708,7 +702,7 @@ const WelcomeView: React.FC = () => {
                                     setPendingBookmarklet(null);
                                     void processContent(payload);
                                 }}
-                                className="flex-1 min-h-[44px] px-4 rounded-xl bg-accent-action hover:bg-accent-action-hover text-accent-on-action text-xs font-bold transition-colors cursor-pointer"
+                                className="flex-1 min-h-[44px] px-4 rounded-control bg-brand-action hover:bg-brand-action-hover text-brand-on-action text-xs font-bold transition-colors cursor-pointer"
                             >
                                 {t('mobileImport.confirmOriginAction', 'Xác nhận cập nhật lịch')}
                             </button>
@@ -729,7 +723,7 @@ const WelcomeView: React.FC = () => {
 
                 {/* Error */}
                 {error && (
-                    <div className="w-full mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 rounded-xl text-sm">
+                    <div className="w-full mb-4 p-3 bg-danger-subtle border border-border text-danger rounded-control text-sm">
                         {error}
                     </div>
                 )}
@@ -747,16 +741,16 @@ const WelcomeView: React.FC = () => {
                         onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
                         onDragLeave={() => setIsDragging(false)}
                         onDrop={handleDrop}
-                        className={`w-full border-2 border-dashed rounded-2xl p-8 md:p-12 text-center transition-all duration-300 cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent-focus has-[:focus-visible]:ring-offset-2 dark:has-[:focus-visible]:ring-offset-slate-900 ${isDragging
-                            ? 'border-accent-600 bg-accent-100/50 dark:bg-accent-900/20 shadow-lg shadow-accent-500/10'
-                            : 'border-accent-400 dark:border-accent-500/50 bg-accent-50/10 dark:bg-accent-900/5 hover:border-accent-600 dark:hover:border-accent-400 hover:bg-accent-50/30 dark:hover:bg-accent-900/10 hover:shadow-md'
+                        className={`w-full border-2 border-dashed rounded-container p-8 md:p-12 text-center transition-colors cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus ${isDragging
+                            ? 'border-brand bg-brand-subtle'
+                            : 'border-border-strong bg-surface hover:border-brand hover:bg-surface-subtle'
                             }`}
                     >
-                        <Upload size={40} className="mx-auto text-accent-600 mb-4 transition-transform group-hover:scale-110" />
-                        <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                        <Upload size={40} className="mx-auto text-brand mb-4" />
+                        <p className="text-sm font-semibold text-text-primary">
                             {t('app.uploadTitle')}
                         </p>
-                        <p className="hidden md:block text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        <p className="hidden md:block text-xs text-text-secondary mt-1">
                             {t('app.uploadDesc')}
                         </p>
                         <input
@@ -775,7 +769,7 @@ const WelcomeView: React.FC = () => {
                         type="button"
                         onClick={() => void handleClipboardPasteClick()}
                         disabled={isProcessing || isReadingClipboard}
-                        className="mt-3 min-h-[44px] px-4 py-2 rounded-xl text-xs text-accent-600 dark:text-accent-400 hover:text-accent-700 dark:hover:text-accent-300 hover:bg-accent-50/70 dark:hover:bg-accent-950/30 disabled:opacity-50 flex items-center gap-1.5 font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+                        className="mt-3 min-h-[44px] px-4 py-2 rounded-control text-xs text-brand hover:bg-brand-subtle disabled:opacity-50 flex items-center gap-1.5 font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                     >
                         {isReadingClipboard ? (
                             <RefreshCw size={14} className="animate-spin" />
@@ -804,8 +798,8 @@ const WelcomeView: React.FC = () => {
                 {/* History */}
                 {historyList.length > 0 && !showPaste && (
                     <div className="w-full mt-8">
-                        <h2 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center gap-2 mb-3 px-1">
-                            <History size={14} /> {t('app.recentHistory')}
+                        <h2 className="text-xs font-bold text-text-secondary uppercase tracking-wider flex items-center gap-2 mb-3 px-1">
+                            <History size={14} className="text-brand" /> {t('app.recentHistory')}
                         </h2>
                         <div className="space-y-2.5">
                             {sortedHistory.map((item) => {
@@ -826,7 +820,7 @@ const WelcomeView: React.FC = () => {
                 )}
 
                 {/* Footer */}
-                <div className="pt-8 pb-4 text-center text-slate-500 dark:text-slate-400 text-[10px]">
+                <div className="pt-8 pb-4 text-center text-text-muted text-[11px]">
                     {t('common.copyright')}
                 </div>
             </div>

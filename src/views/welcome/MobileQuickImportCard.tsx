@@ -120,24 +120,24 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
     return (
         <section
             aria-label={t('mobileImport.sectionLabel', 'Tải lịch trực tiếp từ web UMS')}
-            className={`w-full rounded-2xl border transition-colors ${
+            className={`w-full rounded-container border transition-colors ${
                 highlightClipboard
-                    ? 'bg-accent-50/40 dark:bg-accent-950/20 border-accent-400 dark:border-accent-500 shadow-sm'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-sm'
+                    ? 'bg-brand-subtle border-brand'
+                    : 'bg-surface border-border'
             } p-4 sm:p-5 ${className}`}
         >
             {/* Header */}
             <div className="flex items-start gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-accent-50 dark:bg-accent-900/30 text-accent-600 dark:text-accent-400 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-control bg-brand-subtle text-brand flex items-center justify-center shrink-0">
                     <Smartphone size={19} strokeWidth={2.2} />
                 </div>
                 <div className="min-w-0">
-                    <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100 leading-snug">
+                    <h2 className="text-sm font-bold text-text-primary leading-snug">
                         {highlightClipboard
                             ? t('mobileImport.shortcutReadyTitle', 'Sẵn sàng cập nhật từ Phím tắt')
                             : t('mobileImport.title', 'Tải lịch trực tiếp từ web UMS')}
                     </h2>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
+                    <p className="text-xs text-text-secondary mt-0.5 leading-relaxed">
                         {highlightClipboard
                             ? t(
                                   'mobileImport.shortcutReadyDesc',
@@ -155,10 +155,10 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
             {inlineNotice && (
                 <div
                     role="alert"
-                    className={`mt-3 p-3 rounded-xl text-xs font-medium border ${
+                    className={`mt-3 p-3 rounded-control text-xs font-medium border border-border ${
                         inlineNotice.type === 'error'
-                            ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-700 dark:text-red-300'
-                            : 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300'
+                            ? 'bg-danger-subtle text-danger'
+                            : 'bg-warning-subtle text-warning'
                     }`}
                 >
                     {inlineNotice.message}
@@ -172,7 +172,7 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                         type="button"
                         onClick={handleClipboardImport}
                         disabled={busy}
-                        className="w-full sm:flex-1 h-12 px-4 rounded-xl bg-accent-action hover:bg-accent-action-hover disabled:opacity-50 text-accent-on-action text-sm font-bold flex items-center justify-center gap-2 transition-colors active:scale-[0.99] shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
+                        className="w-full sm:flex-1 h-12 px-4 rounded-control bg-brand-action hover:bg-brand-action-hover disabled:opacity-50 text-brand-on-action text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                     >
                         {busy ? <RefreshCw size={16} className="animate-spin" /> : <ClipboardPaste size={17} />}
                         <span>
@@ -185,7 +185,7 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                     <button
                         type="button"
                         onClick={() => handleCopySnippet('bookmarklet', bookmarkletCode)}
-                        className="w-full sm:flex-1 h-12 px-4 rounded-xl bg-accent-action hover:bg-accent-action-hover text-accent-on-action text-sm font-bold flex items-center justify-center gap-2 transition-colors active:scale-[0.99] shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
+                        className="w-full sm:flex-1 h-12 px-4 rounded-control bg-brand-action hover:bg-brand-action-hover text-brand-on-action text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                     >
                         {copiedTarget === 'bookmarklet' ? <Check size={17} /> : <Bookmark size={17} />}
                         <span>
@@ -201,7 +201,7 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                         type="button"
                         onClick={highlightClipboard ? () => setIsGuideOpen((prev) => !prev) : handleClipboardImport}
                         disabled={!highlightClipboard && busy}
-                        className="w-full sm:w-auto min-h-[48px] px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+                        className="w-full sm:w-auto min-h-[48px] px-4 rounded-control bg-surface-subtle hover:bg-border/40 border border-border disabled:opacity-50 text-text-primary text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                     >
                         {highlightClipboard ? (
                             <>
@@ -230,7 +230,7 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                     onClick={() => setIsGuideOpen((prev) => !prev)}
                     aria-expanded={isGuideOpen}
                     aria-controls="mobile-import-setup-guide"
-                    className="mt-2.5 w-full min-h-[40px] px-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-300 text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+                    className="mt-2.5 w-full min-h-[40px] px-3 rounded-control border border-border hover:bg-surface-subtle text-text-secondary hover:text-text-primary text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 >
                     <span>{t('mobileImport.guideToggle', 'Hướng dẫn cài đặt Bookmarklet & iOS Shortcut')}</span>
                     {isGuideOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
@@ -238,8 +238,8 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
             )}
 
             {/* Zero-credential privacy line */}
-            <div className="mt-3 flex items-start gap-2 text-[11px] text-slate-600 dark:text-slate-400">
-                <ShieldCheck size={14} className="shrink-0 mt-0.5 text-accent-600 dark:text-accent-400" />
+            <div className="mt-3 flex items-start gap-2 text-[11px] text-text-secondary">
+                <ShieldCheck size={14} className="shrink-0 mt-0.5 text-brand" />
                 <span>
                     {t(
                         'mobileImport.privacyNote',
@@ -252,23 +252,23 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
             {isGuideOpen && (
                 <div
                     id="mobile-import-setup-guide"
-                    className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3.5"
+                    className="mt-4 pt-4 border-t border-border space-y-3.5"
                 >
                     {/* Segmented Method Tabs */}
                     <div
                         role="tablist"
                         aria-label={t('mobileImport.platformTabsLabel', 'Chọn phương thức lấy lịch trực tiếp')}
-                        className="grid grid-cols-2 p-1 bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl"
+                        className="grid grid-cols-2 p-1 bg-surface-subtle border border-border rounded-control"
                     >
                         <button
                             type="button"
                             role="tab"
                             aria-selected={activeGuideTab === 'bookmarklet'}
                             onClick={() => setActiveGuideTab('bookmarklet')}
-                            className={`min-h-[40px] rounded-lg text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
+                            className={`min-h-[40px] rounded-[8px] text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                                 activeGuideTab === 'bookmarklet'
-                                    ? 'bg-white dark:bg-slate-800 text-accent-700 dark:text-accent-300 shadow-xs'
-                                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                                    ? 'bg-surface text-brand border border-border'
+                                    : 'text-text-secondary hover:text-text-primary'
                             }`}
                         >
                             {t('mobileImport.bookmarkletTab', 'Bookmarklet (Mọi máy)')}
@@ -278,10 +278,10 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                             role="tab"
                             aria-selected={activeGuideTab === 'ios-shortcut'}
                             onClick={() => setActiveGuideTab('ios-shortcut')}
-                            className={`min-h-[40px] rounded-lg text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
+                            className={`min-h-[40px] rounded-[8px] text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                                 activeGuideTab === 'ios-shortcut'
-                                    ? 'bg-white dark:bg-slate-800 text-accent-700 dark:text-accent-300 shadow-xs'
-                                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                                    ? 'bg-surface text-brand border border-border'
+                                    : 'text-text-secondary hover:text-text-primary'
                             }`}
                         >
                             {t('mobileImport.iosTab', 'iOS (Apple Shortcuts)')}
@@ -289,8 +289,8 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                     </div>
 
                     {activeGuideTab === 'bookmarklet' ? (
-                        <div className="space-y-3 text-xs text-slate-700 dark:text-slate-300">
-                            <p className="font-bold text-slate-800 dark:text-slate-100">
+                        <div className="space-y-3 text-xs text-text-secondary">
+                            <p className="font-bold text-text-primary">
                                 {t('mobileImport.bookmarkletSetupTitle', 'Cài đặt 1 lần duy nhất (Android Chrome, iOS Safari, PC):')}
                             </p>
                             <ol className="space-y-2 list-decimal list-inside leading-relaxed">
@@ -314,7 +314,7 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                                 </li>
                             </ol>
 
-                            <p className="font-bold text-slate-800 dark:text-slate-100 pt-1">
+                            <p className="font-bold text-text-primary pt-1">
                                 {t('mobileImport.bookmarkletUseTitle', 'Cách dùng mỗi khi lịch thay đổi (không cần tải file HTML):')}
                             </p>
                             <ul className="space-y-1.5 list-disc list-inside leading-relaxed">
@@ -339,12 +339,12 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                             </ul>
 
                             {/* Critical Bookmarklet Notes */}
-                            <div className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-800/50 space-y-1.5">
-                                <div className="flex items-center gap-1.5 font-bold text-amber-800 dark:text-amber-300">
+                            <div className="p-3 rounded-control bg-warning-subtle border border-border space-y-1.5">
+                                <div className="flex items-center gap-1.5 font-bold text-warning">
                                     <AlertTriangle size={14} className="shrink-0" />
                                     <span>{t('mobileImport.bookmarkletNotesTitle', 'Lưu ý quan trọng khi dùng Bookmarklet')}</span>
                                 </div>
-                                <ul className="space-y-1 text-[11px] text-amber-900 dark:text-amber-200/90 list-disc list-inside leading-relaxed">
+                                <ul className="space-y-1 text-[11px] text-text-primary list-disc list-inside leading-relaxed">
                                     <li>
                                         {t(
                                             'mobileImport.bookmarkletNotes.androidAddressBar',
@@ -367,7 +367,7 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                             </div>
                         </div>
                     ) : (
-                        <div className="space-y-3 text-xs text-slate-700 dark:text-slate-300">
+                        <div className="space-y-3 text-xs text-text-secondary">
                             <ol className="space-y-2 list-decimal list-inside leading-relaxed">
                                 <li>
                                     {t(
@@ -384,14 +384,14 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                             </ol>
 
                             {/* Copyable JS snippet */}
-                            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-                                <code className="text-[11px] font-mono text-slate-800 dark:text-slate-200 break-all">
+                            <div className="p-2.5 rounded-control bg-surface-subtle border border-border flex items-center justify-between gap-2">
+                                <code className="text-[11px] font-mono text-text-primary break-all">
                                     {IOS_SHORTCUT_JS_SNIPPET}
                                 </code>
                                 <button
                                     type="button"
                                     onClick={() => handleCopySnippet('js', IOS_SHORTCUT_JS_SNIPPET)}
-                                    className="shrink-0 min-h-[36px] px-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-accent-400 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+                                    className="shrink-0 min-h-[36px] px-2.5 rounded-[8px] bg-surface border border-border text-text-primary hover:border-brand text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                                 >
                                     {copiedTarget === 'js' ? <Check size={13} /> : <Copy size={13} />}
                                     <span>
@@ -418,14 +418,14 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                             </ol>
 
                             {/* Copyable Deep Link URL */}
-                            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-                                <code className="text-[11px] font-mono text-slate-800 dark:text-slate-200 break-all">
+                            <div className="p-2.5 rounded-control bg-surface-subtle border border-border flex items-center justify-between gap-2">
+                                <code className="text-[11px] font-mono text-text-primary break-all">
                                     {shortcutImportUrl}
                                 </code>
                                 <button
                                     type="button"
                                     onClick={() => handleCopySnippet('url', shortcutImportUrl)}
-                                    className="shrink-0 min-h-[36px] px-2.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-accent-400 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+                                    className="shrink-0 min-h-[36px] px-2.5 rounded-[8px] bg-surface border border-border text-text-primary hover:border-brand text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                                 >
                                     {copiedTarget === 'url' ? <Check size={13} /> : <Copy size={13} />}
                                     <span>
@@ -437,12 +437,12 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                             </div>
 
                             {/* Critical iOS Notes */}
-                            <div className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-800/50 space-y-1.5">
-                                <div className="flex items-center gap-1.5 font-bold text-amber-800 dark:text-amber-300">
+                            <div className="p-3 rounded-control bg-warning-subtle border border-border space-y-1.5">
+                                <div className="flex items-center gap-1.5 font-bold text-warning">
                                     <AlertTriangle size={14} className="shrink-0" />
                                     <span>{t('mobileImport.iosNotesTitle', 'Lưu ý quan trọng trên iOS')}</span>
                                 </div>
-                                <ul className="space-y-1 text-[11px] text-amber-900 dark:text-amber-200/90 list-disc list-inside leading-relaxed">
+                                <ul className="space-y-1 text-[11px] text-text-primary list-disc list-inside leading-relaxed">
                                     <li>
                                         {t(
                                             'mobileImport.iosNotes.allowScripts',

@@ -54,4 +54,5 @@ const Badge: React.FC<BadgeProps> = ({ variant = 'default', children, className 
     );
 };
 
+export { Badge };
 export default Badge;

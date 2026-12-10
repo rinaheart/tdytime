@@ -1,84 +1,66 @@
-/**
- * PeriodStandardsCard — Settings sub-component
- * Displays the standardized period times for morning, afternoon, and evening grids.
- */
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Clock } from 'lucide-react';
 import { PERIOD_TIMES } from '@/core/config/constants';
 
-interface PeriodStandardsCardProps {
-    hideHeader?: boolean;
+/** Official period groupings for settings display: Morning (1–5), Afternoon (6–9), Evening (11–13) */
+const PERIOD_GROUPS = [
+    {
+        sessionKey: 'morning' as const,
+        periods: [1, 2, 3, 4, 5],
+    },
+    {
+        sessionKey: 'afternoon' as const,
+        periods: [6, 7, 8, 9],
+    },
+    {
+        sessionKey: 'evening' as const,
+        periods: [11, 12, 13],
+    },
+];
+
+function formatTupleTime([h, m]: [number, number]): string {
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-const pad2 = (value: number): string => String(value).padStart(2, '0');
-
-const formatPeriodRange = (slot: { start: [number, number]; end: [number, number] }): string =>
-    `${pad2(slot.start[0])}:${pad2(slot.start[1])} - ${pad2(slot.end[0])}:${pad2(slot.end[1])}`;
-
-const getShiftPeriods = (minPeriod: number, maxPeriod: number): Array<[number, string]> =>
-    Object.entries(PERIOD_TIMES)
-        .map(([num, slot]) => [Number(num), slot] as const)
-        .filter(([num]) => num >= minPeriod && num <= maxPeriod)
-        .sort(([a], [b]) => a - b)
-        .map(([num, slot]) => [num, formatPeriodRange(slot)]);
-
-const SHIFT_SECTIONS = [
-    {
-        key: 'morning',
-        headingClass: 'text-blue-700 dark:text-blue-400 border-blue-600 dark:border-blue-400',
-        periods: getShiftPeriods(1, 5),
-    },
-    {
-        key: 'afternoon',
-        headingClass: 'text-sky-700 dark:text-sky-400 border-sky-600 dark:border-sky-400',
-        periods: getShiftPeriods(6, 9),
-    },
-    {
-        key: 'evening',
-        headingClass: 'text-indigo-700 dark:text-indigo-400 border-indigo-600 dark:border-indigo-400',
-        periods: getShiftPeriods(11, 13),
-    },
-] as const;
-
-const PeriodStandardsCard: React.FC<PeriodStandardsCardProps> = ({ hideHeader = false }) => {
+const PeriodStandardsCard: React.FC = () => {
     const { t } = useTranslation();
 
     return (
-        <div
-            className={
-                hideHeader
-                    ? ''
-                    : 'bg-white dark:bg-slate-900 p-4 md:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm'
-            }
-        >
-            {!hideHeader && (
-                <h2 className="text-xs font-black text-slate-800 dark:text-white uppercase tracking-widest mb-6 flex items-center gap-2">
-                    <Clock size={16} className="text-accent-500" /> {t('about.periodStandards')}
-                </h2>
-            )}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {SHIFT_SECTIONS.map(({ key, headingClass, periods }) => (
-                    <div key={key} className="space-y-3 bg-slate-50 dark:bg-slate-800 p-4 rounded-lg border border-slate-200 dark:border-slate-700">
-                        <h3 className={`text-xs font-black uppercase tracking-widest border-l-2 pl-2 ${headingClass}`}>
-                            {t(`about.${key}`)}
-                        </h3>
-                        <ul className="text-xs space-y-1.5 text-slate-600 dark:text-slate-300 font-semibold font-num">
-                            {periods.map(([num, time]) => (
-                                <li key={num} className="flex justify-between">
-                                    <span>{t('weekly.period', { number: num })}:</span> <span>{time}</span>
-                                </li>
-                            ))}
-                        </ul>
+        <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {PERIOD_GROUPS.map((group) => (
+                    <div
+                        key={group.sessionKey}
+                        className="p-3.5 rounded-control bg-surface-subtle border border-border"
+                    >
+                        <div className="text-xs font-bold uppercase tracking-wider mb-2.5 pb-1.5 border-b border-border text-text-primary flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-brand shrink-0" aria-hidden="true" />
+                            <span>{t(`shifts.${group.sessionKey}`)}</span>
+                        </div>
+                        <div className="space-y-1.5">
+                            {group.periods.map((period) => {
+                                const time = PERIOD_TIMES[period];
+                                if (!time) return null;
+                                return (
+                                    <div key={period} className="flex items-center justify-between text-xs py-0.5">
+                                        <span className="font-semibold text-text-secondary">
+                                            {t('common.periodLabel', 'Tiết')} {period}
+                                        </span>
+                                        <span className="font-mono font-bold text-text-primary text-[11px] bg-surface px-2 py-0.5 rounded-badge border border-border">
+                                            {formatTupleTime(time.start)} - {formatTupleTime(time.end)}
+                                        </span>
+                                    </div>
+                                );
+                            })}
+                        </div>
                     </div>
                 ))}
             </div>
-            <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs italic text-slate-600 dark:text-slate-400">
+            <p className="text-[11px] text-text-muted leading-relaxed">
                 {t('about.note')}
-            </div>
+            </p>
         </div>
     );
 };
 
-export default PeriodStandardsCard;
+export default React.memo(PeriodStandardsCard);

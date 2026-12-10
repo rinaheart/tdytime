@@ -41,7 +41,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { getExamDateRange } from '@/core/exam/exam.utils';
 import { useCalculatedTime } from '@/core/hooks/useCalculatedTime';
 
-const COLORS = { primary: 'var(--color-accent-600)', secondary: 'var(--color-accent-400)' };
+const CHART_COLOR = 'rgb(var(--brand-chart))';
 const EMPTY_ARRAY: never[] = [];
 
 type StatsTab = 'overview' | 'trends' | 'details';
@@ -150,7 +150,7 @@ const StatisticsView: React.FC = () => {
         avgLoad > 0 ? (
             <span>
                 {avgLoad.toFixed(1)}
-                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 ml-1 lowercase">
+                <span className="text-xs font-medium text-text-muted ml-1 lowercase">
                     {t('common.periods')}
                 </span>
             </span>
@@ -193,7 +193,7 @@ const StatisticsView: React.FC = () => {
                         role="tablist"
                         aria-label={t('stats.overview', 'Tổng quan hoạt động')}
                         onKeyDown={handleTabKeyDown}
-                        className="bg-slate-200/75 dark:bg-slate-800/90 p-1 rounded-xl grid grid-cols-3 gap-1 border border-slate-200/80 dark:border-slate-800"
+                        className="bg-surface-subtle p-1 rounded-container grid grid-cols-3 gap-1 border border-border"
                     >
                         {tabs.map((tab) => {
                             const Icon = tab.icon;
@@ -211,10 +211,10 @@ const StatisticsView: React.FC = () => {
                                     aria-controls={isActive ? `stats-panel-${tab.id}` : undefined}
                                     tabIndex={isActive ? 0 : -1}
                                     onClick={() => setActiveTab(tab.id)}
-                                    className={`min-h-[44px] px-1.5 sm:px-3 py-2 rounded-lg text-xs font-bold transition-all duration-150 flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap min-w-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
+                                    className={`min-h-[44px] px-1.5 sm:px-3 py-2 rounded-control text-xs font-semibold transition-colors duration-150 flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap min-w-0 cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                                         isActive
-                                            ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-sm ring-1 ring-slate-200/80 dark:ring-slate-700/80'
-                                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                                            ? 'bg-surface text-brand border-border'
+                                            : 'text-text-secondary hover:text-text-primary border-transparent'
                                     }`}
                                 >
                                     <Icon size={14} className="shrink-0" />
@@ -240,7 +240,7 @@ const StatisticsView: React.FC = () => {
                             <div
                                 role="region"
                                 aria-label={t('stats.overview', 'Chỉ số hoạt động')}
-                                className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-slate-100 dark:divide-slate-800"
+                                className="bg-surface rounded-container border border-border overflow-hidden grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-border"
                             >
                                 <InsightCard
                                     icon={Activity}
@@ -279,9 +279,9 @@ const StatisticsView: React.FC = () => {
                             className="space-y-4 md:space-y-5 animate-in fade-in duration-200 focus-visible:outline-none"
                         >
                             {/* Heatmap Distribution */}
-                            <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-4 md:p-5 flex flex-col justify-between">
-                                <h2 className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
-                                    <LayoutGrid size={16} className="text-accent-600 shrink-0" />{' '}
+                            <div className="bg-surface rounded-container border border-border p-4 md:p-5 flex flex-col justify-between">
+                                <h2 className="text-xs font-bold text-text-secondary uppercase tracking-wider mb-4 flex items-center gap-2">
+                                    <LayoutGrid size={16} className="text-brand shrink-0" />{' '}
                                     {t('stats.heatmapTitle')}
                                 </h2>
                                 <div className="flex-1 w-full min-w-0">
@@ -291,8 +291,8 @@ const StatisticsView: React.FC = () => {
 
                             {/* Weekly & Daily Trend Charts */}
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
-                                <WeeklyTrendChart data={weeklyData} color={COLORS.primary} />
-                                <DailyBarChart data={dailyData} color={COLORS.secondary} />
+                                <WeeklyTrendChart data={weeklyData} color={CHART_COLOR} />
+                                <DailyBarChart data={dailyData} color={CHART_COLOR} />
                             </div>
                         </div>
                     )}
@@ -310,16 +310,16 @@ const StatisticsView: React.FC = () => {
                                 <TopSubjectsCard />
 
                                 {/* Top Student Classes — Flat Single-Elevation List */}
-                                <div className="bg-white dark:bg-slate-900 p-4 md:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col h-full">
-                                    <h2 className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-5 flex items-center gap-2">
-                                        <Users size={15} className="text-accent-500 shrink-0" /> {t('stats.topClasses')}
+                                <div className="bg-surface p-4 md:p-5 rounded-container border border-border flex flex-col h-full">
+                                    <h2 className="text-xs font-bold text-text-secondary uppercase tracking-wider mb-5 flex items-center gap-2">
+                                        <Users size={15} className="text-brand shrink-0" /> {t('stats.topClasses')}
                                     </h2>
                                     {metrics.classDistribution.length === 0 ? (
-                                        <p className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">
+                                        <p className="text-xs text-text-muted py-4 text-center">
                                             {t('common.noData', 'Không có dữ liệu')}
                                         </p>
                                     ) : (
-                                        <div className="flex-1 flex flex-col justify-between divide-y divide-slate-100 dark:divide-slate-800/70">
+                                        <div className="flex-1 flex flex-col justify-between divide-y divide-border">
                                             {metrics.classDistribution.slice(0, 6).map((c, i) => {
                                                 const pct = Math.min(
                                                     100,
@@ -332,18 +332,18 @@ const StatisticsView: React.FC = () => {
                                                     >
                                                         <div className="flex justify-between items-center gap-2 text-xs">
                                                             <span
-                                                                className="font-bold text-slate-700 dark:text-slate-200 truncate min-w-0"
+                                                                className="font-semibold text-text-primary truncate min-w-0"
                                                                 title={c.className || t('common.unknown', 'Chưa rõ')}
                                                             >
                                                                 {c.className || t('common.unknown', 'Chưa rõ')}
                                                             </span>
-                                                            <span className="font-num tabular-nums font-black text-accent-700 dark:text-accent-400 shrink-0">
+                                                            <span className="font-num tabular-nums font-bold text-text-primary shrink-0">
                                                                 {c.periods}
                                                             </span>
                                                         </div>
-                                                        <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                                        <div className="h-1.5 w-full bg-surface-subtle rounded-full overflow-hidden">
                                                             <div
-                                                                className="h-full bg-accent-500 rounded-full transition-all duration-500"
+                                                                className="h-full bg-brand-chart rounded-full transition-all duration-500"
                                                                 style={{ width: `${pct}%` }}
                                                             />
                                                         </div>
@@ -355,17 +355,17 @@ const StatisticsView: React.FC = () => {
                                 </div>
 
                                 {/* Top Classrooms — Flat Single-Elevation List */}
-                                <div className="bg-white dark:bg-slate-900 p-4 md:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col h-full">
-                                    <h2 className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-5 flex items-center gap-2">
-                                        <MapPin size={15} className="text-accent-400 shrink-0" />{' '}
+                                <div className="bg-surface p-4 md:p-5 rounded-container border border-border flex flex-col h-full">
+                                    <h2 className="text-xs font-bold text-text-secondary uppercase tracking-wider mb-5 flex items-center gap-2">
+                                        <MapPin size={15} className="text-brand shrink-0" />{' '}
                                         {t('stats.topClassrooms')}
                                     </h2>
                                     {metrics.topRooms.length === 0 ? (
-                                        <p className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">
+                                        <p className="text-xs text-text-muted py-4 text-center">
                                             {t('common.noData', 'Không có dữ liệu')}
                                         </p>
                                     ) : (
-                                        <div className="flex-1 flex flex-col justify-between divide-y divide-slate-100 dark:divide-slate-800/70">
+                                        <div className="flex-1 flex flex-col justify-between divide-y divide-border">
                                             {metrics.topRooms.slice(0, 6).map((r, i) => {
                                                 const pct = Math.min(
                                                     100,
@@ -379,18 +379,18 @@ const StatisticsView: React.FC = () => {
                                                     >
                                                         <div className="flex justify-between items-center gap-2 text-xs">
                                                             <span
-                                                                className="font-bold text-slate-700 dark:text-slate-200 truncate min-w-0"
+                                                                className="font-semibold text-text-primary truncate min-w-0"
                                                                 title={roomLabel}
                                                             >
                                                                 {roomLabel}
                                                             </span>
-                                                            <span className="font-num tabular-nums font-black text-accent-700 dark:text-accent-400 shrink-0">
+                                                            <span className="font-num tabular-nums font-bold text-text-primary shrink-0">
                                                                 {r.periods}
                                                             </span>
                                                         </div>
-                                                        <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                                        <div className="h-1.5 w-full bg-surface-subtle rounded-full overflow-hidden">
                                                             <div
-                                                                className="h-full bg-accent-400 rounded-full transition-all duration-500"
+                                                                className="h-full bg-brand-chart rounded-full transition-all duration-500"
                                                                 style={{ width: `${pct}%` }}
                                                             />
                                                         </div>
@@ -407,31 +407,31 @@ const StatisticsView: React.FC = () => {
                         </div>
                     )}
 
-                    {/* 6. Exam Schedule — Persistent Bottom Banner */}
+                    {/* 6. Exam Schedule — Persistent Flat Bottom Banner */}
                     {hasExamData && (
                         <button
                             type="button"
                             onClick={() => navigate('/exam')}
-                            className="w-full min-h-[44px] bg-gradient-to-r from-accent-50 to-transparent dark:from-accent-900/20 dark:to-transparent p-4 rounded-2xl border border-accent-200/60 dark:border-accent-800/40 cursor-pointer transition-all hover:shadow-sm hover:border-accent-300 dark:hover:border-accent-700 active:scale-[0.99] flex items-center justify-between group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+                            className="w-full min-h-[44px] bg-surface p-4 rounded-container border border-border cursor-pointer transition-colors hover:border-border-strong active:scale-[0.99] flex items-center justify-between group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                         >
                             <div className="flex items-center gap-3 min-w-0">
                                 <CalendarCheck
                                     size={20}
                                     strokeWidth={1.5}
-                                    className="text-accent-600 dark:text-accent-400 shrink-0"
+                                    className="text-brand shrink-0"
                                 />
                                 <div className="min-w-0">
-                                    <p className="font-bold text-sm text-slate-800 dark:text-slate-200 truncate">
+                                    <p className="font-bold text-sm text-text-primary truncate">
                                         {t('exam.statsCard', 'Lịch coi thi học kỳ này')}
                                     </p>
-                                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                                    <p className="text-xs text-text-muted truncate">
                                         {examCount} {t('common.sessions', 'buổi')} • {examDateRange}
                                     </p>
                                 </div>
                             </div>
                             <ChevronRight
                                 size={16}
-                                className="text-slate-400 dark:text-slate-500 group-hover:text-accent-500 group-hover:translate-x-0.5 transition-all shrink-0"
+                                className="text-text-muted group-hover:text-brand group-hover:translate-x-0.5 transition-all shrink-0"
                             />
                         </button>
                     )}

@@ -15,34 +15,29 @@ interface InsightCardProps {
 
 const InsightCard: React.FC<InsightCardProps> = ({ icon: Icon, title, value, isAlert = false }) => {
     return (
-        <div
-            className={`p-3.5 md:p-4 flex items-center gap-3 min-w-0 transition-colors relative ${
-                isAlert
-                    ? 'bg-accent-50/50 dark:bg-slate-900'
-                    : 'bg-white dark:bg-slate-900'
-            }`}
-        >
+        <div className="p-3.5 md:p-4 flex items-center gap-3 min-w-0 transition-colors relative bg-surface">
             {/* Icon Badge */}
             <div
-                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                className={`w-9 h-9 rounded-control flex items-center justify-center shrink-0 ${
                     isAlert
-                        ? 'bg-accent-100 dark:bg-accent-900/40 text-accent-700 dark:text-accent-400'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                        ? 'bg-brand-subtle text-brand'
+                        : 'bg-surface-subtle text-text-secondary'
                 }`}
             >
-                <Icon className="w-4 h-4" strokeWidth={2.25} />
+                <Icon className="w-4 h-4" strokeWidth={2} />
             </div>
 
             {/* Label & Value */}
             <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 leading-snug truncate" title={title}>
+                <p
+                    className="text-xs font-medium text-text-secondary leading-snug truncate"
+                    title={title}
+                >
                     {title}
                 </p>
                 <p
-                    className={`text-sm font-black font-num tracking-tight leading-tight mt-0.5 truncate ${
-                        isAlert
-                            ? 'text-accent-700 dark:text-accent-400'
-                            : 'text-slate-800 dark:text-slate-100'
+                    className={`text-sm font-bold font-num tabular-nums tracking-tight leading-tight mt-0.5 truncate ${
+                        isAlert ? 'text-brand' : 'text-text-primary'
                     }`}
                 >
                     {value}

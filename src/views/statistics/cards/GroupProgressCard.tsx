@@ -128,7 +128,7 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({
     if (sortedGroups.length === 0) return null;
 
     return (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden transition-all duration-300">
+        <div className="bg-surface rounded-container border border-border overflow-hidden transition-all duration-300">
             {/* Header — Clickable to expand/collapse (min-h-[44px] touch target) */}
             <button
                 id="group-progress-header"
@@ -136,17 +136,17 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({
                 onClick={() => setIsExpanded((prev) => !prev)}
                 aria-expanded={isExpanded}
                 aria-controls={isExpanded ? 'group-progress-panel' : undefined}
-                className="w-full min-h-[44px] px-4 md:px-5 py-3.5 md:py-4 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-focus"
+                className="w-full min-h-[44px] px-4 md:px-5 py-3.5 md:py-4 flex items-center justify-between gap-3 text-left hover:bg-surface-subtle/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
             >
                 <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                        <Layers size={16} className="text-accent-600 dark:text-accent-400 shrink-0" />
-                        <h2 className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest truncate">
+                        <Layers size={16} className="text-brand shrink-0" />
+                        <h2 className="text-xs font-bold text-text-secondary uppercase tracking-wider truncate">
                             {t('stats.groupProgress.title', 'Tiến độ theo Nhóm/Lớp')}
                         </h2>
                     </div>
                     <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2 gap-y-0.5 mt-1 pl-6">
-                        <span className="text-xs font-normal text-accent-600 dark:text-accent-400 font-num">
+                        <span className="text-xs font-medium text-text-secondary font-num">
                             {t('stats.groupProgress.completedGroups', {
                                 done: completedCount,
                                 total: sortedGroups.length,
@@ -157,11 +157,11 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({
                             <>
                                 <span
                                     aria-hidden="true"
-                                    className="hidden sm:inline text-slate-300 dark:text-slate-600"
+                                    className="hidden sm:inline text-border-strong"
                                 >
                                     ·
                                 </span>
-                                <span className="text-xs font-semibold text-amber-700 dark:text-amber-400 font-num tabular-nums">
+                                <span className="text-xs font-semibold text-warning font-num tabular-nums">
                                     {t('stats.groupProgress.endingSoonPill', {
                                         count: endingSoonCount,
                                         threshold: endingSoonThreshold,
@@ -176,8 +176,8 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({
                 <div
                     className={`w-9 h-9 rounded-full shrink-0 flex items-center justify-center transition-transform duration-300 ${
                         isExpanded
-                            ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rotate-180'
-                            : 'bg-accent-50 dark:bg-accent-900/40 text-accent-600 dark:text-accent-400'
+                            ? 'bg-surface-subtle text-text-secondary rotate-180'
+                            : 'bg-brand-subtle text-brand'
                     }`}
                 >
                     <ChevronDown size={16} />
@@ -190,7 +190,7 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({
                     id="group-progress-panel"
                     role="region"
                     aria-labelledby="group-progress-header"
-                    className="border-t border-slate-100 dark:border-slate-800 animate-in fade-in slide-in-from-top-2 duration-200"
+                    className="border-t border-border animate-in fade-in slide-in-from-top-2 duration-200"
                 >
                     {/* Mobile View */}
                     <div className="md:hidden">
@@ -198,7 +198,7 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({
                         <div
                             role="toolbar"
                             aria-label={t('stats.groupProgress.sortBy', 'Sắp xếp')}
-                            className="grid grid-cols-4 gap-1 mx-3.5 my-2 p-0.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/70"
+                            className="grid grid-cols-4 gap-1 mx-3.5 my-2 p-0.5 rounded-control bg-surface-subtle border border-border"
                         >
                             {sortColumns.map((col) => {
                                 const isActive = sortBy === col.id;
@@ -208,10 +208,10 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({
                                         type="button"
                                         aria-pressed={isActive}
                                         onClick={() => handleSort(col.id)}
-                                        className={`py-1.5 min-h-[36px] px-1 rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-0.5 whitespace-nowrap transition-all select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
+                                        className={`py-1.5 min-h-[36px] px-1 rounded-[6px] text-[11px] font-semibold inline-flex items-center justify-center gap-0.5 whitespace-nowrap transition-colors select-none cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                                             isActive
-                                                ? 'bg-white dark:bg-slate-900 text-accent-600 dark:text-accent-400 shadow-xs'
-                                                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                                                ? 'bg-surface text-brand border-border'
+                                                : 'text-text-secondary hover:text-text-primary border-transparent'
                                         }`}
                                     >
                                         <span>{col.label}</span>
@@ -221,7 +221,7 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({
                             })}
                         </div>
 
-                        <div className="divide-y divide-slate-100 dark:divide-slate-800/80 border-t border-slate-100 dark:border-slate-800/80">
+                        <div className="divide-y divide-border border-t border-border">
                             {sortedGroups.map((g) => {
                                 const displayName = abbreviations[g.courseName] || g.courseName;
                                 const isDone = g.total > 0 && g.done >= g.total;
@@ -239,47 +239,45 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({
                                     <div key={g.key} className="px-3.5 py-3 space-y-1.5">
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="min-w-0 flex-1">
-                                                <div className="flex items-center gap-1.5">
+                                                <div className="flex items-baseline gap-1.5">
                                                     <span
-                                                        className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate"
+                                                        className="text-xs font-semibold text-text-primary truncate"
                                                         title={g.courseName}
                                                     >
                                                         {displayName}
                                                     </span>
                                                     {g.type === CourseType.TH && (
-                                                        <span className="text-xs font-black px-1.5 py-0.5 rounded uppercase shrink-0 bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
-                                                            {g.type}
+                                                        <span className="text-[11px] font-medium text-text-muted uppercase shrink-0">
+                                                            · {g.type}
                                                         </span>
                                                     )}
                                                 </div>
-                                                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                                                <div className="text-xs text-text-muted mt-0.5 truncate">
                                                     {classGroupLabel}
                                                 </div>
                                             </div>
 
                                             <div className="text-right shrink-0 font-num tabular-nums">
                                                 <span
-                                                    className={`text-xs font-black ${
-                                                        isDone
-                                                            ? 'text-emerald-600 dark:text-emerald-400'
-                                                            : 'text-slate-800 dark:text-slate-100'
+                                                    className={`text-xs font-bold ${
+                                                        isDone ? 'text-success' : 'text-text-primary'
                                                     }`}
                                                 >
                                                     {clampedPercent}%
                                                 </span>
-                                                <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold ml-1">
+                                                <span className="text-xs text-text-muted font-medium ml-1">
                                                     ({g.done}/{g.total})
                                                 </span>
                                             </div>
                                         </div>
 
-                                        <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                        <div className="h-1.5 w-full bg-surface-subtle rounded-full overflow-hidden">
                                             <div
                                                 className={`h-full rounded-full transition-all duration-700 ${
                                                     isDone
-                                                        ? 'bg-emerald-500'
+                                                        ? 'bg-success'
                                                         : g.done > 0
-                                                          ? 'bg-accent-500'
+                                                          ? 'bg-brand-chart'
                                                           : 'bg-transparent'
                                                 }`}
                                                 style={{ width: `${clampedPercent}%` }}
@@ -288,17 +286,17 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({
 
                                         {/* Mobile Session Progress + Plain Text Remaining Label */}
                                         <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                                            <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400 font-num tabular-nums">
+                                            <span className="inline-flex items-center gap-1 text-xs text-text-muted font-num tabular-nums">
                                                 <span>
                                                     {t('stats.groupProgress.sessions', 'Buổi')}:{' '}
-                                                    <strong className="font-bold text-slate-700 dark:text-slate-200">
+                                                    <strong className="font-bold text-text-primary">
                                                         {g.doneSessions}/{g.totalSessions}
                                                     </strong>
                                                 </span>
                                                 {isSessionsDone && (
                                                     <CheckCircle2
                                                         size={13}
-                                                        className="text-emerald-500 shrink-0"
+                                                        className="text-success shrink-0"
                                                         aria-label={t(
                                                             'common.completedItem',
                                                             'Đã hoàn thành'
@@ -310,10 +308,10 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({
                                                 <span
                                                     className={`text-xs font-num tabular-nums ${
                                                         isLastSession
-                                                            ? 'font-bold text-red-600 dark:text-red-400'
+                                                            ? 'font-bold text-danger'
                                                             : isAlertEndingSoon
-                                                              ? 'font-bold text-amber-700 dark:text-amber-400'
-                                                              : 'text-slate-400 dark:text-slate-500'
+                                                              ? 'font-bold text-warning'
+                                                              : 'text-text-muted'
                                                     }`}
                                                 >
                                                     {getRemainingLabel(
@@ -337,22 +335,22 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({
                         aria-label={t('stats.groupProgress.title', 'Tiến độ theo Nhóm/Lớp')}
                     >
                         <table className="w-full text-left text-xs border-collapse">
-                            <thead className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800">
+                            <thead className="bg-surface-subtle border-b border-border">
                                 <tr>
-                                    <th className="pl-6 pr-2 py-3 font-bold text-xs uppercase text-slate-500 dark:text-slate-400 tracking-wider w-10 text-center">
+                                    <th className="pl-6 pr-2 py-3 font-semibold text-xs uppercase text-text-secondary tracking-wider w-10 text-center">
                                         #
                                     </th>
                                     <th
                                         aria-sort={getAriaSort('course')}
-                                        className="px-4 py-2.5 font-bold text-xs uppercase text-slate-500 dark:text-slate-400 tracking-wider"
+                                        className="px-4 py-2.5 font-semibold text-xs uppercase text-text-secondary tracking-wider"
                                     >
                                         <button
                                             type="button"
                                             onClick={() => handleSort('course')}
-                                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg uppercase tracking-wider text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
+                                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-control uppercase tracking-wider text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                                                 sortBy === 'course'
-                                                    ? 'bg-accent-50/80 dark:bg-accent-900/30 text-accent-600 dark:text-accent-400 font-black'
-                                                    : 'font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-700/40'
+                                                    ? 'bg-brand-subtle text-brand font-bold'
+                                                    : 'font-semibold text-text-secondary hover:text-text-primary hover:bg-surface-muted/60'
                                             }`}
                                         >
                                             <span>{t('stats.groupProgress.course', 'Học phần')}</span>
@@ -361,15 +359,15 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({
                                     </th>
                                     <th
                                         aria-sort={getAriaSort('classGroup')}
-                                        className="px-4 py-2.5 font-bold text-xs uppercase text-slate-500 dark:text-slate-400 tracking-wider"
+                                        className="px-4 py-2.5 font-semibold text-xs uppercase text-text-secondary tracking-wider"
                                     >
                                         <button
                                             type="button"
                                             onClick={() => handleSort('classGroup')}
-                                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg uppercase tracking-wider text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
+                                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-control uppercase tracking-wider text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                                                 sortBy === 'classGroup'
-                                                    ? 'bg-accent-50/80 dark:bg-accent-900/30 text-accent-600 dark:text-accent-400 font-black'
-                                                    : 'font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-700/40'
+                                                    ? 'bg-brand-subtle text-brand font-bold'
+                                                    : 'font-semibold text-text-secondary hover:text-text-primary hover:bg-surface-muted/60'
                                             }`}
                                         >
                                             <span>{t('stats.groupProgress.classGroup', 'Lớp')}</span>
@@ -378,15 +376,15 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({
                                     </th>
                                     <th
                                         aria-sort={getAriaSort('periods')}
-                                        className="px-4 py-2.5 font-bold text-xs uppercase text-slate-500 dark:text-slate-400 tracking-wider text-right whitespace-nowrap w-1/4 min-w-[160px]"
+                                        className="px-4 py-2.5 font-semibold text-xs uppercase text-text-secondary tracking-wider text-right whitespace-nowrap w-1/4 min-w-[160px]"
                                     >
                                         <button
                                             type="button"
                                             onClick={() => handleSort('periods')}
-                                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg uppercase tracking-wider text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
+                                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-control uppercase tracking-wider text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                                                 sortBy === 'periods'
-                                                    ? 'bg-accent-50/80 dark:bg-accent-900/30 text-accent-600 dark:text-accent-400 font-black'
-                                                    : 'font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-700/40'
+                                                    ? 'bg-brand-subtle text-brand font-bold'
+                                                    : 'font-semibold text-text-secondary hover:text-text-primary hover:bg-surface-muted/60'
                                             }`}
                                         >
                                             <span>{t('stats.groupProgress.periods', 'Tiết')}</span>
@@ -395,15 +393,15 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({
                                     </th>
                                     <th
                                         aria-sort={getAriaSort('sessions')}
-                                        className="pl-4 pr-6 py-2.5 font-bold text-xs uppercase text-slate-500 dark:text-slate-400 tracking-wider text-right whitespace-nowrap"
+                                        className="pl-4 pr-6 py-2.5 font-semibold text-xs uppercase text-text-secondary tracking-wider text-right whitespace-nowrap"
                                     >
                                         <button
                                             type="button"
                                             onClick={() => handleSort('sessions')}
-                                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg uppercase tracking-wider text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
+                                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-control uppercase tracking-wider text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                                                 sortBy === 'sessions'
-                                                    ? 'bg-accent-50/80 dark:bg-accent-900/30 text-accent-600 dark:text-accent-400 font-black'
-                                                    : 'font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-700/40'
+                                                    ? 'bg-brand-subtle text-brand font-bold'
+                                                    : 'font-semibold text-text-secondary hover:text-text-primary hover:bg-surface-muted/60'
                                             }`}
                                         >
                                             <span>{t('stats.groupProgress.sessions', 'Buổi')}</span>
@@ -412,7 +410,7 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({
                                     </th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
+                            <tbody className="divide-y divide-border">
                                 {sortedGroups.map((g, idx) => {
                                     const displayName = abbreviations[g.courseName] || g.courseName;
                                     const isDone = g.total > 0 && g.done >= g.total;
@@ -431,56 +429,54 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({
                                     return (
                                         <tr
                                             key={g.key}
-                                            className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors"
+                                            className="hover:bg-surface-subtle/50 transition-colors"
                                         >
-                                            <td className="pl-6 pr-2 py-3.5 text-center text-xs font-medium text-slate-400 font-num">
+                                            <td className="pl-6 pr-2 py-3.5 text-center text-xs font-medium text-text-muted font-num">
                                                 {idx + 1}
                                             </td>
                                             <td className="px-4 py-3.5">
-                                                <div className="flex items-center gap-2">
+                                                <div className="flex items-baseline gap-1.5">
                                                     <span
-                                                        className="font-bold text-slate-800 dark:text-slate-100"
+                                                        className="font-semibold text-text-primary"
                                                         title={g.courseName}
                                                     >
                                                         {displayName}
                                                     </span>
                                                     {g.type === CourseType.TH && (
-                                                        <span className="text-xs font-black px-1.5 py-0.5 rounded uppercase shrink-0 bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
-                                                            {g.type}
+                                                        <span className="text-[11px] font-medium text-text-muted uppercase shrink-0">
+                                                            · {g.type}
                                                         </span>
                                                     )}
                                                 </div>
                                                 {g.code && (
-                                                    <div className="text-xs text-slate-400 dark:text-slate-500 font-num mt-0.5">
+                                                    <div className="text-xs text-text-muted font-num mt-0.5">
                                                         {g.code}
                                                     </div>
                                                 )}
                                             </td>
-                                            <td className="px-4 py-3.5 text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap">
+                                            <td className="px-4 py-3.5 text-text-secondary font-medium whitespace-nowrap">
                                                 {classGroupLabel}
                                             </td>
                                             <td className="px-4 py-3.5 w-1/4 min-w-[160px]">
                                                 <div className="flex items-center justify-end gap-1.5 font-num tabular-nums whitespace-nowrap mb-1.5">
                                                     <span
-                                                        className={`text-xs font-black ${
-                                                            isDone
-                                                                ? 'text-emerald-600 dark:text-emerald-400'
-                                                                : 'text-slate-800 dark:text-slate-100'
+                                                        className={`text-xs font-bold ${
+                                                            isDone ? 'text-success' : 'text-text-primary'
                                                         }`}
                                                     >
                                                         {clampedPercent}%
                                                     </span>
-                                                    <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold">
+                                                    <span className="text-xs text-text-muted font-medium">
                                                         ({g.done}/{g.total})
                                                     </span>
                                                 </div>
-                                                <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                                <div className="h-1.5 w-full bg-surface-subtle rounded-full overflow-hidden">
                                                     <div
                                                         className={`h-full rounded-full transition-all duration-700 ${
                                                             isDone
-                                                                ? 'bg-emerald-500'
+                                                                ? 'bg-success'
                                                                 : g.done > 0
-                                                                  ? 'bg-accent-500'
+                                                                  ? 'bg-brand-chart'
                                                                   : 'bg-transparent'
                                                         }`}
                                                         style={{ width: `${clampedPercent}%` }}
@@ -489,13 +485,11 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({
                                             </td>
                                             <td className="pl-4 pr-6 py-3.5 text-right font-num tabular-nums whitespace-nowrap">
                                                 <div className="inline-flex items-center justify-end gap-1">
-                                                    <span className="font-black text-slate-800 dark:text-slate-100">
+                                                    <span className="font-bold text-text-primary">
                                                         {g.doneSessions}
                                                     </span>
-                                                    <span className="text-slate-400 dark:text-slate-500">
-                                                        /
-                                                    </span>
-                                                    <span className="font-bold text-slate-500 dark:text-slate-400">
+                                                    <span className="text-text-muted">/</span>
+                                                    <span className="font-semibold text-text-secondary">
                                                         {g.totalSessions}
                                                     </span>
                                                 </div>
@@ -503,7 +497,7 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({
                                                     {isSessionsDone ? (
                                                         <CheckCircle2
                                                             size={13}
-                                                            className="text-emerald-500 shrink-0"
+                                                            className="text-success shrink-0"
                                                             aria-label={t(
                                                                 'common.completedItem',
                                                                 'Đã hoàn thành'
@@ -513,10 +507,10 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({
                                                         <span
                                                             className={`text-[11px] font-num tabular-nums ${
                                                                 isLastSession
-                                                                    ? 'font-bold text-red-600 dark:text-red-400'
+                                                                    ? 'font-bold text-danger'
                                                                     : isAlertEndingSoon
-                                                                      ? 'font-bold text-amber-700 dark:text-amber-400'
-                                                                      : 'font-medium text-slate-400 dark:text-slate-500'
+                                                                      ? 'font-bold text-warning'
+                                                                      : 'font-medium text-text-muted'
                                                             }`}
                                                         >
                                                             {getRemainingLabel(

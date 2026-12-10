@@ -24,12 +24,12 @@ const DailyBarChart: React.FC<DailyBarChartProps> = ({ data, color }) => {
     const barWidth = data.length > 0 ? chartWidth / data.length : chartWidth;
 
     return (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 md:p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col h-full">
-            <h2 className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
-                <BarChart3 size={16} className="text-accent-600 shrink-0" /> {t('stats.trend.daily')}
+        <div className="bg-surface rounded-container p-4 md:p-5 border border-border flex flex-col h-full">
+            <h2 className="text-xs font-bold text-text-secondary uppercase tracking-wider mb-4 flex items-center gap-2">
+                <BarChart3 size={16} className="text-brand shrink-0" /> {t('stats.trend.daily')}
             </h2>
             {data.length === 0 ? (
-                <p className="text-xs text-slate-500 dark:text-slate-400 py-8 text-center">
+                <p className="text-xs text-text-muted py-8 text-center">
                     {t('common.noData', 'Không có dữ liệu')}
                 </p>
             ) : (
@@ -48,8 +48,7 @@ const DailyBarChart: React.FC<DailyBarChartProps> = ({ data, color }) => {
                                 y1={paddingTop + chartHeight * (1 - p)}
                                 x2={width - paddingX}
                                 y2={paddingTop + chartHeight * (1 - p)}
-                                stroke="currentColor"
-                                className="text-slate-100 dark:text-slate-800"
+                                stroke="rgb(var(--border))"
                                 strokeDasharray="4 4"
                             />
                         ))}
@@ -67,13 +66,14 @@ const DailyBarChart: React.FC<DailyBarChartProps> = ({ data, color }) => {
                                         height={barH}
                                         fill={color}
                                         rx="3"
-                                        className="transition-all duration-300 opacity-85 group-hover/bar:opacity-100"
+                                        className="transition-all duration-300 opacity-90 group-hover/bar:opacity-100"
                                     />
                                     <text
                                         x={paddingX + (i + 0.5) * barWidth}
                                         y={height - 4}
                                         textAnchor="middle"
-                                        className="text-xs fill-slate-500 dark:fill-slate-400 font-bold"
+                                        fill="rgb(var(--text-muted))"
+                                        className="text-xs font-semibold"
                                     >
                                         {d.name}
                                     </text>

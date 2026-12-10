@@ -10,22 +10,30 @@ interface HeatmapChartProps {
     data: number[][];
 }
 
+const HEATMAP_LEVEL_CLASSES = [
+    'bg-surface-subtle',
+    'bg-brand-100 dark:bg-brand-400/25',
+    'bg-brand-300 dark:bg-brand-400/50',
+    'bg-brand-500 dark:bg-brand-400/75',
+    'bg-brand-600 dark:bg-brand-400',
+] as const;
+
 const HeatmapChart: React.FC<HeatmapChartProps> = ({ data }) => {
     const { t } = useTranslation();
     const weekCount = data.length;
     const dayLabels = Array.from({ length: 7 }, (_, i) => t(`daysShort.${i}`));
 
     const getColorClass = (count: number) => {
-        if (count === 0) return 'bg-slate-100 dark:bg-slate-800/60';
-        if (count <= 3) return 'bg-accent-200 dark:bg-accent-900/60';
-        if (count <= 6) return 'bg-accent-400 dark:bg-accent-700';
-        if (count <= 9) return 'bg-accent-600 dark:bg-accent-500';
-        return 'bg-accent-800 dark:bg-accent-400';
+        if (count === 0) return HEATMAP_LEVEL_CLASSES[0];
+        if (count <= 3) return HEATMAP_LEVEL_CLASSES[1];
+        if (count <= 6) return HEATMAP_LEVEL_CLASSES[2];
+        if (count <= 9) return HEATMAP_LEVEL_CLASSES[3];
+        return HEATMAP_LEVEL_CLASSES[4];
     };
 
     if (weekCount === 0) {
         return (
-            <p className="text-xs text-slate-600 dark:text-slate-400 py-4 text-center">
+            <p className="text-xs text-text-muted py-4 text-center">
                 {t('common.noData', 'Không có dữ liệu')}
             </p>
         );
@@ -36,7 +44,7 @@ const HeatmapChart: React.FC<HeatmapChartProps> = ({ data }) => {
             tabIndex={0}
             role="region"
             aria-label={t('stats.heatmapTitle', { defaultValue: 'Biểu đồ phân bố giờ giảng' })}
-            className="w-full overflow-x-auto pb-3 custom-scrollbar scrollbar-mobile-visible touch-pan-x focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus rounded-lg flex justify-start sm:justify-center"
+            className="w-full overflow-x-auto pb-3 custom-scrollbar scrollbar-mobile-visible touch-pan-x focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-control flex justify-start sm:justify-center"
         >
             <div className="min-w-max px-2 py-1 flex flex-col items-center">
                 <div className="flex">
@@ -45,7 +53,7 @@ const HeatmapChart: React.FC<HeatmapChartProps> = ({ data }) => {
                         {dayLabels.map((label, i) => (
                             <div
                                 key={i}
-                                className="h-3.5 sm:h-4 text-xs font-bold text-slate-600 dark:text-slate-400 flex items-center justify-end leading-none"
+                                className="h-3.5 sm:h-4 text-xs font-semibold text-text-secondary flex items-center justify-end leading-none"
                             >
                                 {label}
                             </div>
@@ -62,7 +70,7 @@ const HeatmapChart: React.FC<HeatmapChartProps> = ({ data }) => {
                                 return (
                                     <div
                                         key={i}
-                                        className="w-3.5 sm:w-4 text-xs text-slate-600 dark:text-slate-400 font-bold font-num flex items-center justify-center shrink-0 overflow-visible whitespace-nowrap"
+                                        className="w-3.5 sm:w-4 text-xs text-text-muted font-semibold font-num flex items-center justify-center shrink-0 overflow-visible whitespace-nowrap"
                                     >
                                         {showLabel ? weekNum : ''}
                                     </div>
@@ -84,7 +92,7 @@ const HeatmapChart: React.FC<HeatmapChartProps> = ({ data }) => {
                                             title={label}
                                             className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-[2px] transition-colors cursor-default ${getColorClass(count)} ${
                                                 dayIndex >= 5 && count > 0
-                                                    ? 'ring-1 ring-inset ring-black/15 dark:ring-white/15'
+                                                    ? 'ring-1 ring-inset ring-black/15 dark:ring-white/20'
                                                     : ''
                                             }`}
                                         />
@@ -96,16 +104,10 @@ const HeatmapChart: React.FC<HeatmapChartProps> = ({ data }) => {
                 </div>
 
                 {/* Legend */}
-                <div className="mt-4 flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-400 justify-center">
+                <div className="mt-4 flex items-center gap-2 text-xs font-medium text-text-secondary justify-center">
                     <span>{t('stats.heatmap.less')}</span>
                     <div className="flex gap-1" aria-hidden="true">
-                        {[
-                            'bg-slate-100 dark:bg-slate-800/60',
-                            'bg-accent-200 dark:bg-accent-900/60',
-                            'bg-accent-400 dark:bg-accent-700',
-                            'bg-accent-600 dark:bg-accent-500',
-                            'bg-accent-800 dark:bg-accent-400',
-                        ].map((c, i) => (
+                        {HEATMAP_LEVEL_CLASSES.map((c, i) => (
                             <div key={i} className={`w-3 h-3 ${c} rounded-[2px]`} />
                         ))}
                     </div>

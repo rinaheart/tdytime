@@ -1,180 +1,202 @@
-/**
- * CourseTypeCard — Settings sub-component
- * Allows toggling LT/TH for each course group.
- */
-
 import React, { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ListChecks, ChevronUp, ChevronDown, Check, Save, RotateCcw } from 'lucide-react';
-import { useScheduleStore } from '@/core/stores';
-import { CourseType } from '@/core/schedule/schedule.types';
-
-type SortField = 'code' | 'name' | 'classes' | 'groups' | 'type';
+import { BookOpen, RotateCcw, Save, Search } from 'lucide-react';
+import { Card } from '@/ui/primitives/Card';
+import { CourseType, type AggregatedCourse } from '@/core/schedule/schedule.types';
 
 interface CourseTypeCardProps {
-    onSuccess: (msg: string) => void;
+    courses: AggregatedCourse[];
+    typeMap: Record<string, CourseType>;
+    onSave: (newMap: Record<string, CourseType>) => void;
+    onReset: () => void;
 }
 
-const CourseTypeCard: React.FC<CourseTypeCardProps> = ({ onSuccess }) => {
+const CourseTypeCard: React.FC<CourseTypeCardProps> = ({
+    courses,
+    typeMap,
+    onSave,
+    onReset,
+}) => {
     const { t } = useTranslation();
-    const data = useScheduleStore((s) => s.data);
-    const overrides = useScheduleStore((s) => s.overrides);
-    const setOverrides = useScheduleStore((s) => s.setOverrides);
 
-    const allCourses = useMemo(() => data?.allCourses || [], [data?.allCourses]);
-    const [tempOverrides, setTempOverrides] = useState<Record<string, CourseType>>(overrides);
-    const [prevOverrides, setPrevOverrides] = useState<Record<string, CourseType>>(overrides);
-    const [sortField, setSortField] = useState<SortField>('code');
-    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+    const defaultTypeMap = useMemo(() => {
+        const defaults: Record<string, CourseType> = {};
+        courses.forEach((c) => {
+            defaults[c.code] = c.types?.[0] === CourseType.TH ? CourseType.TH : CourseType.LT;
+        });
+        return defaults;
+    }, [courses]);
 
-    if (overrides !== prevOverrides) {
-        setPrevOverrides(overrides);
-        setTempOverrides(overrides);
+    const [localTypeMap, setLocalTypeMap] = useState<Record<string, CourseType>>(() => ({
+        ...defaultTypeMap,
+        ...typeMap,
+    }));
+    const [searchQuery, setSearchQuery] = useState('');
+
+    // Re-sync when parent typeMap changes
+    const [prevTypeMap, setPrevTypeMap] = useState(typeMap);
+    if (typeMap !== prevTypeMap) {
+        setPrevTypeMap(typeMap);
+        setLocalTypeMap({ ...defaultTypeMap, ...typeMap });
     }
 
-    const sortedCourses = useMemo(() => {
-        return [...allCourses].sort((a, b) => {
-            if (sortField === 'type') {
-                const typeA = tempOverrides[a.code] || (a.types[0] || CourseType.LT);
-                const typeB = tempOverrides[b.code] || (b.types[0] || CourseType.LT);
-                const cmp = typeA.localeCompare(typeB);
-                return sortOrder === 'asc' ? cmp : -cmp;
-            }
-            let valA = a[sortField as Exclude<SortField, 'type'>] as string | string[];
-            let valB = b[sortField as Exclude<SortField, 'type'>] as string | string[];
-            if (Array.isArray(valA)) valA = valA.join(', ');
-            if (Array.isArray(valB)) valB = valB.join(', ');
-            const cmp = String(valA).localeCompare(String(valB));
-            return sortOrder === 'asc' ? cmp : -cmp;
-        });
-    }, [allCourses, sortField, sortOrder, tempOverrides]);
+    const isDirty = useMemo(() => {
+        return courses.some(
+            (c) =>
+                (localTypeMap[c.code] || defaultTypeMap[c.code] || CourseType.LT) !==
+                (typeMap[c.code] || defaultTypeMap[c.code] || CourseType.LT)
+        );
+    }, [courses, localTypeMap, typeMap, defaultTypeMap]);
 
-    const handleSort = (field: SortField) => {
-        if (sortField === field) setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
-        else { setSortField(field); setSortOrder('asc'); }
+    const filteredCourses = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        if (!q) return courses;
+        return courses.filter(
+            (c) => c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q)
+        );
+    }, [courses, searchQuery]);
+
+    const handleResetClick = () => {
+        setLocalTypeMap(defaultTypeMap);
+        onReset();
     };
 
-    const handleSetAll = (type: CourseType) => {
-        const next = { ...tempOverrides };
-        allCourses.forEach((c) => { next[c.code] = type; });
-        setTempOverrides(next);
+    const handleSaveClick = () => {
+        onSave(localTypeMap);
     };
 
-    const handleSave = () => {
-        setOverrides(tempOverrides);
-        onSuccess(t('settings.toast.courseTypeSaved'));
+    const setCourseType = (courseCode: string, nextType: CourseType) => {
+        setLocalTypeMap((prev) => ({
+            ...prev,
+            [courseCode]: nextType,
+        }));
     };
-
-    const renderSortIcon = (field: SortField) => {
-        if (sortField !== field) return <ChevronUp size={12} className="opacity-20" />;
-        return sortOrder === 'asc' ? <ChevronUp size={12} className="text-accent-500" /> : <ChevronDown size={12} className="text-accent-500" />;
-    };
-
-    if (allCourses.length === 0) return null;
 
     return (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col">
-            <div className="p-4 md:p-6 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <h2 className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                        <ListChecks size={20} className="text-accent-600" /> {t('settings.courseType.title')}
-                    </h2>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">{t('settings.courseType.description')}</p>
+        <Card noPadding className="overflow-hidden flex flex-col">
+            {/* Header */}
+            <div className="p-4 border-b border-border flex items-start justify-between gap-2 bg-surface-subtle">
+                <div className="flex items-start gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-control bg-brand-subtle flex items-center justify-center text-brand shrink-0 mt-0.5">
+                        <BookOpen size={16} />
+                    </div>
+                    <div className="min-w-0">
+                        <h2 className="text-sm font-bold text-text-primary">
+                            {t('settings.courseType.title')}
+                        </h2>
+                        <p className="text-xs text-text-secondary mt-0.5">
+                            {t('settings.courseType.description')}
+                        </p>
+                    </div>
                 </div>
-                <div className="flex items-center gap-2 flex-wrap">
-                    <button type="button" onClick={() => { setTempOverrides({}); onSuccess(t('settings.toast.courseTypeReset')); }} className="px-3 py-1.5 min-h-[36px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer flex items-center gap-2">
-                        <RotateCcw size={14} /> {t('settings.courseType.reset')}
-                    </button>
-                    <button type="button" onClick={() => handleSetAll(CourseType.LT)} className="px-3 py-1.5 min-h-[36px] bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400 text-xs font-bold rounded-xl border border-accent-200 dark:border-accent-800 hover:bg-accent-100 transition-colors cursor-pointer flex items-center gap-2">
-                        <ListChecks size={14} /> {t('settings.courseType.setAllLT')}
-                    </button>
-                    <button type="button" onClick={() => handleSetAll(CourseType.TH)} className="px-3 py-1.5 min-h-[36px] bg-slate-50 dark:bg-slate-800/40 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer flex items-center gap-2">
-                        <ListChecks size={14} /> {t('settings.courseType.setAllTH')}
-                    </button>
-                </div>
+                <span className="px-2 py-0.5 rounded-badge bg-surface border border-border text-text-secondary text-[11px] font-bold font-num shrink-0">
+                    {courses.length}
+                </span>
             </div>
 
-            <div className="overflow-x-auto custom-scrollbar max-h-[400px]" tabIndex={0} role="region" aria-label={t('settings.courseType.title')}>
-                <table className="w-full text-left text-xs border-collapse">
-                    <thead className="bg-slate-50 dark:bg-slate-800 sticky top-0 z-10 border-b border-slate-200/80 dark:border-slate-700">
-                        <tr>
-                            <th className="hidden sm:table-cell px-3 py-3 font-bold text-slate-500 dark:text-slate-400 uppercase w-10 text-center">#</th>
-                            <th onClick={() => handleSort('code')} className="hidden sm:table-cell px-3 py-3 font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
-                                <div className="flex items-center gap-1.5">{t('settings.courseType.code')} {renderSortIcon('code')}</div>
-                            </th>
-                            <th onClick={() => handleSort('name')} className="px-3 py-3 font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
-                                <div className="flex items-center gap-1.5">{t('settings.courseType.course')} {renderSortIcon('name')}</div>
-                            </th>
-                            <th onClick={() => handleSort('classes')} className="hidden md:table-cell px-3 py-3 font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
-                                <div className="flex items-center gap-1.5">{t('settings.courseType.class')} {renderSortIcon('classes')}</div>
-                            </th>
-                            <th onClick={() => handleSort('groups')} className="hidden md:table-cell px-3 py-3 font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
-                                <div className="flex items-center gap-1.5">{t('settings.courseType.group')} {renderSortIcon('groups')}</div>
-                            </th>
-                            <th onClick={() => handleSort('type')} className="px-2.5 sm:px-4 py-3 font-bold text-slate-600 dark:text-slate-400 uppercase text-center w-14 sm:w-20 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
-                                <div className="flex items-center justify-center gap-1">LT {renderSortIcon('type')}</div>
-                            </th>
-                            <th onClick={() => handleSort('type')} className="px-2.5 sm:px-4 py-3 font-bold text-slate-600 dark:text-slate-400 uppercase text-center w-14 sm:w-20 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
-                                <div className="flex items-center justify-center gap-1">TH {renderSortIcon('type')}</div>
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                        {sortedCourses.map((c, idx) => {
-                            const currentType = tempOverrides[c.code] || (c.types[0] || CourseType.LT);
-                            const isLT = currentType === CourseType.LT;
-                            const classStr = c.classes.join(', ');
-                            const groupStr = c.groups.join(', ');
-                            return (
-                                <tr key={c.code} className={`transition-colors duration-150 ${isLT ? 'bg-accent-50/40 dark:bg-accent-900/10' : 'bg-slate-50/60 dark:bg-slate-800/20'}`}>
-                                    <td className="hidden sm:table-cell px-3 py-3 text-center text-slate-500 dark:text-slate-400 font-medium">{idx + 1}</td>
-                                    <td className="hidden sm:table-cell px-2 py-3 font-num font-bold text-accent-600 dark:text-accent-400 text-xs">{c.code}</td>
-                                    <td className="px-3 py-2.5 font-semibold text-slate-700 dark:text-slate-200 leading-snug">
-                                        <div>{c.name}</div>
-                                        <div className="flex flex-wrap items-center gap-1.5 mt-1 md:hidden text-[11px] font-normal text-slate-500 dark:text-slate-400">
-                                            <span className="sm:hidden font-mono font-bold text-accent-600 dark:text-accent-400 bg-accent-50 dark:bg-accent-950/50 px-1.5 py-0.5 rounded">{c.code}</span>
-                                            {classStr && <span>{t('settings.courseType.class')}: <strong className="text-slate-600 dark:text-slate-300">{classStr}</strong></span>}
-                                            {groupStr && <span>• {t('settings.courseType.group')}: <strong className="text-slate-600 dark:text-slate-300">{groupStr}</strong></span>}
-                                        </div>
-                                    </td>
-                                    <td className="hidden md:table-cell px-3 py-3 text-slate-600 dark:text-slate-400 whitespace-nowrap">{classStr}</td>
-                                    <td className="hidden md:table-cell px-3 py-3 text-slate-600 dark:text-slate-400 whitespace-nowrap">{groupStr}</td>
-                                    <td className="px-2 sm:px-4 py-2.5 text-center">
-                                        <button
-                                            type="button"
-                                            aria-label={`Chọn Lý thuyết (LT) cho ${c.name} (${c.code})`}
-                                            aria-pressed={isLT}
-                                            onClick={() => setTempOverrides({ ...tempOverrides, [c.code]: CourseType.LT })}
-                                            className={`w-8 h-8 rounded-full border-2 flex items-center justify-center mx-auto cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${isLT ? 'bg-accent-action border-accent-action text-accent-on-action shadow-sm' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}`}
-                                        >
-                                            {isLT && <Check size={16} />}
-                                        </button>
-                                    </td>
-                                    <td className="px-2 sm:px-4 py-2.5 text-center">
-                                        <button
-                                            type="button"
-                                            aria-label={`Chọn Thực hành (TH) cho ${c.name} (${c.code})`}
-                                            aria-pressed={!isLT}
-                                            onClick={() => setTempOverrides({ ...tempOverrides, [c.code]: CourseType.TH })}
-                                            className={`w-8 h-8 rounded-full border-2 flex items-center justify-center mx-auto cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${!isLT ? 'bg-slate-600 border-slate-600 text-white shadow-sm' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}`}
-                                        >
-                                            {!isLT && <Check size={16} />}
-                                        </button>
-                                    </td>
-                                </tr>
-                            );
-                        })}
-                    </tbody>
-                </table>
+            {/* Search Filter (shown when > 4 courses) */}
+            {courses.length > 4 && (
+                <div className="px-4 pt-3 pb-1">
+                    <div className="relative">
+                        <Search
+                            size={14}
+                            className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"
+                        />
+                        <input
+                            type="search"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder={t('filter.searchPlaceholder', 'Tìm tên hoặc mã học phần...')}
+                            className="w-full pl-8 pr-3 py-1.5 text-xs bg-surface-subtle border border-border rounded-control text-text-primary focus:ring-2 focus:ring-focus outline-none"
+                        />
+                    </div>
+                </div>
+            )}
+
+            {/* Scrollable Course List with Segmented LT / TH Pills */}
+            <div className="p-4 space-y-2.5 max-h-[340px] overflow-y-auto custom-scrollbar">
+                {filteredCourses.map((course) => {
+                    const currentType = localTypeMap[course.code] || defaultTypeMap[course.code] || CourseType.LT;
+                    const isLT = currentType === CourseType.LT;
+                    const isTH = currentType === CourseType.TH;
+
+                    return (
+                        <div
+                            key={course.code}
+                            className="flex items-center justify-between gap-3 p-2.5 rounded-control bg-surface-subtle border border-border"
+                        >
+                            <div className="flex-1 min-w-0">
+                                <span
+                                    className="text-xs font-semibold text-text-primary block truncate"
+                                    title={course.name}
+                                >
+                                    {course.name}
+                                </span>
+                                <span className="text-[11px] text-text-muted font-mono">
+                                    {course.code}
+                                    {course.classes?.length ? ` · ${course.classes.join(', ')}` : ''}
+                                    {course.groups?.length ? ` (${course.groups.join(', ')})` : ''}
+                                </span>
+                            </div>
+
+                            <div
+                                role="group"
+                                aria-label={course.name}
+                                className="inline-flex p-0.5 rounded-control bg-surface border border-border shrink-0"
+                            >
+                                <button
+                                    type="button"
+                                    aria-pressed={isLT}
+                                    aria-label={`Chọn Lý thuyết (LT) cho ${course.name}`}
+                                    onClick={() => setCourseType(course.code, CourseType.LT)}
+                                    className={`min-w-[42px] h-7 px-2.5 rounded-[8px] text-[11px] font-bold transition-colors cursor-pointer ${
+                                        isLT
+                                            ? 'bg-brand-action text-brand-on-action'
+                                            : 'text-text-secondary hover:text-text-primary'
+                                    }`}
+                                >
+                                    LT
+                                </button>
+                                <button
+                                    type="button"
+                                    aria-pressed={isTH}
+                                    aria-label={`Chọn Thực hành (TH) cho ${course.name}`}
+                                    onClick={() => setCourseType(course.code, CourseType.TH)}
+                                    className={`min-w-[42px] h-7 px-2.5 rounded-[8px] text-[11px] font-bold transition-colors cursor-pointer ${
+                                        isTH
+                                            ? 'bg-slate-600 text-white'
+                                            : 'text-text-secondary hover:text-text-primary'
+                                    }`}
+                                >
+                                    TH
+                                </button>
+                            </div>
+                        </div>
+                    );
+                })}
             </div>
 
-            <div className="p-4 bg-slate-50 dark:bg-slate-800/50 flex justify-end border-t border-slate-100 dark:border-slate-800">
-                <button type="button" onClick={handleSave} className="w-full sm:w-auto px-6 h-11 bg-accent-action text-accent-on-action text-sm font-bold rounded-xl shadow-sm hover:bg-accent-action-hover active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus">
-                    <Save size={18} /> {t('common.save')}
+            {/* Compact Footer Actions */}
+            <div className="px-4 py-3 border-t border-border bg-surface-subtle flex items-center justify-end gap-2">
+                <button
+                    type="button"
+                    onClick={handleResetClick}
+                    className="min-h-[36px] px-3 py-1.5 text-xs font-semibold text-text-secondary hover:bg-surface border border-transparent hover:border-border rounded-control transition-colors flex items-center gap-1.5 cursor-pointer"
+                >
+                    <RotateCcw size={13} /> {t('settings.courseType.reset', 'Mặc định')}
+                </button>
+                <button
+                    type="button"
+                    onClick={handleSaveClick}
+                    className={`min-h-[36px] px-4 py-1.5 bg-brand-action hover:bg-brand-action-hover text-brand-on-action text-xs font-bold rounded-control transition-colors flex items-center gap-1.5 cursor-pointer ${
+                        isDirty ? 'ring-2 ring-focus' : ''
+                    }`}
+                >
+                    <Save size={13} /> {t('common.save', 'Lưu')}
                 </button>
             </div>
-        </div>
+        </Card>
     );
 };
 
-export default CourseTypeCard;
+export default React.memo(CourseTypeCard);

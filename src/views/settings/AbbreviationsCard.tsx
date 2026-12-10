@@ -1,159 +1,205 @@
-/**
- * AbbreviationsCard — Settings sub-component
- * Manages short names for unique course subjects (clean 3-column mobile-first table).
- */
-
 import React, { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Type, RotateCcw, Wand2, Save } from 'lucide-react';
-import { useScheduleStore } from '@/core/stores';
+import { Type, RotateCcw, Save, Search, Wand2 } from 'lucide-react';
+import { Card } from '@/ui/primitives/Card';
+import { useUIStore } from '@/core/stores/ui.store';
+import type { AggregatedCourse } from '@/core/schedule/schedule.types';
 
 interface AbbreviationsCardProps {
-    onSuccess: (msg: string) => void;
+    courses: AggregatedCourse[];
+    abbrevMap: Record<string, string>;
+    onSave: (newMap: Record<string, string>) => void;
+    onReset: () => void;
 }
 
-const AbbreviationsCard: React.FC<AbbreviationsCardProps> = ({ onSuccess }) => {
+function generateAutoAbbreviation(courseName: string): string {
+    return courseName
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((word) => word[0].toUpperCase())
+        .join('');
+}
+
+const AbbreviationsCard: React.FC<AbbreviationsCardProps> = ({
+    courses,
+    abbrevMap,
+    onSave,
+    onReset,
+}) => {
     const { t } = useTranslation();
-    const data = useScheduleStore((s) => s.data);
-    const abbreviations = useScheduleStore((s) => s.abbreviations);
-    const setAbbreviations = useScheduleStore((s) => s.setAbbreviations);
+    const setToast = useUIStore((s) => s.setToast);
 
-    const [tempAbbr, setTempAbbr] = useState<Record<string, string>>(abbreviations);
-    const [prevAbbr, setPrevAbbr] = useState<Record<string, string>>(abbreviations);
+    const uniqueCourses = useMemo(() => {
+        const seen = new Set<string>();
+        const list: AggregatedCourse[] = [];
+        for (const c of courses) {
+            if (!seen.has(c.name)) {
+                seen.add(c.name);
+                list.push(c);
+            }
+        }
+        return list;
+    }, [courses]);
 
-    if (abbreviations !== prevAbbr) {
-        setPrevAbbr(abbreviations);
-        setTempAbbr(abbreviations);
+    const [localAbbrevMap, setLocalAbbrevMap] = useState<Record<string, string>>(() => ({
+        ...abbrevMap,
+    }));
+    const [searchQuery, setSearchQuery] = useState('');
+
+    // Re-sync local state when parent abbrevMap changes
+    const [prevAbbrevMap, setPrevAbbrevMap] = useState(abbrevMap);
+    if (abbrevMap !== prevAbbrevMap) {
+        setPrevAbbrevMap(abbrevMap);
+        setLocalAbbrevMap({ ...abbrevMap });
     }
 
-    const uniqueSubjects = useMemo(() => {
-        const map = new Map<string, string>();
-        data?.allCourses.forEach((c) => {
-            if (!map.has(c.name)) map.set(c.name, c.name);
-        });
-        return Array.from(map.values()).sort();
-    }, [data?.allCourses]);
+    const isDirty = useMemo(() => {
+        return uniqueCourses.some(
+            (c) => (localAbbrevMap[c.name] ?? '') !== (abbrevMap[c.name] ?? '')
+        );
+    }, [uniqueCourses, localAbbrevMap, abbrevMap]);
 
-    const suggestAbbreviations = () => {
-        const next = { ...tempAbbr };
-        uniqueSubjects.forEach((name) => {
-            const abbr = name
-                .split(/\s+/)
-                .map((part) => {
-                    if (part === '-' || part === '&') return '';
-                    if (/^[A-ZĐ0-9]{2,}$/.test(part)) return part;
-                    if (part.startsWith('(') && part.endsWith(')')) return '';
-                    const cleaned = part.replace(/[^a-zA-Z0-9À-ỹ]/g, '');
-                    return cleaned ? cleaned.charAt(0).toUpperCase() : '';
-                })
-                .filter(Boolean)
-                .join('');
-            if (!next[name] || next[name].trim() === '') {
-                next[name] = abbr;
+    const filteredCourses = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        if (!q) return uniqueCourses;
+        return uniqueCourses.filter(
+            (c) =>
+                c.name.toLowerCase().includes(q) ||
+                c.code.toLowerCase().includes(q) ||
+                (localAbbrevMap[c.name] || '').toLowerCase().includes(q)
+        );
+    }, [uniqueCourses, searchQuery, localAbbrevMap]);
+
+    const handleAutoSuggest = () => {
+        const next: Record<string, string> = { ...localAbbrevMap };
+        for (const course of uniqueCourses) {
+            next[course.name] = generateAutoAbbreviation(course.name);
+        }
+        setLocalAbbrevMap(next);
+        setToast(t('settings.toast.abbreviationsSuggested'), 'info');
+    };
+
+    const handleResetClick = () => {
+        setLocalAbbrevMap({});
+        onReset();
+    };
+
+    const handleSaveClick = () => {
+        const cleaned: Record<string, string> = {};
+        for (const [k, v] of Object.entries(localAbbrevMap)) {
+            const trimmed = v.trim();
+            if (trimmed) {
+                cleaned[k] = trimmed;
             }
-        });
-        setTempAbbr(next);
-        setAbbreviations(next);
-        onSuccess(t('settings.toast.abbreviationsSuggested'));
+        }
+        onSave(cleaned);
     };
-
-    const handleReset = () => {
-        setTempAbbr({});
-        onSuccess(t('settings.toast.abbreviationsReset'));
-    };
-
-    const handleSave = () => {
-        setAbbreviations(tempAbbr);
-        onSuccess(t('settings.toast.abbreviationsSaved'));
-    };
-
-    if (uniqueSubjects.length === 0) return null;
 
     return (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col">
-            <div className="p-4 md:p-6 border-b border-slate-100 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <h2 className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 text-sm md:text-base">
-                        <Type size={20} className="text-accent-600" /> {t('settings.abbreviations.title')}
-                    </h2>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                        {t('settings.abbreviations.description')}
-                    </p>
+        <Card noPadding className="overflow-hidden flex flex-col">
+            {/* Header */}
+            <div className="p-4 border-b border-border flex items-start justify-between gap-2 bg-surface-subtle">
+                <div className="flex items-start gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-control bg-brand-subtle flex items-center justify-center text-brand shrink-0 mt-0.5">
+                        <Type size={16} />
+                    </div>
+                    <div className="min-w-0">
+                        <h2 className="text-sm font-bold text-text-primary">
+                            {t('settings.abbreviations.title')}
+                        </h2>
+                        <p className="text-xs text-text-secondary mt-0.5">
+                            {t('settings.abbreviations.description')}
+                        </p>
+                    </div>
                 </div>
-                <div className="flex items-center gap-2 flex-wrap">
-                    <button
-                        type="button"
-                        onClick={handleReset}
-                        className="px-3 min-h-[36px] py-1.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
-                    >
-                        <RotateCcw size={14} /> {t('settings.abbreviations.reset')}
-                    </button>
-                    <button
-                        type="button"
-                        onClick={suggestAbbreviations}
-                        className="px-3 min-h-[36px] py-1.5 bg-accent-50 dark:bg-accent-900/20 text-accent-700 dark:text-accent-400 text-xs font-bold rounded-xl border border-accent-200 dark:border-accent-800 hover:bg-accent-100 transition-colors flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
-                    >
-                        <Wand2 size={14} /> {t('settings.abbreviations.autoSuggest', t('settings.abbreviations.suggest'))}
-                    </button>
-                </div>
-            </div>
-
-            <div
-                className="overflow-x-auto custom-scrollbar max-h-[360px]"
-                tabIndex={0}
-                role="region"
-                aria-label={t('settings.abbreviations.title')}
-            >
-                <table className="w-full text-left text-xs border-collapse">
-                    <thead className="bg-slate-50 dark:bg-slate-800 sticky top-0 z-10 border-b border-slate-200/80 dark:border-slate-700">
-                        <tr>
-                            <th className="px-3 py-3 font-bold text-slate-500 dark:text-slate-400 uppercase w-10 text-center">
-                                #
-                            </th>
-                            <th className="px-3 py-3 font-bold text-slate-600 dark:text-slate-400 uppercase text-xs tracking-wider">
-                                {t('settings.abbreviations.originalName')}
-                            </th>
-                            <th className="px-3 py-3 font-bold text-slate-600 dark:text-slate-400 uppercase text-xs tracking-wider w-2/5 sm:w-1/3 min-w-[110px]">
-                                {t('settings.abbreviations.shortName')}
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                        {uniqueSubjects.map((name, idx) => (
-                            <tr key={name} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                                <td className="px-3 py-3 text-center text-slate-500 dark:text-slate-400 font-medium">
-                                    {idx + 1}
-                                </td>
-                                <td className="px-3 py-3 font-bold text-slate-700 dark:text-slate-300 leading-snug">
-                                    {name}
-                                </td>
-                                <td className="px-3 py-2.5">
-                                    <input
-                                        type="text"
-                                        aria-label={`${t('settings.abbreviations.shortName')}: ${name}`}
-                                        value={tempAbbr[name] || ''}
-                                        onChange={(e) => setTempAbbr({ ...tempAbbr, [name]: e.target.value })}
-                                        placeholder={t('settings.abbreviations.placeholder')}
-                                        className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-accent-focus font-mono text-accent-600 dark:text-accent-400 font-bold"
-                                    />
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-
-            <div className="p-4 bg-slate-50/95 dark:bg-slate-800/95 backdrop-blur-xs flex justify-end border-t border-slate-100 dark:border-slate-800">
                 <button
                     type="button"
-                    onClick={handleSave}
-                    className="w-full sm:w-auto px-6 h-11 bg-accent-action text-accent-on-action text-sm font-bold rounded-xl shadow-sm hover:bg-accent-action-hover active:scale-95 transition-all flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus cursor-pointer"
+                    onClick={handleAutoSuggest}
+                    className="min-h-[32px] px-2.5 py-1 rounded-control bg-surface hover:bg-brand-subtle border border-border text-brand text-[11px] font-bold flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 >
-                    <Save size={18} /> {t('settings.abbreviations.save')}
+                    <Wand2 size={13} />
+                    <span>{t('settings.abbreviations.autoSuggest', 'Gợi ý viết tắt')}</span>
                 </button>
             </div>
-        </div>
+
+            {/* Search Filter (shown when > 4 courses) */}
+            {uniqueCourses.length > 4 && (
+                <div className="px-4 pt-3 pb-1">
+                    <div className="relative">
+                        <Search
+                            size={14}
+                            className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"
+                        />
+                        <input
+                            type="search"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder={t('filter.searchPlaceholder', 'Tìm tên hoặc mã học phần...')}
+                            className="w-full pl-8 pr-3 py-1.5 text-xs bg-surface-subtle border border-border rounded-control text-text-primary focus:ring-2 focus:ring-focus outline-none"
+                        />
+                    </div>
+                </div>
+            )}
+
+            {/* Scrollable Course List */}
+            <div className="p-4 space-y-2.5 max-h-[340px] overflow-y-auto custom-scrollbar">
+                {filteredCourses.map((course) => (
+                    <div
+                        key={course.name}
+                        className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 p-2.5 rounded-control bg-surface-subtle border border-border"
+                    >
+                        <div className="flex-1 min-w-0">
+                            <label
+                                htmlFor={`abbrev-${course.code}`}
+                                className="text-xs font-semibold text-text-primary block truncate"
+                                title={course.name}
+                            >
+                                {course.name}
+                            </label>
+                            <span className="text-[11px] text-text-muted font-mono">
+                                {course.code}
+                            </span>
+                        </div>
+                        <input
+                            id={`abbrev-${course.code}`}
+                            type="text"
+                            value={localAbbrevMap[course.name] || ''}
+                            onChange={(e) =>
+                                setLocalAbbrevMap((prev) => ({
+                                    ...prev,
+                                    [course.name]: e.target.value,
+                                }))
+                            }
+                            placeholder={t('settings.abbreviations.placeholder', 'Viết tắt...')}
+                            aria-label={course.name}
+                            className="sm:w-36 px-2.5 py-1.5 text-xs font-mono font-bold bg-surface border border-border rounded-control text-brand focus:ring-2 focus:ring-focus outline-none"
+                        />
+                    </div>
+                ))}
+            </div>
+
+            {/* Compact Footer Actions */}
+            <div className="px-4 py-3 border-t border-border bg-surface-subtle flex items-center justify-end gap-2">
+                <button
+                    type="button"
+                    onClick={handleResetClick}
+                    className="min-h-[36px] px-3 py-1.5 text-xs font-semibold text-text-secondary hover:bg-surface border border-transparent hover:border-border rounded-control transition-colors flex items-center gap-1.5 cursor-pointer"
+                >
+                    <RotateCcw size={13} /> {t('settings.abbreviations.reset', 'Mặc định')}
+                </button>
+                <button
+                    type="button"
+                    onClick={handleSaveClick}
+                    className={`min-h-[36px] px-4 py-1.5 bg-brand-action hover:bg-brand-action-hover text-brand-on-action text-xs font-bold rounded-control transition-colors flex items-center gap-1.5 cursor-pointer ${
+                        isDirty ? 'ring-2 ring-focus' : ''
+                    }`}
+                >
+                    <Save size={13} /> {t('settings.abbreviations.save', 'Lưu')}
+                </button>
+            </div>
+        </Card>
     );
 };
 
-export default AbbreviationsCard;
+export default React.memo(AbbreviationsCard);

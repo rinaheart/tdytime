@@ -7,6 +7,7 @@ import {
     Trash2,
     TableProperties,
     CalendarCheck,
+    CheckCircle2,
     ChevronDown,
 } from 'lucide-react';
 import { useExamStore, useScheduleStore, useUIStore } from '@/core/stores';
@@ -51,19 +52,16 @@ const ExamRow = React.memo(function ExamRow({
                 <div className={STT_COL_CLASS}>
                     {isNext ? (
                         <span
-                            className={`
-                            relative w-7 h-7 rounded-full flex items-center justify-center font-black text-[12px] font-num
-                            ${
+                            className={`relative w-7 h-7 rounded-full flex items-center justify-center font-bold text-[12px] font-num ${
                                 isOngoing
-                                    ? 'bg-accent-action text-accent-on-action animate-pulse ring-2 ring-accent-500 ring-offset-2 dark:ring-offset-slate-900 shadow-sm'
-                                    : 'bg-accent-100 dark:bg-accent-950/40 text-accent-700 dark:text-accent-400 ring-1 ring-accent-200 dark:ring-accent-800'
-                            }
-                        `}
+                                    ? 'bg-brand-action text-brand-on-action animate-pulse ring-2 ring-brand ring-offset-2 ring-offset-surface'
+                                    : 'bg-brand-subtle text-brand border border-brand-200 dark:border-brand-400/30'
+                            }`}
                         >
                             {String(globalIndex).padStart(2, '0')}
                             {isOngoing && (
                                 <>
-                                    <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-accent-500 border-2 border-white dark:border-slate-900 z-10" />
+                                    <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-brand border-2 border-surface z-10" />
                                     <span className="sr-only">Trạng thái: Đang thi</span>
                                 </>
                             )}
@@ -72,35 +70,23 @@ const ExamRow = React.memo(function ExamRow({
                             )}
                         </span>
                     ) : (
-                        <span className="text-[12px] font-black text-slate-500 dark:text-slate-400 font-num">
+                        <span className="text-[12px] font-bold text-text-muted font-num">
                             {String(globalIndex).padStart(2, '0')}.
                         </span>
                     )}
                 </div>
                 <p
-                    className={`
-                    flex-1 min-w-0 text-sm ${
-                        viewMode === 'table-detailed' ? 'font-bold' : 'font-medium'
-                    } 
-                    text-slate-800 dark:text-slate-100
-                    ${
+                    className={`flex-1 min-w-0 text-sm text-text-primary ${
                         viewMode === 'table-detailed'
-                            ? 'line-clamp-2 break-words leading-tight'
-                            : 'truncate'
-                    }
-                `}
+                            ? 'font-semibold line-clamp-2 break-words leading-tight'
+                            : 'font-medium truncate'
+                    }`}
                     title={session.courseName}
                 >
                     {session.courseName}
                 </p>
                 <div className={TIME_COL_CLASS}>
-                    <span
-                        className={`font-bold ${
-                            isOngoing
-                                ? 'text-accent-600 dark:text-accent-400'
-                                : 'text-slate-900 dark:text-white'
-                        }`}
-                    >
+                    <span className={`font-bold ${isOngoing ? 'text-brand' : 'text-text-primary'}`}>
                         {session.timeStr}
                     </span>
                 </div>
@@ -108,17 +94,13 @@ const ExamRow = React.memo(function ExamRow({
             <div className="flex items-center gap-3 ml-10 -mt-0.5">
                 <div className="flex-1 min-w-0 h-4 flex items-center">
                     {viewMode === 'table-detailed' && (
-                        <p className="text-xs text-slate-600 dark:text-slate-400 flex items-center gap-1.5 whitespace-nowrap overflow-hidden">
+                        <p className="text-xs text-text-secondary flex items-center gap-1.5 whitespace-nowrap overflow-hidden">
                             <span className="font-num font-semibold">{session.duration}&apos;</span>
-                            <span className="hidden md:inline text-slate-300 dark:text-slate-600">
-                                •
-                            </span>
+                            <span className="hidden md:inline text-border-strong">•</span>
                             <span className="hidden md:inline normal-case lowercase">
                                 {session.role}
                             </span>
-                            <span className="hidden md:inline text-slate-300 dark:text-slate-600">
-                                •
-                            </span>
+                            <span className="hidden md:inline text-border-strong">•</span>
                             <span
                                 className="hidden md:inline normal-case lowercase truncate"
                                 title={session.format}
@@ -129,7 +111,7 @@ const ExamRow = React.memo(function ExamRow({
                     )}
                 </div>
                 <div className="w-[60px] text-right shrink-0">
-                    <span className="text-sm font-bold text-accent-600 dark:text-accent-400 leading-none">
+                    <span className="text-sm font-bold text-brand leading-none">
                         {session.room}
                     </span>
                 </div>
@@ -145,19 +127,20 @@ const CompletedExamRow = React.memo(function CompletedExamRow({
 }) {
     return (
         <div className="flex items-center gap-3 py-2 text-sm opacity-75 hover:opacity-100 transition-opacity">
-            <div className="w-7 text-center shrink-0 text-xs font-black text-slate-500 dark:text-slate-400 font-num">
+            <div className="w-7 text-center shrink-0 text-xs font-bold text-text-muted font-num">
                 {String(session.globalIndex).padStart(2, '0')}
             </div>
             <div className="flex-1 min-w-0">
-                <span className="font-semibold text-slate-600 dark:text-slate-300 truncate block">
+                <span
+                    className="font-medium text-text-secondary truncate block"
+                    title={session.courseName}
+                >
                     {session.courseName}
                 </span>
             </div>
             <div className={RIGHT_COL_CLASS}>
-                <span className={`${TIME_COL_CLASS} text-slate-600 dark:text-slate-400`}>
-                    {session.timeStr}
-                </span>
-                <span className="text-xs uppercase font-black text-slate-500 dark:text-slate-400 leading-none">
+                <span className={`${TIME_COL_CLASS} text-text-muted`}>{session.timeStr}</span>
+                <span className="text-xs uppercase font-bold text-text-muted leading-none">
                     {session.room}
                 </span>
             </div>
@@ -279,19 +262,9 @@ const ExamView: React.FC = () => {
                                     <Play
                                         size={12}
                                         fill="currentColor"
-                                        className={
-                                            !isAllDone
-                                                ? 'text-accent-600 dark:text-accent-500'
-                                                : 'text-slate-500'
-                                        }
+                                        className={!isAllDone ? 'text-brand' : 'text-text-muted'}
                                     />
-                                    <h2
-                                        className={`text-xs font-black uppercase tracking-wider ${
-                                            !isAllDone
-                                                ? 'text-accent-600 dark:text-accent-400'
-                                                : 'text-slate-700 dark:text-slate-300'
-                                        }`}
-                                    >
+                                    <h2 className="text-xs font-bold uppercase tracking-wider text-text-secondary">
                                         {isAllDone
                                             ? t('exam.summaryDone', {
                                                   defaultValue: `✓ ${total} buổi — Hoàn thành`,
@@ -306,7 +279,7 @@ const ExamView: React.FC = () => {
                                 </div>
                                 {!isAllDone && activeSessions.length > 0 && (
                                     <div className="flex items-center gap-2 text-xs ml-auto">
-                                        <span className="text-slate-600 dark:text-slate-400 font-medium whitespace-nowrap">
+                                        <span className="text-text-muted font-medium whitespace-nowrap">
                                             {ongoingCount > 0
                                                 ? t('exam.liveCount', {
                                                       defaultValue: `${ongoingCount} đang diễn ra`,
@@ -323,22 +296,16 @@ const ExamView: React.FC = () => {
                         </div>
 
                         {tableGroups.length > 0 && (
-                            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md overflow-hidden shadow-sm mx-2">
+                            <div className="bg-surface border border-border rounded-container overflow-hidden mx-2">
                                 {tableGroups.map((group, gIdx) => (
                                     <LazyRender
                                         key={group.dateStr}
                                         placeholderHeight={100}
                                         rootMargin="1000px"
                                     >
-                                        <div
-                                            className={
-                                                gIdx > 0
-                                                    ? 'border-t-2 border-slate-100 dark:border-slate-800'
-                                                    : ''
-                                            }
-                                        >
-                                            <div className="px-4 py-3 bg-slate-50 dark:bg-slate-800/50">
-                                                <h3 className="text-base font-bold text-slate-900 dark:text-white leading-tight">
+                                        <div className={gIdx > 0 ? 'border-t border-border' : ''}>
+                                            <div className="px-4 py-3 bg-surface-subtle border-b border-border">
+                                                <h3 className="text-base font-bold text-text-primary leading-tight">
                                                     {group.dayName}, {group.dateStr}
                                                 </h3>
                                             </div>
@@ -349,12 +316,12 @@ const ExamView: React.FC = () => {
                                                     return (
                                                         <div key={periodKey} className="px-4">
                                                             <div className="flex items-center gap-3 pt-3 pb-1">
-                                                                <span className="text-xs font-black uppercase tracking-widest text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                                                                <span className="text-xs font-bold uppercase tracking-wider text-text-secondary whitespace-nowrap">
                                                                     {t(`shifts.${periodKey}`)}
                                                                 </span>
-                                                                <div className="h-px flex-1 bg-slate-100 dark:bg-slate-800" />
+                                                                <div className="h-px flex-1 bg-border" />
                                                             </div>
-                                                            <div className="divide-y divide-slate-50 dark:divide-slate-800/50">
+                                                            <div className="divide-y divide-border/70">
                                                                 {sessionsInPeriod.map((s) => (
                                                                     <ExamRow
                                                                         key={s.id}
@@ -376,21 +343,21 @@ const ExamView: React.FC = () => {
                         )}
 
                         {completedSessions.length > 0 && (
-                            <div className="bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-5 mt-6 mx-2">
+                            <div className="bg-surface-subtle border border-border rounded-container p-5 mt-6 mx-2">
                                 <details className="group" open={completedSessions.length < 5}>
-                                    <summary className="list-none flex items-center justify-between cursor-pointer [&::-webkit-details-marker]:hidden">
-                                        <h3 className="text-xs font-black text-slate-600 dark:text-slate-400 uppercase tracking-widest">
+                                    <summary className="list-none flex items-center justify-between cursor-pointer rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus [&::-webkit-details-marker]:hidden">
+                                        <h3 className="text-xs font-bold text-text-secondary uppercase tracking-wider">
                                             {t('common.completedItem')} ({completedSessions.length})
                                         </h3>
                                         <ChevronDown
                                             size={14}
-                                            className="text-slate-500 group-open:rotate-180 transition-transform duration-300"
+                                            className="text-text-muted group-open:rotate-180 transition-transform duration-300"
                                         />
                                     </summary>
                                     <div className="mt-4 animate-in fade-in slide-in-from-top-2 duration-300">
                                         {completedGroups.map((group) => (
                                             <div key={group.dateStr} className="mt-4 first:mt-0">
-                                                <h4 className="text-xs font-bold text-slate-600 dark:text-slate-400 mb-2 mt-3 first:mt-0">
+                                                <h4 className="text-xs font-bold text-text-secondary mb-2 mt-3 first:mt-0">
                                                     {group.dayName}, {group.dateStr}
                                                 </h4>
                                                 <div className="space-y-1">
@@ -406,12 +373,14 @@ const ExamView: React.FC = () => {
                         )}
 
                         {isAllDone && (
-                            <div className="text-center py-12">
-                                <div className="text-5xl mb-4">🎉</div>
-                                <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">
+                            <div className="text-center py-12 flex flex-col items-center">
+                                <div className="w-12 h-12 rounded-full bg-[var(--status-success-bg)] text-success border border-[var(--status-success-border)] flex items-center justify-center mb-4">
+                                    <CheckCircle2 size={24} strokeWidth={1.75} />
+                                </div>
+                                <h3 className="text-lg font-bold text-text-primary">
                                     {t('exam.celebrationTitle', 'Chúc mừng!')}
                                 </h3>
-                                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+                                <p className="text-sm text-text-secondary mt-1">
                                     {t(
                                         'exam.celebrationDesc',
                                         'Bạn đã hoàn thành tất cả các buổi coi thi.',
@@ -463,16 +432,12 @@ const ExamHeader: React.FC<{
     return (
         <header className="px-2 pt-1 pb-6 flex justify-between items-start">
             <div className="flex flex-col gap-0.5 select-none">
-                <h1 className="text-[22px] md:text-2xl font-semibold text-slate-800 dark:text-slate-100 tracking-tight flex items-center gap-2">
-                    <CalendarCheck
-                        size={22}
-                        strokeWidth={1.5}
-                        className="text-accent-600 dark:text-accent-400"
-                    />
+                <h1 className="text-[22px] md:text-2xl font-semibold text-text-primary tracking-tight flex items-center gap-2">
+                    <CalendarCheck size={22} strokeWidth={1.5} className="text-brand" />
                     {t('exam.title', 'Lịch coi thi')}
                 </h1>
                 {teacherName && (
-                    <p className="text-sm font-medium text-slate-600 dark:text-slate-400 tracking-tight">
+                    <p className="text-sm font-medium text-text-secondary tracking-tight">
                         {teacherName}
                     </p>
                 )}
@@ -486,14 +451,11 @@ const ExamHeader: React.FC<{
                             ? t('exam.detailedView', 'Chế độ chi tiết')
                             : t('exam.compactView', 'Chế độ gọn')
                     }
-                    className={`
-                        flex items-center gap-2 px-3 min-h-[38px] py-1.5 rounded-full border transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus
-                        ${
-                            viewMode === 'table-detailed'
-                                ? 'bg-accent-50 border-accent-200 text-accent-700 dark:bg-accent-950/30 dark:border-accent-800 dark:text-accent-300'
-                                : 'bg-white border-slate-200 text-slate-600 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-400'
-                        }
-                    `}
+                    className={`flex items-center gap-2 px-3 min-h-[38px] py-1.5 rounded-control border transition-colors active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+                        viewMode === 'table-detailed'
+                            ? 'bg-brand-subtle border-brand text-brand'
+                            : 'bg-surface border-border text-text-secondary hover:border-border-strong hover:text-text-primary'
+                    }`}
                     title={
                         viewMode === 'table'
                             ? t('exam.detailedView', 'Chế độ chi tiết')
@@ -505,7 +467,7 @@ const ExamHeader: React.FC<{
                     ) : (
                         <TableProperties size={16} strokeWidth={2} />
                     )}
-                    <span className="text-xs font-bold uppercase tracking-wider hidden sm:inline">
+                    <span className="text-xs font-semibold uppercase tracking-wider hidden sm:inline">
                         {viewMode === 'table'
                             ? t('exam.detail', 'Chi tiết')
                             : t('exam.compact', 'Gọn')}
@@ -522,14 +484,11 @@ const ExamHeader: React.FC<{
                             ? t('settings.dangerZone.confirmButton', 'Xác nhận xóa dữ liệu thi')
                             : t('exam.clearData', 'Xóa dữ liệu thi')
                     }
-                    className={`
-                        w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-xl transition-all duration-200 relative overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500
-                        ${
-                            confirmDelete
-                                ? 'text-white bg-red-600 hover:bg-red-700 shadow-sm'
-                                : 'text-slate-500 hover:text-red-600 hover:bg-red-50 dark:text-slate-400 dark:hover:bg-red-500/10'
-                        }
-                    `}
+                    className={`w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-control transition-colors duration-200 relative overflow-hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${
+                        confirmDelete
+                            ? 'text-white bg-red-600 hover:bg-red-700'
+                            : 'text-text-muted hover:text-danger hover:bg-[var(--status-danger-bg)]'
+                    }`}
                     title={t('exam.clearData', 'Xóa dữ liệu thi')}
                 >
                     <Trash2 size={18} strokeWidth={1.5} />
