@@ -36,76 +36,106 @@ const WeekTableLayout: React.FC<WeekTableLayoutProps> = ({
     const getColStyle = (idx: number) => {
         const isSunday = idx === 6;
         const sunWidth = hasSundaySessions ? '14.28%' : '80px';
-        const othersWidth = hasSundaySessions ? '14.28%' : 'calc((100% - 128px) / 6)';
-        
+        const othersWidth = hasSundaySessions ? '14.28%' : 'calc((100% - 152px) / 6)';
+
         return {
             width: isSunday ? sunWidth : othersWidth,
-            minWidth: isSunday && !hasSundaySessions ? '80px' : '130px'
+            minWidth: isSunday && !hasSundaySessions ? '80px' : '130px',
         };
     };
 
+    const shifts: ReadonlyArray<{ key: 'morning' | 'afternoon' | 'evening'; fullLabel: string }> = [
+        { key: 'morning', fullLabel: t('weekly.morning') },
+        { key: 'afternoon', fullLabel: t('weekly.afternoon') },
+        { key: 'evening', fullLabel: t('weekly.evening') },
+    ];
+
     return (
-        <div id="weekly-schedule-table" className={`bg-white dark:bg-slate-900 overflow-hidden transition-all duration-300 ${fullBleed 
-            ? 'border-0 ring-0 shadow-none rounded-none' 
-            : `rounded-2xl border ${isCurrent 
-                ? 'border-accent-500 dark:border-accent-400 ring-2 ring-accent-500/20 shadow-lg shadow-accent-500/5' 
-                : 'border-slate-200/60 dark:border-slate-800/60 shadow-sm'}`}`}>
+        <div
+            id="weekly-schedule-table"
+            className={`bg-surface overflow-hidden transition-colors ${
+                fullBleed
+                    ? 'border-0 rounded-none'
+                    : `rounded-container border ${isCurrent ? 'border-brand' : 'border-border'}`
+            }`}
+        >
             <div className="overflow-x-auto w-full custom-scrollbar touch-auto" style={{ WebkitOverflowScrolling: 'touch' }}>
                 <div className="min-w-[1000px]">
                     <table className="w-full border-collapse border-hidden table-fixed">
                         <thead>
-                            <tr className="bg-slate-50/50 dark:bg-slate-800/50">
-                                <th className="w-12 p-2 border-b border-r border-slate-100 dark:border-slate-800 text-[10px] font-black text-slate-600 dark:text-slate-400 uppercase tracking-widest bg-white dark:bg-slate-900 sticky left-0 z-20"><span className="sr-only">Buổi</span></th>
+                            <tr className="bg-surface-subtle">
+                                <th className="w-[72px] p-2 border-b border-r border-border text-[11px] font-semibold text-text-muted uppercase tracking-wider bg-surface-subtle sticky left-0 z-20">
+                                    <span className="sr-only">Buổi</span>
+                                </th>
                                 {DAYS_OF_WEEK.map((day, idx) => {
                                     const isToday = isDayToday(idx);
                                     const colStyle = getColStyle(idx);
 
                                     return (
-                                        <th 
-                                            key={`${weekRange}-${day}`} 
+                                        <th
+                                            key={`${weekRange}-${day}`}
                                             style={colStyle}
-                                            className={`p-3 border border-slate-100 dark:border-slate-800 text-center transition-all ${isToday ? 'bg-accent-action dark:bg-accent-action z-10 relative ring-2 ring-accent-400 dark:ring-accent-500 shadow-md shadow-accent-500/25' : ''}`}
+                                            className={`p-2.5 border border-border text-center transition-colors ${
+                                                isToday ? 'bg-brand-action text-brand-on-action' : ''
+                                            }`}
                                         >
                                             <div className="flex flex-col items-center gap-0.5">
-                                                {isToday && <span className="text-[8px] font-black text-accent-on-action uppercase tracking-widest mb-0.5">{t('weekly.today')}</span>}
-                                                <h2 className={`text-[11px] font-black uppercase tracking-widest ${isToday ? 'text-accent-on-action' : 'text-slate-500 dark:text-slate-400'}`}>{t(`days.${idx}`)}</h2>
-                                                <p className={`text-xs font-num font-bold ${isToday ? 'text-accent-on-action' : 'text-slate-600 dark:text-slate-400'}`}>{weekRange ? getDayDateString(weekRange, idx) : '—'}</p>
+                                                {isToday && (
+                                                    <span className="text-[11px] font-semibold text-brand-on-action/90 uppercase tracking-wide">
+                                                        {t('weekly.today')}
+                                                    </span>
+                                                )}
+                                                <h2
+                                                    className={`text-xs font-bold uppercase tracking-wide ${
+                                                        isToday ? 'text-brand-on-action' : 'text-text-secondary'
+                                                    }`}
+                                                >
+                                                    {t(`days.${idx}`)}
+                                                </h2>
+                                                <p
+                                                    className={`text-xs font-num font-semibold tabular-nums ${
+                                                        isToday ? 'text-brand-on-action' : 'text-text-muted'
+                                                    }`}
+                                                >
+                                                    {weekRange ? getDayDateString(weekRange, idx) : '—'}
+                                                </p>
                                             </div>
                                         </th>
                                     );
                                 })}
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                            {([
-                                { key: 'morning', label: 'S', fullLabel: t('weekly.morning'), from: 'var(--semantic-morning-from)', to: 'var(--semantic-morning-to)' },
-                                { key: 'afternoon', label: 'C', fullLabel: t('weekly.afternoon'), from: 'var(--semantic-afternoon-from)', to: 'var(--semantic-afternoon-to)' },
-                                { key: 'evening', label: 'T', fullLabel: t('weekly.evening'), from: 'var(--semantic-evening-from)', to: 'var(--semantic-evening-to)' },
-                            ] as const).map((shift) => (
-                                <tr key={shift.key} className="hover:bg-slate-50/30 dark:hover:bg-slate-800/10 transition-colors">
-                                    <td className="w-12 p-2 border-b border-r border-slate-100 dark:border-slate-800 text-center bg-white dark:bg-slate-900 align-middle sticky left-0 z-20 shadow-[2px_0_8px_rgba(0,0,0,0.03)]">
-                                        <span 
-                                            className="w-8 h-8 rounded-full text-white flex items-center justify-center text-xs font-black shadow-lg mx-auto"
-                                            style={{ background: `linear-gradient(to bottom right, ${shift.from}, ${shift.to})` }}
-                                        >
-                                            {shift.label}
+                        <tbody className="divide-y divide-border">
+                            {shifts.map((shift) => (
+                                <tr key={shift.key} className="hover:bg-surface-subtle/40 transition-colors">
+                                    <td className="w-[72px] p-2 border-b border-r border-border text-center bg-surface-subtle align-middle sticky left-0 z-20">
+                                        <span className="text-[11px] font-semibold uppercase tracking-wide text-text-secondary">
+                                            {shift.fullLabel}
                                         </span>
                                     </td>
                                     {DAYS_OF_WEEK.map((day, dayIdx) => {
                                         const isToday = isDayToday(dayIdx);
                                         const shiftSessions = grouped[dayIdx]?.[shift.key] || [];
                                         const colStyle = getColStyle(dayIdx);
-                                        
+
                                         return (
-                                            <td 
-                                                key={`${weekRange}-${day}-${shift.key}`} 
+                                            <td
+                                                key={`${weekRange}-${day}-${shift.key}`}
                                                 style={colStyle}
-                                                className={`p-2 border border-slate-100 dark:border-slate-800 align-top min-h-[160px] min-w-0 w-0 relative overflow-hidden transition-colors ${isToday ? 'bg-accent-50/40 dark:bg-accent-900/10 border-x-accent-200/50 dark:border-x-accent-800/50 relative z-10' : ''}`}
+                                                className={`p-2 border border-border align-top min-h-[160px] min-w-0 w-0 relative overflow-hidden transition-colors ${
+                                                    isToday ? 'bg-brand-subtle/60' : ''
+                                                }`}
                                             >
                                                 <div className="h-full flex flex-col gap-1.5 w-full min-w-0">
                                                     {shiftSessions.map((session: FlatSession) => (
                                                         <div key={session.id} className="flex-1 flex min-w-0">
-                                                            <SessionCard session={session} variant="weekly" abbreviations={abbreviations} showTeacher={showTeacher} className="flex-1" />
+                                                            <SessionCard
+                                                                session={session}
+                                                                variant="weekly"
+                                                                abbreviations={abbreviations}
+                                                                showTeacher={showTeacher}
+                                                                className="flex-1"
+                                                            />
                                                         </div>
                                                     ))}
                                                 </div>

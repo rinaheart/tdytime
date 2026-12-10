@@ -69,20 +69,18 @@ const WeekAccordion: React.FC<WeekAccordionProps> = ({
 
     return (
         <div
-            className={`relative z-10 bg-white dark:bg-slate-900 rounded-2xl border transition-all duration-300 overflow-hidden ${
-                isCurrent
-                    ? 'border-accent-500 dark:border-accent-400 ring-2 ring-accent-500/20 shadow-sm'
-                    : 'border-slate-200/80 dark:border-slate-800/80 shadow-sm'
+            className={`relative z-10 bg-surface rounded-container border transition-colors overflow-hidden ${
+                isCurrent ? 'border-brand' : 'border-border'
             }`}
         >
             {viewMode === 'vertical' && (
                 <div
                     className={`absolute left-4 md:left-[20px] top-6 w-2 h-2 rounded-full z-20 ${
                         isCurrent
-                            ? 'bg-accent-500 ring-4 ring-accent-100 dark:ring-accent-900/40'
+                            ? 'bg-brand ring-4 ring-brand-subtle'
                             : isPast
-                              ? 'bg-slate-300 dark:bg-slate-700'
-                              : 'bg-slate-200 dark:bg-slate-800'
+                              ? 'bg-border-strong'
+                              : 'bg-border'
                     }`}
                 />
             )}
@@ -91,10 +89,8 @@ const WeekAccordion: React.FC<WeekAccordionProps> = ({
                 onClick={onToggle}
                 aria-expanded={isExpanded}
                 aria-controls={isExpanded ? panelId : undefined}
-                className={`w-full flex items-center text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-focus ${
-                    isExpanded
-                        ? 'bg-slate-50/50 dark:bg-slate-800/20'
-                        : 'hover:bg-slate-50 dark:hover:bg-slate-800/20'
+                className={`w-full flex items-center text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus ${
+                    isExpanded ? 'bg-surface-subtle/60' : 'hover:bg-surface-subtle/60'
                 } ${viewMode === 'vertical' ? 'p-3 md:p-4' : 'pr-3 md:pr-4'}`}
             >
                 <div
@@ -103,12 +99,12 @@ const WeekAccordion: React.FC<WeekAccordionProps> = ({
                     }`}
                 >
                     {viewMode === 'horizontal' && (
-                        <div className="w-12 flex-shrink-0 flex items-center justify-center">
+                        <div className="w-[72px] flex-shrink-0 flex items-center justify-center">
                             <div
-                                className={`rounded-full flex items-center justify-center font-black transition-all shrink-0 w-8 h-8 text-sm ${
+                                className={`rounded-full flex items-center justify-center font-bold font-num tabular-nums transition-colors shrink-0 w-8 h-8 text-sm ${
                                     isCurrent
-                                        ? 'bg-accent-action text-accent-on-action shadow-sm'
-                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                                        ? 'bg-brand-action text-brand-on-action'
+                                        : 'bg-surface-subtle text-text-secondary border border-border'
                                 }`}
                             >
                                 {weekNumber}
@@ -117,57 +113,54 @@ const WeekAccordion: React.FC<WeekAccordionProps> = ({
                     )}
                     {viewMode === 'vertical' && (
                         <div
-                            className={`rounded-full flex items-center justify-center font-black transition-all shrink-0 w-10 h-10 md:w-12 md:h-12 text-lg md:text-xl ${
+                            className={`rounded-full flex items-center justify-center font-bold font-num tabular-nums transition-colors shrink-0 w-10 h-10 md:w-11 md:h-11 text-base md:text-lg ${
                                 isCurrent
-                                    ? 'bg-accent-action text-accent-on-action shadow-sm'
-                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                                    ? 'bg-brand-action text-brand-on-action'
+                                    : 'bg-surface-subtle text-text-secondary border border-border'
                             }`}
                         >
                             {weekNumber}
                         </div>
                     )}
-                    <div className={viewMode === 'horizontal' ? 'pl-4 py-3 md:py-4' : ''}>
+                    <div className={viewMode === 'horizontal' ? 'pl-2 py-3 md:py-4' : ''}>
                         <div className="flex items-center gap-2 mb-0.5">
                             <h2
-                                className={`font-black uppercase tracking-tight leading-none ${
+                                className={`font-bold uppercase tracking-tight leading-none ${
                                     viewMode === 'vertical' ? 'text-base md:text-lg' : 'text-sm'
-                                } ${
-                                    isCurrent
-                                        ? 'text-accent-600 dark:text-accent-400'
-                                        : 'text-slate-800 dark:text-slate-100'
-                                }`}
+                                } ${isCurrent ? 'text-brand' : 'text-text-primary'}`}
                             >
                                 {t('weekly.week', { number: weekNumber })}
                             </h2>
                             {isCurrent && (
-                                <span className="px-1.5 py-0.5 rounded-full bg-accent-action text-accent-on-action text-[9px] font-black uppercase tracking-widest">
+                                <span className="px-2 py-0.5 rounded-badge bg-brand-subtle text-brand border border-brand-200 dark:border-brand-800 text-[11px] font-semibold uppercase tracking-wide">
                                     {t('common.current')}
                                 </span>
                             )}
                         </div>
-                        <p className="text-slate-600 dark:text-slate-400 font-num font-bold tracking-tight text-xs">
+                        <p className="text-text-muted font-num tabular-nums font-medium tracking-tight text-xs">
                             {formatDateRange(weekRange)}
                         </p>
                     </div>
                 </div>
                 <div
-                    className={`ml-auto transition-transform duration-300 pr-2 ${
+                    className={`ml-auto transition-transform duration-200 pr-2 ${
                         isExpanded ? 'rotate-180' : ''
                     }`}
                 >
                     <ChevronDown
                         size={viewMode === 'vertical' ? 20 : 18}
-                        className="text-slate-400 dark:text-slate-500"
+                        className="text-text-muted"
+                        aria-hidden="true"
                     />
                 </div>
             </button>
             {isExpanded && (
                 <div
                     id={panelId}
-                    className="animate-in fade-in zoom-in-95 duration-300 border-t border-slate-100 dark:border-slate-800/60"
+                    className="animate-in fade-in duration-200 border-t border-border"
                 >
                     {viewMode === 'vertical' ? (
-                        <div className="p-4 md:p-6 bg-slate-50/50 dark:bg-slate-900/50">
+                        <div className="p-3 md:p-4 bg-background">
                             <WeekCardLayout
                                 grouped={grouped}
                                 weekRange={weekRange}

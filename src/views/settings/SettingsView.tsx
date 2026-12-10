@@ -346,7 +346,7 @@ const SettingsView: React.FC = () => {
                                             {t('settings.pwaCache.title', 'Bộ nhớ đệm PWA & Đồng bộ Offline')}
                                         </h3>
                                         <Badge
-                                            variant={isOnline ? 'live' : 'morning'}
+                                            variant={isOnline ? 'live' : 'info'}
                                             className="text-[10px] py-0.5 px-2 flex items-center gap-1"
                                         >
                                             {isOnline ? <Wifi size={10} /> : <WifiOff size={10} />}

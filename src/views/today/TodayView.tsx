@@ -59,33 +59,34 @@ const TodayView: React.FC = () => {
             <TodayHeader dayOfWeekIdx={dayOfWeekIdx} dateInfo={dateInfo} greeting={greeting} nowTs={now.getTime()} />
 
             <section aria-label="Lịch hôm nay" className="mt-0">
-                {/* Semester Completion Banner (Unified Style) */}
-                <div 
+                {/* Semester Completion Banner (Flat vNext Surface) */}
+                <div
                     className={`
-                        px-2 overflow-hidden transition-all duration-500 ease-in-out
-                        ${isSemesterOver && displayState === 'HAS_SESSIONS' 
-                            ? 'max-h-[400px] opacity-100 mb-8' 
+                        px-2 overflow-hidden transition-all duration-300 ease-in-out
+                        ${isSemesterOver && displayState === 'HAS_SESSIONS'
+                            ? 'max-h-[400px] opacity-100 mb-8'
                             : 'max-h-0 opacity-0 mb-0'
                         }
                     `}
                     aria-live="polite"
                 >
-                    <div className="bg-white dark:bg-slate-900 rounded-2xl p-8 text-center border-2 border-accent-600 dark:border-accent-500 shadow-xl shadow-accent-500/10 ring-1 ring-accent-500/10 flex flex-col items-center justify-center transition-all">
-                        <div className="mb-4">
-                            <PartyPopper size={48} className="text-accent-600 dark:text-accent-400" />
+                    <div className="bg-surface rounded-container p-6 md:p-8 text-center border border-border border-l-[3px] border-l-brand flex flex-col items-center justify-center transition-colors">
+                        <div className="mb-3 w-12 h-12 rounded-container bg-brand-subtle flex items-center justify-center">
+                            <PartyPopper size={24} strokeWidth={1.75} className="text-brand" aria-hidden="true" />
                         </div>
 
-                        <h2 className="text-base font-bold mb-1 text-slate-800 dark:text-slate-200">
+                        <h2 className="text-base font-semibold mb-1 text-text-primary">
                             {t('stats.today.emptyStates.afterSemester')}
                         </h2>
 
-                        <div className="mb-4 text-slate-500 dark:text-slate-400 text-sm max-w-xs mx-auto">
+                        <div className="mb-4 text-text-secondary text-sm max-w-xs mx-auto">
                             {t('stats.today.emptyStates.afterSemesterHint')}
                         </div>
 
                         <button
+                            type="button"
                             onClick={() => navigate('/stats')}
-                            className="text-xs font-bold text-accent-600 dark:text-accent-400 hover:text-accent-700 dark:hover:text-accent-300 transition-colors cursor-pointer bg-white dark:bg-slate-800 px-4 py-2 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 hover:border-accent-200 dark:hover:border-accent-800"
+                            className="text-xs font-semibold text-brand hover:text-brand-hover transition-colors cursor-pointer bg-surface-subtle px-4 min-h-[40px] py-2 rounded-control border border-border hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                         >
                             {t('stats.today.afterSemester.action', { defaultValue: 'Xem thống kê' })}
                         </button>
@@ -111,16 +112,16 @@ const TodayView: React.FC = () => {
                                     },
                                 })
                             }
-                            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/60 dark:bg-amber-950/20 flex items-center justify-between gap-2 text-left cursor-pointer transition-all hover:border-amber-300 dark:hover:border-amber-700 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus group"
+                            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-container border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] flex items-center justify-between gap-2 text-left cursor-pointer transition-colors hover:border-warning/60 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus group"
                         >
                             <div className="flex items-center gap-2 min-w-0">
                                 <AlertTriangle
                                     size={16}
-                                    strokeWidth={2.2}
-                                    className="text-amber-600 dark:text-amber-400 shrink-0"
+                                    strokeWidth={2}
+                                    className="text-warning shrink-0"
                                     aria-hidden="true"
                                 />
-                                <span className="text-xs font-semibold text-amber-900 dark:text-amber-200 font-num tabular-nums leading-snug truncate">
+                                <span className="text-xs font-semibold text-warning font-num tabular-nums leading-snug truncate">
                                     {t('endingSoon.bannerText', {
                                         count: endingSoonGroups.length,
                                         threshold: endingSoonThreshold,
@@ -130,8 +131,8 @@ const TodayView: React.FC = () => {
                             </div>
                             <ChevronRight
                                 size={16}
-                                strokeWidth={2.2}
-                                className="shrink-0 text-amber-600/80 dark:text-amber-400/80 group-hover:translate-x-0.5 transition-transform"
+                                strokeWidth={2}
+                                className="shrink-0 text-warning/80 group-hover:translate-x-0.5 transition-transform"
                                 aria-hidden="true"
                             />
                         </button>

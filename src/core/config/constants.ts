@@ -230,21 +230,7 @@ export const VI_DAYS_OF_WEEK = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 export const UNKNOWN_TEACHER = 'Unknown Teacher';
 export const CHUA_RO = 'Chưa rõ';
 
-/** @deprecated Legacy v1 session card style — v2 uses stateless SessionCard + semantic tokens */
-export const SESSION_COLORS = {
-    morning: 'bg-blue-50/50 border-l-4 border-l-blue-500 border-blue-100 text-slate-700',
-    afternoon: 'bg-blue-50/50 border-l-4 border-l-orange-500 border-orange-100 text-slate-700',
-    evening: 'bg-blue-50/50 border-l-4 border-l-purple-600 border-purple-100 text-slate-700',
-};
-
-/** Accent badges (S/C/T legend) */
-export const SESSION_ACCENT_COLORS = {
-    morning: { bg: 'bg-blue-600', text: 'text-white', label: 'Sáng', translationKey: 'shifts.morning', short: 'S' },
-    afternoon: { bg: 'bg-orange-700', text: 'text-white', label: 'Chiều', translationKey: 'shifts.afternoon', short: 'C' },
-    evening: { bg: 'bg-purple-600', text: 'text-white', label: 'Tối', translationKey: 'shifts.evening', short: 'T' },
-};
-
-/** Course type badge colors */
+/** Course type badge colors (Phase 4 cleanup target) */
 export const COURSE_TYPE_COLORS = {
     LT: 'bg-accent-100 text-accent-700 border-accent-200 dark:bg-accent-900/40 dark:text-accent-300 dark:border-accent-800',
     TH: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-700',

@@ -165,4 +165,54 @@ describe('SessionCard — Inline unboxed TH-only presentation', () => {
         const abbr = container.querySelector('abbr');
         expect(abbr?.textContent).toBe('TH');
     });
+
+    it('clamps long course names to 2 lines and preserves full courseName in title tooltip on TodayCard and WeeklyCard', () => {
+        const longName = 'Phát triển ứng dụng web hiện đại và kiến trúc hướng dịch vụ nâng cao';
+        const { container: todayContainer } = render(
+            <SessionCard
+                session={makeSession({ courseName: longName })}
+                abbreviations={{ [longName]: 'PTUD Web' }}
+                variant="today"
+                status="PENDING"
+            />,
+        );
+        const todayHeading = todayContainer.querySelector('h3');
+        expect(todayHeading?.textContent).toBe('PTUD Web');
+        expect(todayHeading?.getAttribute('title')).toBe(longName);
+        expect(todayHeading?.className).toContain('line-clamp-2');
+
+        const { container: weeklyContainer } = render(
+            <SessionCard
+                session={makeSession({ courseName: longName })}
+                abbreviations={{ [longName]: 'PTUD Web' }}
+                variant="weekly"
+            />,
+        );
+        const weeklyHeading = weeklyContainer.querySelector('h3');
+        expect(weeklyHeading?.textContent).toBe('PTUD Web');
+        expect(weeklyHeading?.getAttribute('title')).toBe(longName);
+        expect(weeklyHeading?.className).toContain('line-clamp-2');
+    });
+
+    it('renders NextTeachingSection as a flat 1px border card with 3px brand left accent and neutral section title', () => {
+        const now = new Date(2026, 8, 14, 9, 0, 0);
+        const nextDate = new Date(2026, 8, 15, 7, 0, 0);
+        const { container } = render(
+            <MemoryRouter>
+                <NextTeachingSection
+                    nextTeaching={{ date: nextDate, weekIdx: 0, dayIdx: 0, sessions: [makeFlatSession()] }}
+                    displayState="NO_SESSIONS"
+                    isTodayFinished={false}
+                    now={now}
+                />
+            </MemoryRouter>,
+        );
+
+        const heading = container.querySelector('h2');
+        expect(heading?.className).toContain('text-text-secondary');
+
+        const cardButton = container.querySelector('button');
+        expect(cardButton?.className).toContain('border-l-[3px]');
+        expect(cardButton?.className).not.toContain('border-2');
+    });
 });

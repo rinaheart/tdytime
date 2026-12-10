@@ -72,9 +72,14 @@ const NextTeachingSection: React.FC<NextTeachingSectionProps> = ({ nextTeaching,
 
     return (
         <div className="px-2 mt-8">
-            <div className="flex items-center gap-2 mb-4">
-                <Play size={12} fill="currentColor" className={showHighlight ? 'text-accent-600 dark:text-accent-500' : 'text-slate-500'} />
-                <h2 className={`text-xs font-black uppercase tracking-wider ${showHighlight ? 'text-accent-600 dark:text-accent-400' : 'text-slate-700 dark:text-slate-300'}`}>
+            <div className="flex items-center gap-2 mb-3">
+                <Play
+                    size={12}
+                    fill="currentColor"
+                    aria-hidden="true"
+                    className={showHighlight ? 'text-brand shrink-0' : 'text-text-muted shrink-0'}
+                />
+                <h2 className="text-xs font-bold uppercase tracking-wider text-text-secondary">
                     {isBeforeSemester ? t('stats.today.firstOfSemester') : t('stats.today.next')}
                 </h2>
             </div>
@@ -82,34 +87,43 @@ const NextTeachingSection: React.FC<NextTeachingSectionProps> = ({ nextTeaching,
             <button
                 type="button"
                 onClick={handleClick}
-                className={`w-full text-left rounded-2xl p-5 border-2 transition-all group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${showHighlight
-                    ? 'bg-white dark:bg-slate-900 border-accent-600 dark:border-accent-500 shadow-sm ring-1 ring-accent-500/10'
-                    : 'bg-white/50 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800'
-                    } hover:border-accent-400 dark:hover:border-accent-600 shadow-sm`}
+                className={`w-full text-left rounded-container p-4 md:p-5 bg-surface border border-border border-l-[3px] transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+                    showHighlight
+                        ? 'border-l-brand hover:border-border-strong hover:border-l-brand'
+                        : 'border-l-brand/70 hover:border-border-strong hover:border-l-brand'
+                }`}
             >
-                <div className="mb-4">
-                    <div className="flex items-start justify-between gap-4 mb-1.5">
+                <div className="mb-3.5">
+                    <div className="flex items-start justify-between gap-3 mb-1.5">
                         <p className="flex flex-wrap items-center gap-1.5 text-xs leading-tight pt-1">
                             {relativeLabel && (
                                 <>
-                                    <span className={`normal-case font-semibold ${daysUntil === 1 ? 'text-accent-600 dark:text-accent-400' : 'text-slate-600 dark:text-slate-400'}`}>
+                                    <span
+                                        className={`normal-case font-semibold ${
+                                            daysUntil === 1 ? 'text-brand' : 'text-text-secondary'
+                                        }`}
+                                    >
                                         {relativeLabel}
                                     </span>
-                                    <span className="opacity-50 text-slate-400 dark:text-slate-500 font-bold">•</span>
+                                    <span aria-hidden="true" className="text-text-muted select-none">
+                                        ·
+                                    </span>
                                 </>
                             )}
-                            <span className={`font-num ${relativeLabel ? 'font-medium text-slate-700 dark:text-slate-200' : 'font-bold text-slate-700 dark:text-slate-200'}`}>
+                            <span className="font-num tabular-nums font-bold text-text-primary">
                                 {getTimeStr(nextTeaching.sessions[0])}
                             </span>
                         </p>
-                        <div className="flex items-center gap-1.5 shrink-0 -mt-1 -mr-1">
+                        <div className="flex items-center gap-1.5 shrink-0 -mt-0.5 -mr-1">
                             <EndingSoonBadge remainingSessions={firstSessionRemaining} />
-                            <div className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 ${
-                                showHighlight
-                                    ? 'text-accent-600 dark:text-accent-400 bg-accent-50/60 dark:bg-accent-950/20 group-hover:bg-accent-100 dark:group-hover:bg-accent-900/40'
-                                    : 'text-slate-500 dark:text-slate-400 bg-transparent group-hover:bg-slate-100 dark:group-hover:bg-slate-800'
-                            }`}>
-                                <ChevronRight size={18} strokeWidth={2.5} />
+                            <div
+                                className={`shrink-0 w-8 h-8 rounded-control flex items-center justify-center transition-colors ${
+                                    showHighlight
+                                        ? 'text-brand bg-brand-subtle group-hover:bg-brand-100 dark:group-hover:bg-brand-900/50'
+                                        : 'text-text-muted bg-transparent group-hover:bg-surface-subtle'
+                                }`}
+                            >
+                                <ChevronRight size={17} strokeWidth={2} aria-hidden="true" />
                             </div>
                         </div>
                     </div>
@@ -122,22 +136,28 @@ const NextTeachingSection: React.FC<NextTeachingSectionProps> = ({ nextTeaching,
 
                         return (
                             <div className="flex-1 min-w-0 pr-2">
-                                <h3 className={`text-base leading-snug line-clamp-2 mb-1 ${showHighlight ? 'font-bold text-slate-900 dark:text-white' : 'font-medium text-slate-700 dark:text-slate-300'}`}>
+                                <h3
+                                    title={firstSession.courseName}
+                                    className="text-[15px] leading-snug line-clamp-2 mb-1 font-semibold text-text-primary"
+                                >
                                     {abbreviations[firstSession.courseName] || firstSession.courseName}
                                 </h3>
                                 <div className="flex items-center gap-1.5 text-xs font-medium mt-1.5 min-w-0">
                                     {firstRoom && (
-                                        <span className={`truncate max-w-[50%] shrink-0 ${showHighlight ? 'font-bold text-slate-700 dark:text-slate-200' : 'font-bold text-slate-600 dark:text-slate-400'}`}>
+                                        <span
+                                            title={firstRoom}
+                                            className="truncate max-w-[50%] shrink-0 font-semibold text-text-primary"
+                                        >
                                             {firstRoom}
                                         </span>
                                     )}
                                     {firstRoom && firstClass && (
-                                        <span aria-hidden="true" className="text-slate-400 dark:text-slate-500 select-none shrink-0">
+                                        <span aria-hidden="true" className="text-text-muted select-none shrink-0">
                                             ·
                                         </span>
                                     )}
                                     {firstClass && (
-                                        <span className="truncate min-w-0 text-slate-600 dark:text-slate-400 font-medium">
+                                        <span title={firstClass} className="truncate min-w-0 text-text-secondary">
                                             {firstClass}
                                         </span>
                                     )}
@@ -148,16 +168,15 @@ const NextTeachingSection: React.FC<NextTeachingSectionProps> = ({ nextTeaching,
                     })()}
                 </div>
 
-                <div className="flex items-center gap-2 pt-3.5 border-t border-slate-100 dark:border-slate-800/50">
-                    <span className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+                <div className="flex items-center gap-2 pt-3 border-t border-border">
+                    <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-num tabular-nums">
                         {dayName}, {dateStr}
                     </span>
-                    <div className="h-1 w-1 rounded-full bg-slate-300 dark:bg-slate-700" />
-                    <p className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+                    <span aria-hidden="true" className="h-1 w-1 rounded-full bg-border-strong shrink-0" />
+                    <p className="text-xs font-semibold text-text-muted uppercase tracking-wider font-num tabular-nums">
                         {nextTeaching.sessions.length === 1
                             ? t('common.oneSession', { defaultValue: '1 BUỔI DẠY' })
-                            : t('stats.today.sessionsCount', { count: nextTeaching.sessions.length })
-                        }
+                            : t('stats.today.sessionsCount', { count: nextTeaching.sessions.length })}
                     </p>
                 </div>
             </button>

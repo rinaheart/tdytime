@@ -17,7 +17,6 @@ import {
     NEUTRAL_PALETTE,
     PERIOD_TIMES,
     PERIOD_TIMES_TH,
-    SESSION_ACCENT_COLORS,
     getPeriodTimes,
 } from '../config/constants';
 import Badge from '../../ui/primitives/Badge';
@@ -208,16 +207,12 @@ describe('Design System vNext Brand Palette, WCAG 2.2 Contrast & Compiled CSS Ru
         expect(pinkRes.discoveredExceptions[0].ratio).toBeGreaterThanOrEqual(3.0);
     });
 
-    it('verifies two-way parity of all 30 canonical SEMANTIC_COLOR_EXCEPTIONS against the live codebase and line-number invariance', async () => {
-        expect(SEMANTIC_COLOR_EXCEPTIONS).toHaveLength(30);
+    it('verifies two-way parity of all 27 canonical SEMANTIC_COLOR_EXCEPTIONS against the live codebase and line-number invariance', async () => {
+        expect(SEMANTIC_COLOR_EXCEPTIONS).toHaveLength(27);
         const auditResult = await runDesignSystemAudit();
         expect(auditResult.ok).toBe(true);
         expect(auditResult.errors).toEqual([]);
         expect(auditResult.discoveredExceptions).toHaveLength(SEMANTIC_COLOR_EXCEPTIONS.length);
-
-        expect(SESSION_ACCENT_COLORS.morning.bg).toBe('bg-blue-600');
-        expect(SESSION_ACCENT_COLORS.afternoon.bg).toBe('bg-orange-700');
-        expect(SESSION_ACCENT_COLORS.evening.bg).toBe('bg-purple-600');
 
         const shiftedExceptions = auditResult.discoveredExceptions.map((item) => ({
             ...item,
@@ -389,35 +384,35 @@ describe('Design System vNext Brand Palette, WCAG 2.2 Contrast & Compiled CSS Ru
         const selfRefRegex = /(--[a-zA-Z0-9-]+)\s*:\s*var\(\s*\1\s*\)/g;
         expect(compiled.match(selfRefRegex)).toBeNull();
 
-        expect(compiled).toMatch(/\.rounded-badge\s*\{[^}]*border-radius:\s*var\(--tdy-radius-badge\)/);
-        expect(compiled).toMatch(/\.rounded-control\s*\{[^}]*border-radius:\s*var\(--tdy-radius-control\)/);
-        expect(compiled).toMatch(/\.rounded-container\s*\{[^}]*border-radius:\s*var\(--tdy-radius-container\)/);
-        expect(compiled).toMatch(/\.rounded-dialog\s*\{[^}]*border-radius:\s*var\(--tdy-radius-dialog\)/);
+        expect(compiled).toMatch(/\.rounded-badge(?:\s*,[^{]*)?\s*\{[^}]*border-radius:\s*var\(--tdy-radius-badge\)/);
+        expect(compiled).toMatch(/\.rounded-control(?:\s*,[^{]*)?\s*\{[^}]*border-radius:\s*var\(--tdy-radius-control\)/);
+        expect(compiled).toMatch(/\.rounded-container(?:\s*,[^{]*)?\s*\{[^}]*border-radius:\s*var\(--tdy-radius-container\)/);
+        expect(compiled).toMatch(/\.rounded-dialog(?:\s*,[^{]*)?\s*\{[^}]*border-radius:\s*var\(--tdy-radius-dialog\)/);
 
-        expect(compiled).toMatch(/\.shadow-dropdown\s*\{[^}]*--tw-shadow:\s*var\(--tdy-shadow-dropdown\)/);
-        expect(compiled).toMatch(/\.shadow-modal\s*\{[^}]*--tw-shadow:\s*var\(--tdy-shadow-modal\)/);
+        expect(compiled).toMatch(/\.shadow-dropdown(?:\s*,[^{]*)?\s*\{[^}]*--tw-shadow:\s*var\(--tdy-shadow-dropdown\)/);
+        expect(compiled).toMatch(/\.shadow-modal(?:\s*,[^{]*)?\s*\{[^}]*--tw-shadow:\s*var\(--tdy-shadow-modal\)/);
 
-        expect(compiled).toMatch(/\.bg-background\s*\{[^}]*background-color:\s*rgb\(var\(--background\)\)/);
-        expect(compiled).toMatch(/\.bg-surface\s*\{[^}]*background-color:\s*rgb\(var\(--surface\)\)/);
-        expect(compiled).toMatch(/\.bg-brand-action\s*\{[^}]*background-color:\s*rgb\(var\(--brand-action-bg\)\)/);
-        expect(compiled).toMatch(/\.hover\\:bg-brand-action-hover:hover\s*\{[^}]*background-color:\s*rgb\(var\(--brand-action-hover\)\)/);
-        expect(compiled).toMatch(/\.text-brand-on-action\s*\{[^}]*color:\s*rgb\(var\(--brand-on-action\)\)/);
-        expect(compiled).toMatch(/\.focus-visible\\:ring-focus:focus-visible\s*\{[^}]*--tw-ring-color:\s*rgb\(var\(--focus\)\)/);
+        expect(compiled).toMatch(/\.bg-background(?:\s*,[^{]*)?\s*\{[^}]*background-color:\s*rgb\(var\(--background\)\)/);
+        expect(compiled).toMatch(/\.bg-surface(?:\s*,[^{]*)?\s*\{[^}]*background-color:\s*rgb\(var\(--surface\)\)/);
+        expect(compiled).toMatch(/\.bg-brand-action(?:\s*,[^{]*)?\s*\{[^}]*background-color:\s*rgb\(var\(--brand-action-bg\)\)/);
+        expect(compiled).toMatch(/\.hover\\:bg-brand-action-hover:hover(?:\s*,[^{]*)?\s*\{[^}]*background-color:\s*rgb\(var\(--brand-action-hover\)\)/);
+        expect(compiled).toMatch(/\.text-brand-on-action(?:\s*,[^{]*)?\s*\{[^}]*color:\s*rgb\(var\(--brand-on-action\)\)/);
+        expect(compiled).toMatch(/\.focus-visible\\:ring-focus:focus-visible(?:\s*,[^{]*)?\s*\{[^}]*--tw-ring-color:\s*rgb\(var\(--focus\)\)/);
     });
 
     it('supports explicit showDot={false} and dot={false} on Badge to suppress automatic semantic dots', () => {
-        const { container: defaultMorning } = render(
-            React.createElement(Badge, { variant: 'morning' }, 'Sáng')
+        const { container: defaultLive } = render(
+            React.createElement(Badge, { variant: 'live' }, 'Live')
         );
-        expect(defaultMorning.querySelector('span.rounded-full')).not.toBeNull();
+        expect(defaultLive.querySelector('span.rounded-full')).not.toBeNull();
 
         const { container: suppressedViaShowDot } = render(
-            React.createElement(Badge, { variant: 'morning', showDot: false }, 'Sáng')
+            React.createElement(Badge, { variant: 'live', showDot: false }, 'Live')
         );
         expect(suppressedViaShowDot.querySelector('span.rounded-full')).toBeNull();
 
         const { container: suppressedViaDot } = render(
-            React.createElement(Badge, { variant: 'morning', dot: false }, 'Sáng')
+            React.createElement(Badge, { variant: 'live', dot: false }, 'Live')
         );
         expect(suppressedViaDot.querySelector('span.rounded-full')).toBeNull();
     });

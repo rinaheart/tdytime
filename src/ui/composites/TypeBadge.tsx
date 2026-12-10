@@ -5,18 +5,20 @@ import Badge, { type BadgeVariant } from '../primitives/Badge';
 interface TypeConfig {
     label: string;
     variant: BadgeVariant;
+    emphasisClass?: string;
     Icon: LucideIcon;
 }
 
 const TYPE_CONFIG: Record<string, TypeConfig> = {
     LT: {
         label: 'LT',
-        variant: 'theory',
+        variant: 'default',
         Icon: FileText,
     },
     TH: {
         label: 'TH',
-        variant: 'practice',
+        variant: 'default',
+        emphasisClass: 'text-text-primary border-border-strong',
         Icon: FlaskConical,
     },
 };
@@ -42,7 +44,11 @@ export const TypeBadge: React.FC<TypeBadgeProps> = ({ type, compact }) => {
     const gapClass = compact ? 'gap-0.5' : 'gap-1';
 
     return (
-        <Badge variant={config.variant} showDot={false} className={sizeClass}>
+        <Badge
+            variant={config.variant}
+            showDot={false}
+            className={`${sizeClass} ${config.emphasisClass ?? ''}`.trim()}
+        >
             <span className={`inline-flex items-center ${gapClass}`}>
                 <config.Icon size={iconSize} aria-hidden="true" />
                 <span>{config.label}</span>

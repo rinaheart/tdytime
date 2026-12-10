@@ -79,12 +79,12 @@ const TodayHeader: React.FC<TodayHeaderProps> = ({ dayOfWeekIdx, dateInfo, greet
     const isOngoing = useMemo(() => hasOngoingExam(examSessions, effectiveNowTs), [examSessions, effectiveNowTs]);
 
     return (
-        <header className="px-2 pt-1 pb-8 md:pb-10 flex justify-between items-start">
-            <div className="flex flex-col gap-0.5 select-none">
-                <h1 className="text-[22px] md:text-2xl font-semibold text-slate-800 dark:text-slate-100 tracking-tight">
+        <header className="px-2 pt-1 pb-8 md:pb-10 flex justify-between items-start gap-3">
+            <div className="flex flex-col gap-0.5 select-none min-w-0">
+                <h1 className="text-[22px] md:text-2xl font-bold text-text-primary tracking-tight">
                     {t(`days.${dayOfWeekIdx}`)}, {dateInfo.day}/{dateInfo.month}/{dateInfo.year}
                 </h1>
-                <p className="text-sm font-medium text-slate-600 dark:text-slate-400 tracking-tight text-balance">
+                <p className="text-sm font-normal text-text-secondary tracking-tight text-balance">
                     {greeting}
                 </p>
             </div>
@@ -92,54 +92,54 @@ const TodayHeader: React.FC<TodayHeaderProps> = ({ dayOfWeekIdx, dateInfo, greet
             {/* Conditional Exam Button — Prominence scales with proximity */}
             {proximity !== 'none' && (
                 <>
-                    {/* === DISTANT: Accent Circle (A2) — compact icon only === */}
+                    {/* === DISTANT: Compact brand action icon === */}
                     {proximity === 'distant' && (
                         <button
                             type="button"
                             onClick={() => navigate('/exam')}
                             aria-label={t('exam.viewAction', 'Xem lịch coi thi')}
-                            className="w-10 h-10 mt-1 bg-accent-action text-accent-on-action rounded-full shadow-sm hover:bg-accent-action-hover transition-all active:scale-95 flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+                            className="w-11 h-11 mt-0.5 bg-brand-action text-brand-on-action rounded-control hover:bg-brand-action-hover transition-colors active:scale-95 flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                             title={t('exam.viewAction', 'Xem lịch coi thi')}
                         >
-                            <CalendarCheck size={16} strokeWidth={2} />
+                            <CalendarCheck size={17} strokeWidth={2} aria-hidden="true" />
                         </button>
                     )}
 
-                    {/* === UPCOMING: Pill Badge (A1) — icon + text + count === */}
+                    {/* === UPCOMING: Bordered brand control — icon + text + count === */}
                     {proximity === 'upcoming' && (
                         <button
                             type="button"
                             onClick={() => navigate('/exam')}
                             aria-label={`${t('exam.viewAction', 'Xem lịch coi thi')}: ${upcomingCount}`}
-                            className="mt-1 px-3 min-h-[36px] py-1.5 bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 border border-accent-200 dark:border-accent-800 rounded-full hover:bg-accent-100 dark:hover:bg-accent-900/50 hover:shadow-sm transition-all active:scale-95 flex items-center gap-1.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+                            className="mt-0.5 px-3 min-h-[44px] md:min-h-[38px] py-1.5 bg-brand-subtle text-brand border border-brand-200 dark:border-brand-800 rounded-control hover:border-brand transition-colors active:scale-95 flex items-center gap-2 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                         >
-                            <CalendarCheck size={14} strokeWidth={2} />
-                            <span className="hidden md:inline text-xs font-bold tracking-tight">{t('exam.shortLabel', 'Coi thi')}</span>
-                            <span className="text-[10px] font-black bg-accent-action text-accent-on-action rounded-full w-5 h-5 flex items-center justify-center leading-none">
+                            <CalendarCheck size={15} strokeWidth={2} aria-hidden="true" />
+                            <span className="hidden md:inline text-xs font-semibold tracking-tight">{t('exam.shortLabel', 'Coi thi')}</span>
+                            <span className="text-[11px] font-bold font-num tabular-nums bg-brand-action text-brand-on-action rounded-badge min-w-[20px] h-5 px-1 flex items-center justify-center leading-none">
                                 {upcomingCount}
                             </span>
                         </button>
                     )}
 
-                    {/* === TODAY: Pill Badge + animation (A1 enhanced) === */}
+                    {/* === TODAY: Emphasized exam button with live status indicator === */}
                     {proximity === 'today' && (
                         <button
                             type="button"
                             onClick={() => navigate('/exam')}
                             aria-label={`${t('exam.viewAction', 'Xem lịch coi thi')}: ${upcomingCount || 1}`}
-                            className="mt-1 px-3 min-h-[36px] py-1.5 bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 border border-accent-300 dark:border-accent-700 rounded-full hover:bg-accent-100 dark:hover:bg-accent-900/50 hover:shadow-sm transition-all active:scale-95 flex items-center gap-1.5 shrink-0 ring-1 ring-accent-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+                            className="mt-0.5 px-3 min-h-[44px] md:min-h-[38px] py-1.5 bg-brand-subtle text-brand border border-brand rounded-control hover:bg-brand-100 dark:hover:bg-brand-900/50 transition-colors active:scale-95 flex items-center gap-2 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                         >
-                            {/* Red pulsing dot for ongoing */}
                             {isOngoing && (
-                                <span className="relative flex h-3 w-3">
-                                    <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500 border border-white dark:border-slate-900" />
-                                </span>
+                                <span
+                                    aria-hidden="true"
+                                    className="inline-flex rounded-full h-2 w-2 bg-danger shrink-0"
+                                />
                             )}
-                            <CalendarCheck size={14} strokeWidth={2} />
-                            <span className="hidden md:inline text-xs font-bold tracking-tight">
+                            <CalendarCheck size={15} strokeWidth={2} aria-hidden="true" />
+                            <span className="hidden md:inline text-xs font-semibold tracking-tight">
                                 {isOngoing ? t('exam.ongoingShort', 'Đang thi') : t('exam.shortLabel', 'Coi thi')}
                             </span>
-                            <span className="text-[10px] font-black bg-accent-action text-accent-on-action rounded-full w-5 h-5 flex items-center justify-center leading-none">
+                            <span className="text-[11px] font-bold font-num tabular-nums bg-brand-action text-brand-on-action rounded-badge min-w-[20px] h-5 px-1 flex items-center justify-center leading-none">
                                 {upcomingCount || '!'}
                             </span>
                         </button>

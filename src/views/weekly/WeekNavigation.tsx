@@ -85,54 +85,71 @@ const WeekNavigation: React.FC<WeekNavigationProps> = ({ viewMode, onToggleViewM
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pt-1">
             <div>
                 <div className="flex items-center gap-2 mb-1">
-                    <h1 className="text-xl font-black text-slate-800 dark:text-slate-100 tracking-tight uppercase">
+                    <h1 className="text-xl font-bold text-text-primary tracking-tight uppercase">
                         {weekLabel}
                     </h1>
                     {isCurrent && (
-                        <span className="px-2 py-0.5 rounded-full bg-accent-action text-accent-on-action text-[8px] font-black uppercase tracking-widest">
+                        <span className="px-2 py-0.5 rounded-badge bg-brand-subtle text-brand border border-brand-200 dark:border-brand-800 text-[11px] font-semibold uppercase tracking-wide">
                             {t('weekly.currentWeek')}
                         </span>
                     )}
                 </div>
-                <p className="text-xs font-bold text-slate-500 dark:text-slate-400 font-num">{formatDateRange(weekDateRange)}</p>
+                <p className="text-xs font-medium text-text-muted font-num tabular-nums">{formatDateRange(weekDateRange)}</p>
             </div>
 
             <div className="flex items-center gap-2 flex-wrap justify-center sm:justify-end w-full md:w-auto md:self-auto">
                 <button
+                    type="button"
                     onClick={() => data && jumpToCurrentWeek(data)}
                     aria-label={t('common.current')}
-                    className={`flex items-center gap-2 h-11 px-4 rounded-xl text-xs font-bold transition-all shadow-sm ${isCurrent
-                        ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-bold cursor-default'
-                        : 'bg-accent-action text-accent-on-action hover:bg-accent-action-hover active:scale-95 shadow-accent-500/20'
-                        }`}
+                    className={`flex items-center gap-2 h-11 px-4 rounded-control text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+                        isCurrent
+                            ? 'bg-surface-subtle text-text-muted border border-border cursor-default'
+                            : 'bg-brand-action text-brand-on-action hover:bg-brand-action-hover active:scale-95'
+                    }`}
                 >
-                    <Zap size={16} className="fill-current" />
+                    <Zap size={16} className="fill-current" aria-hidden="true" />
                     <span className="hidden sm:inline">{t('common.current')}</span>
                 </button>
 
                 <button
+                    type="button"
                     onClick={onToggleViewMode}
                     aria-label={viewMode === 'vertical' ? t('common.verticalList') : t('common.horizontalList')}
-                    className="flex items-center gap-2 h-11 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-accent-50 dark:hover:bg-accent-950/40 active:scale-95 transition-all shadow-sm"
+                    className="flex items-center gap-2 h-11 px-4 bg-surface border border-border rounded-control text-xs font-semibold text-text-primary hover:bg-surface-subtle hover:border-border-strong active:scale-95 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 >
-                    {viewMode === 'vertical' ? <Columns size={16} className="text-accent-500" /> : <LayoutTemplate size={16} className="text-accent-500" />}
+                    {viewMode === 'vertical' ? (
+                        <Columns size={16} className="text-brand" aria-hidden="true" />
+                    ) : (
+                        <LayoutTemplate size={16} className="text-brand" aria-hidden="true" />
+                    )}
                     <span className="hidden sm:inline">{viewMode === 'vertical' ? t('common.verticalList') : t('common.horizontalList')}</span>
                 </button>
 
                 <button
+                    type="button"
                     onClick={onToggleFilter}
                     aria-label={t('common.filter')}
-                    className={`flex items-center gap-2 h-11 px-4 border rounded-xl text-xs font-bold transition-all shadow-sm relative ${isFilterOpen ? 'bg-accent-action border-accent-action text-accent-on-action' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'}`}
+                    className={`flex items-center gap-2 h-11 px-4 border rounded-control text-xs font-semibold transition-colors relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+                        isFilterOpen
+                            ? 'bg-brand-action border-brand-action text-brand-on-action'
+                            : 'bg-surface border-border text-text-primary hover:bg-surface-subtle hover:border-border-strong'
+                    }`}
                 >
-                    <Search size={16} className={isFilterOpen ? 'text-white' : 'text-accent-500'} />
+                    <Search
+                        size={16}
+                        className={isFilterOpen ? 'text-brand-on-action' : 'text-brand'}
+                        aria-hidden="true"
+                    />
                     <span className="hidden sm:inline">{t('common.filter')}</span>
                     {hasActiveFilters && !isFilterOpen && (
-                        <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-accent-500 border-2 border-white dark:border-slate-900 rounded-full" />
+                        <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-brand border-2 border-surface rounded-full" />
                     )}
                 </button>
 
-                <div className="flex bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden h-11">
-                    <button 
+                <div className="flex bg-surface rounded-control border border-border overflow-hidden h-11">
+                    <button
+                        type="button"
                         onClick={() =>
                             setCurrentWeekIndex((i) =>
                                 i === -1
@@ -143,12 +160,13 @@ const WeekNavigation: React.FC<WeekNavigationProps> = ({ viewMode, onToggleViewM
                             )
                         }
                         disabled={!canGoPrev}
-                        aria-label="Previous Week" 
-                        className="px-4 h-full hover:bg-accent-50 dark:hover:bg-accent-950/40 text-accent-600 dark:text-accent-400 disabled:opacity-30 disabled:text-slate-400 border-r border-slate-200 dark:border-slate-800 transition-colors"
+                        aria-label="Previous Week"
+                        className="px-4 h-full hover:bg-surface-subtle text-brand disabled:opacity-35 disabled:text-text-disabled border-r border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
                     >
-                        <ChevronLeft size={20} />
+                        <ChevronLeft size={20} aria-hidden="true" />
                     </button>
-                    <button 
+                    <button
+                        type="button"
                         onClick={() =>
                             setCurrentWeekIndex((i) =>
                                 i === -1
@@ -159,10 +177,10 @@ const WeekNavigation: React.FC<WeekNavigationProps> = ({ viewMode, onToggleViewM
                             )
                         }
                         disabled={!canGoNext}
-                        aria-label="Next Week" 
-                        className="px-4 h-full hover:bg-accent-50 dark:hover:bg-accent-950/40 text-accent-600 dark:text-accent-400 disabled:opacity-30 disabled:text-slate-400 transition-colors"
+                        aria-label="Next Week"
+                        className="px-4 h-full hover:bg-surface-subtle text-brand disabled:opacity-35 disabled:text-text-disabled transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
                     >
-                        <ChevronRight size={20} />
+                        <ChevronRight size={20} aria-hidden="true" />
                     </button>
                 </div>
             </div>

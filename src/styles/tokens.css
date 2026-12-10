@@ -82,22 +82,6 @@
   --tdy-shadow-card-hover: none;
   --tdy-shadow-dropdown: 0 4px 12px rgba(15, 23, 42, 0.08);
   --tdy-shadow-modal: 0 20px 60px rgba(15, 23, 42, 0.16);
-
-  /* Temporary Phase 1-3 bridge for legacy Badge & WeekTableLayout shift dots (removed in Phase 2-3) */
-  --semantic-success-from: #34d399;
-  --semantic-success-to: #059669;
-  --semantic-warning-from: #fbbf24;
-  --semantic-warning-to: #d97706;
-  --semantic-danger-from: #f87171;
-  --semantic-danger-to: #dc2626;
-  --semantic-info-from: #38bdf8;
-  --semantic-info-to: #0284c7;
-  --semantic-morning-from: #22d3ee;
-  --semantic-morning-to: #0891b2;
-  --semantic-afternoon-from: #fb923c;
-  --semantic-afternoon-to: #ea580c;
-  --semantic-evening-from: #818cf8;
-  --semantic-evening-to: #4f46e5;
 }
 
 /* ── Dark Mode Semantic Overrides (.dark class on <html>) ── */

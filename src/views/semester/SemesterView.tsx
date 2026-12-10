@@ -164,31 +164,33 @@ const SemesterView: React.FC = () => {
     };
 
     if (weeksMetadata.length === 0) {
-        return <div className="p-8 text-center text-slate-400">{t('stats.today.noDataTitle')}</div>;
+        return <div className="p-8 text-center text-text-muted">{t('stats.today.noDataTitle')}</div>;
     }
 
     return (
         <div className="pt-1 pb-6 animate-in fade-in duration-300 relative">
-            <div className="sticky top-0 z-30 bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl -mx-4 px-4 pt-3 pb-4 space-y-4 mb-6 border-b border-slate-100 dark:border-slate-800 transition-colors font-sans">
+            <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm -mx-4 px-4 pt-3 pb-4 space-y-4 mb-6 border-b border-border transition-colors font-sans">
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
                     <div>
-                        <h1 className="text-xl font-black text-slate-800 dark:text-slate-100 tracking-tight uppercase leading-none mb-1">
+                        <h1 className="text-xl font-bold text-text-primary tracking-tight uppercase leading-none mb-1">
                             {t('nav.semester')} {data?.metadata?.semester}
                         </h1>
-                        <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400 font-num uppercase tracking-widest">
+                        <p className="text-[11px] font-semibold text-text-muted font-num uppercase tracking-wider">
                             {data?.metadata?.academicYear}
                         </p>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap justify-center sm:justify-end w-full md:w-auto md:self-auto print:hidden">
                         <button
+                            type="button"
                             onClick={scrollToCurrentWeek}
                             aria-label={t('common.current')}
-                            className="flex items-center gap-2 h-11 px-4 bg-accent-action text-accent-on-action rounded-xl text-xs font-bold transition-all hover:bg-accent-action-hover shadow-sm shadow-accent-500/20 active:scale-95"
+                            className="flex items-center gap-2 h-11 px-4 bg-brand-action text-brand-on-action rounded-control text-xs font-semibold transition-colors hover:bg-brand-action-hover active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                         >
-                            <Zap size={16} className="fill-current" />
+                            <Zap size={16} className="fill-current" aria-hidden="true" />
                             <span className="hidden sm:inline">{t('common.current')}</span>
                         </button>
                         <button
+                            type="button"
                             onClick={() =>
                                 setViewMode((v) => (v === 'vertical' ? 'horizontal' : 'vertical'))
                             }
@@ -197,12 +199,12 @@ const SemesterView: React.FC = () => {
                                     ? t('common.verticalList')
                                     : t('common.horizontalList')
                             }
-                            className="flex items-center gap-2 h-11 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-accent-50 dark:hover:bg-accent-950/40 active:scale-95 transition-all shadow-sm"
+                            className="flex items-center gap-2 h-11 px-4 bg-surface border border-border rounded-control text-xs font-semibold text-text-primary hover:bg-surface-subtle hover:border-border-strong active:scale-95 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                         >
                             {viewMode === 'vertical' ? (
-                                <Columns size={16} className="text-accent-500" />
+                                <Columns size={16} className="text-brand" aria-hidden="true" />
                             ) : (
-                                <LayoutTemplate size={16} className="text-accent-500" />
+                                <LayoutTemplate size={16} className="text-brand" aria-hidden="true" />
                             )}
                             <span className="hidden sm:inline">
                                 {viewMode === 'vertical'
@@ -211,31 +213,38 @@ const SemesterView: React.FC = () => {
                             </span>
                         </button>
                         <button
+                            type="button"
                             onClick={toggleFilter}
                             aria-label={t('common.filter')}
-                            className={`flex items-center gap-2 h-11 px-4 border rounded-xl text-xs font-bold transition-all shadow-sm relative ${
+                            className={`flex items-center gap-2 h-11 px-4 border rounded-control text-xs font-semibold transition-colors relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                                 isFilterOpen
-                                    ? 'bg-accent-action border-accent-action text-accent-on-action'
-                                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-accent-50 dark:hover:bg-accent-950/40'
+                                    ? 'bg-brand-action border-brand-action text-brand-on-action'
+                                    : 'bg-surface border-border text-text-primary hover:bg-surface-subtle hover:border-border-strong'
                             }`}
                         >
                             <Search
                                 size={16}
-                                className={isFilterOpen ? 'text-accent-on-action' : 'text-accent-500'}
+                                className={isFilterOpen ? 'text-brand-on-action' : 'text-brand'}
+                                aria-hidden="true"
                             />
                             <span className="hidden sm:inline">{t('common.filter')}</span>
                             {hasActiveFilters && !isFilterOpen && (
-                                <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-accent-500 border-2 border-white dark:border-slate-900 rounded-full" />
+                                <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-brand border-2 border-surface rounded-full" />
                             )}
                         </button>
                         <button
+                            type="button"
                             onClick={toggleAllWeeks}
                             aria-label={
                                 isAllExpanded ? t('common.collapseAll') : t('common.expandAll')
                             }
-                            className="flex items-center gap-2 h-11 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-95 transition-all shadow-sm"
+                            className="flex items-center gap-2 h-11 px-4 bg-surface border border-border rounded-control text-xs font-semibold text-text-primary hover:bg-surface-subtle hover:border-border-strong active:scale-95 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                         >
-                            {isAllExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                            {isAllExpanded ? (
+                                <ChevronUp size={16} aria-hidden="true" />
+                            ) : (
+                                <ChevronDown size={16} aria-hidden="true" />
+                            )}
                             <span className="hidden sm:inline">
                                 {isAllExpanded ? t('common.collapseAll') : t('common.expandAll')}
                             </span>
@@ -243,7 +252,7 @@ const SemesterView: React.FC = () => {
                     </div>
                 </div>
                 {isFilterOpen && (
-                    <div className="mb-2 animate-in fade-in slide-in-from-top-2 duration-300 print:hidden">
+                    <div className="mb-2 animate-in fade-in slide-in-from-top-2 duration-200 print:hidden">
                         <FilterBar
                             filters={filters}
                             onChange={setFilters}
@@ -257,9 +266,9 @@ const SemesterView: React.FC = () => {
 
             <div
                 id="semester-weeks-list"
-                className={`relative flex flex-col gap-8 ${
+                className={`relative flex flex-col gap-6 ${
                     viewMode === 'vertical'
-                        ? 'before:absolute before:left-[19px] md:before:left-[23px] before:top-4 before:bottom-4 before:w-0.5 before:bg-slate-200 dark:before:bg-slate-800 before:z-0'
+                        ? 'before:absolute before:left-[19px] md:before:left-[23px] before:top-4 before:bottom-4 before:w-0.5 before:bg-border before:z-0'
                         : ''
                 }`}
             >
@@ -296,10 +305,10 @@ const SemesterView: React.FC = () => {
             </div>
 
             {toast && (
-                <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[100] animate-in slide-in-from-bottom-4 duration-300">
-                    <div className="bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900 px-6 py-3 rounded-xl shadow-2xl flex items-center gap-3 border border-slate-700 dark:border-slate-200">
-                        <Zap size={16} className="text-yellow-400 fill-current" />
-                        <span className="text-sm font-bold">{toast}</span>
+                <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[100] animate-in slide-in-from-bottom-4 duration-200">
+                    <div className="bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900 px-5 py-3 rounded-container shadow-dropdown flex items-center gap-3 border border-slate-700 dark:border-slate-200">
+                        <Zap size={16} className="text-amber-400 dark:text-brand-600 fill-current" aria-hidden="true" />
+                        <span className="text-sm font-semibold">{toast}</span>
                     </div>
                 </div>
             )}

@@ -638,38 +638,7 @@ export const SEMANTIC_COLOR_EXCEPTIONS = [
         minContrast: 4.5,
         purpose: 'Up-to-date success icon pill inside PWA update toast',
     },
-    // 2. constants.ts SESSION_ACCENT_COLORS (3 entries — retired in Phase 3)
-    {
-        id: 'session-accent-morning',
-        file: 'src/core/config/constants.ts',
-        line: 242,
-        kind: 'text-contrast',
-        token: 'bg-blue-600',
-        pairedWith: 'text-white',
-        minContrast: 4.5,
-        purpose: 'Morning shift S legend badge background (Phase 3 cleanup target)',
-    },
-    {
-        id: 'session-accent-afternoon',
-        file: 'src/core/config/constants.ts',
-        line: 243,
-        kind: 'text-contrast',
-        token: 'bg-orange-700',
-        pairedWith: 'text-white',
-        minContrast: 4.5,
-        purpose: 'Afternoon shift C legend badge background (Phase 3 cleanup target)',
-    },
-    {
-        id: 'session-accent-evening',
-        file: 'src/core/config/constants.ts',
-        line: 244,
-        kind: 'text-contrast',
-        token: 'bg-purple-600',
-        pairedWith: 'text-white',
-        minContrast: 4.5,
-        purpose: 'Evening shift T legend badge background (Phase 3 cleanup target)',
-    },
-    // 3. FilterBar.tsx (1 entry)
+    // 2. FilterBar.tsx (1 entry)
     {
         id: 'filterbar-clear-focus',
         file: 'src/ui/composites/FilterBar.tsx',
@@ -1722,51 +1691,51 @@ export async function runDesignSystemAudit() {
         const expectedCompiledSnippets = [
             {
                 label: '.rounded-badge utility',
-                pattern: /\.rounded-badge\s*\{[^}]*border-radius:\s*var\(--tdy-radius-badge\)/,
+                pattern: /\.rounded-badge(?:\s*,[^{]*)?\s*\{[^}]*border-radius:\s*var\(--tdy-radius-badge\)/,
             },
             {
                 label: '.rounded-control utility',
-                pattern: /\.rounded-control\s*\{[^}]*border-radius:\s*var\(--tdy-radius-control\)/,
+                pattern: /\.rounded-control(?:\s*,[^{]*)?\s*\{[^}]*border-radius:\s*var\(--tdy-radius-control\)/,
             },
             {
                 label: '.rounded-container utility',
-                pattern: /\.rounded-container\s*\{[^}]*border-radius:\s*var\(--tdy-radius-container\)/,
+                pattern: /\.rounded-container(?:\s*,[^{]*)?\s*\{[^}]*border-radius:\s*var\(--tdy-radius-container\)/,
             },
             {
                 label: '.rounded-dialog utility',
-                pattern: /\.rounded-dialog\s*\{[^}]*border-radius:\s*var\(--tdy-radius-dialog\)/,
+                pattern: /\.rounded-dialog(?:\s*,[^{]*)?\s*\{[^}]*border-radius:\s*var\(--tdy-radius-dialog\)/,
             },
             {
                 label: '.shadow-dropdown utility',
-                pattern: /\.shadow-dropdown\s*\{[^}]*--tw-shadow:\s*var\(--tdy-shadow-dropdown\)/,
+                pattern: /\.shadow-dropdown(?:\s*,[^{]*)?\s*\{[^}]*--tw-shadow:\s*var\(--tdy-shadow-dropdown\)/,
             },
             {
                 label: '.shadow-modal utility',
-                pattern: /\.shadow-modal\s*\{[^}]*--tw-shadow:\s*var\(--tdy-shadow-modal\)/,
+                pattern: /\.shadow-modal(?:\s*,[^{]*)?\s*\{[^}]*--tw-shadow:\s*var\(--tdy-shadow-modal\)/,
             },
             {
                 label: '.bg-background utility -> rgb(var(--background))',
-                pattern: /\.bg-background\s*\{[^}]*background-color:\s*rgb\(var\(--background\)\)/,
+                pattern: /\.bg-background(?:\s*,[^{]*)?\s*\{[^}]*background-color:\s*rgb\(var\(--background\)\)/,
             },
             {
                 label: '.bg-surface utility -> rgb(var(--surface))',
-                pattern: /\.bg-surface\s*\{[^}]*background-color:\s*rgb\(var\(--surface\)\)/,
+                pattern: /\.bg-surface(?:\s*,[^{]*)?\s*\{[^}]*background-color:\s*rgb\(var\(--surface\)\)/,
             },
             {
                 label: '.bg-brand-action utility -> rgb(var(--brand-action-bg))',
-                pattern: /\.bg-brand-action\s*\{[^}]*background-color:\s*rgb\(var\(--brand-action-bg\)\)/,
+                pattern: /\.bg-brand-action(?:\s*,[^{]*)?\s*\{[^}]*background-color:\s*rgb\(var\(--brand-action-bg\)\)/,
             },
             {
                 label: '.hover:bg-brand-action-hover utility -> rgb(var(--brand-action-hover))',
-                pattern: /\.hover\\:bg-brand-action-hover:hover\s*\{[^}]*background-color:\s*rgb\(var\(--brand-action-hover\)\)/,
+                pattern: /\.hover\\:bg-brand-action-hover:hover(?:\s*,[^{]*)?\s*\{[^}]*background-color:\s*rgb\(var\(--brand-action-hover\)\)/,
             },
             {
                 label: '.text-brand-on-action utility -> rgb(var(--brand-on-action))',
-                pattern: /\.text-brand-on-action\s*\{[^}]*color:\s*rgb\(var\(--brand-on-action\)\)/,
+                pattern: /\.text-brand-on-action(?:\s*,[^{]*)?\s*\{[^}]*color:\s*rgb\(var\(--brand-on-action\)\)/,
             },
             {
                 label: '.focus-visible:ring-focus selector -> rgb(var(--focus))',
-                pattern: /\.focus-visible\\:ring-focus:focus-visible\s*\{[^}]*--tw-ring-color:\s*rgb\(var\(--focus\)\)/,
+                pattern: /\.focus-visible\\:ring-focus:focus-visible(?:\s*,[^{]*)?\s*\{[^}]*--tw-ring-color:\s*rgb\(var\(--focus\)\)/,
             },
         ];
         for (const { label, pattern } of expectedCompiledSnippets) {
@@ -1822,6 +1791,38 @@ export async function runDesignSystemAudit() {
         if (appLayoutTsx.includes('shadow-sm') || appLayoutTsx.includes('shadow-[0_-4px_12px')) {
             errors.push('src/app/layout/AppLayout.tsx header/bottom nav must not use decorative drop shadows.');
         }
+    }
+
+    // 8b. Verify Phase 3 Core Schedule Experience Guardrails
+    const sessionCardTsx = readFileSafe('src/views/shared/SessionCard.tsx');
+    if (sessionCardTsx) {
+        if (!sessionCardTsx.includes('bg-surface') || !sessionCardTsx.includes('border-border') || !sessionCardTsx.includes('line-clamp-2') || !sessionCardTsx.includes('title={session.courseName}')) {
+            errors.push('src/views/shared/SessionCard.tsx must use bg-surface, border-border, line-clamp-2, and title={session.courseName}.');
+        }
+    }
+
+    const nextTeachingTsx = readFileSafe('src/views/today/NextTeachingSection.tsx');
+    if (nextTeachingTsx) {
+        if (nextTeachingTsx.includes('border-2')) {
+            errors.push('src/views/today/NextTeachingSection.tsx must use flat 1px border-border + 3px left brand accent instead of border-2.');
+        }
+        if (!nextTeachingTsx.includes('border-l-[3px]')) {
+            errors.push('src/views/today/NextTeachingSection.tsx must include 3px left brand accent indicator (border-l-[3px]).');
+        }
+    }
+
+    const weekTableTsx = readFileSafe('src/views/shared/WeekTableLayout.tsx');
+    if (weekTableTsx) {
+        if (weekTableTsx.includes('linear-gradient') || weekTableTsx.includes('--semantic-morning-from')) {
+            errors.push('src/views/shared/WeekTableLayout.tsx must not use gradient shift circles or legacy --semantic-morning-from tokens.');
+        }
+        if (weekTableTsx.includes('text-[8px]')) {
+            errors.push('src/views/shared/WeekTableLayout.tsx must keep micro-labels >= 11px (no text-[8px]).');
+        }
+    }
+
+    if (constantsTs && (constantsTs.includes('SESSION_COLORS') || constantsTs.includes('SESSION_ACCENT_COLORS'))) {
+        errors.push('src/core/config/constants.ts must not retain retired SESSION_COLORS or SESSION_ACCENT_COLORS constants.');
     }
 
     // 9. Walk `src/` for 3-Tier Semantic & Fixed-Color Contrast + Two-Way Manifest Verification

@@ -46,7 +46,7 @@ const WeeklyView: React.FC = () => {
     const isWeekEmpty = unfilteredTotal === 0;
 
     if (!hasWeeks) {
-        return <h1 className="p-8 text-center text-base font-bold text-slate-600 dark:text-slate-400">{t('weekly.noData')}</h1>;
+        return <h1 className="p-8 text-center text-base font-semibold text-text-muted">{t('weekly.noData')}</h1>;
     }
 
     return (
@@ -60,7 +60,7 @@ const WeeklyView: React.FC = () => {
             />
 
             {isFilterOpen && (
-                <div className="mb-6 animate-in fade-in slide-in-from-top-2 duration-300">
+                <div className="mb-6 animate-in fade-in slide-in-from-top-2 duration-200">
                     <FilterBar
                         filters={filters}
                         onChange={setFilters}
@@ -79,11 +79,13 @@ const WeeklyView: React.FC = () => {
                 /* Active filters returned zero sessions for this week */
                 <EmptyState type="NO_SESSIONS" isWeekEmpty={true} currentWeekRange={effectiveWeekRange} variant="weekly" />
             ) : (
-                <div className={`transition-all duration-300 ${viewMode === 'vertical' ? 'max-w-4xl mx-auto' : 'max-w-full'}`}>
+                <div className={`transition-all duration-200 ${viewMode === 'vertical' ? 'max-w-4xl mx-auto' : 'max-w-full'}`}>
                     {viewMode === 'horizontal' ? (
-                        <div className={`rounded-2xl border transition-all duration-300 overflow-hidden ${isCurrent
-                            ? 'border-accent-500 dark:border-accent-400 ring-2 ring-accent-500/20 shadow-sm'
-                            : 'border-slate-200/80 dark:border-slate-800/80 shadow-sm'}`}>
+                        <div
+                            className={`rounded-container border transition-colors overflow-hidden ${
+                                isCurrent ? 'border-brand' : 'border-border'
+                            }`}
+                        >
                             <WeekTableLayout
                                 grouped={grouped}
                                 weekRange={weekRange}
