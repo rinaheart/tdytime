@@ -111,7 +111,7 @@ describe('PHASE 2 & 4: Full Backup Export & Atomic Restore Validation', () => {
         expect(result.file.data.notes?.['MED101-Mon-1-4']).toBe('Nhắc sinh viên chuẩn bị găng tay y tế.');
         expect(result.file.data.abbreviations['Giải phẫu học']).toBe('GPH');
         expect(result.file.data.preferences.theme).toBe('dark');
-        expect(result.file.data.preferences.accentTheme).toBe('themeGreen');
+        expect(result.file.data.preferences.accentTheme).toBeUndefined();
         expect(result.file.data.preferences.language).toBe('vi');
 
         expect(result.summary.hasActiveSchedule).toBe(true);
@@ -215,7 +215,7 @@ describe('PHASE 2 & 4: Full Backup Export & Atomic Restore Validation', () => {
         expect(historyItems[0].teacher).toBe('GS.TS. Trần Quốc Hùng 🇻🇳');
 
         expect(localStorage.getItem('color-theme')).toBe('dark');
-        expect(localStorage.getItem('accent-theme')).toBe('themeViolet');
+        expect(localStorage.getItem('accent-theme')).toBeNull();
         expect(localStorage.getItem('language')).toBe('vi');
     });
 

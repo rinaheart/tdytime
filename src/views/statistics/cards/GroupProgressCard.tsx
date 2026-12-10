@@ -145,7 +145,7 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({
                             {t('stats.groupProgress.title', 'Tiến độ theo Nhóm/Lớp')}
                         </h2>
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 pl-6">
+                    <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2 gap-y-0.5 mt-1 pl-6">
                         <span className="text-xs font-normal text-accent-600 dark:text-accent-400 font-num">
                             {t('stats.groupProgress.completedGroups', {
                                 done: completedCount,
@@ -154,14 +154,21 @@ const GroupProgressCard: React.FC<GroupProgressCardProps> = ({
                             })}
                         </span>
                         {endingSoonThreshold > 0 && endingSoonCount > 0 && (
-                            <span className="text-xs font-semibold text-amber-700 dark:text-amber-400 font-num tabular-nums">
-                                ·{' '}
-                                {t('stats.groupProgress.endingSoonPill', {
-                                    count: endingSoonCount,
-                                    threshold: endingSoonThreshold,
-                                    defaultValue: `${endingSoonCount} lớp còn ≤ ${endingSoonThreshold} buổi`,
-                                })}
-                            </span>
+                            <>
+                                <span
+                                    aria-hidden="true"
+                                    className="hidden sm:inline text-slate-300 dark:text-slate-600"
+                                >
+                                    ·
+                                </span>
+                                <span className="text-xs font-semibold text-amber-700 dark:text-amber-400 font-num tabular-nums">
+                                    {t('stats.groupProgress.endingSoonPill', {
+                                        count: endingSoonCount,
+                                        threshold: endingSoonThreshold,
+                                        defaultValue: `${endingSoonCount} lớp còn ≤ ${endingSoonThreshold} buổi`,
+                                    })}
+                                </span>
+                            </>
                         )}
                     </div>
                 </div>

@@ -104,7 +104,7 @@ describe('PWA & Lighthouse CI Audit Verification (Zero-Dependency TdyTripZ Archi
         expect(existsSync(svgPath)).toBe(true);
         const svgContent = readFileSync(svgPath, 'utf-8');
         expect(svgContent).toContain('<svg');
-        expect(svgContent).toContain('#0358d5');
+        expect(svgContent).toContain('#113377');
 
         // PNG Icon Suite
         const iconSpecs = [
@@ -134,7 +134,7 @@ describe('PWA & Lighthouse CI Audit Verification (Zero-Dependency TdyTripZ Archi
         expect(html).toContain('name="apple-mobile-web-app-capable" content="yes"');
         expect(html).toContain('name="apple-mobile-web-app-title" content="TdyTime"');
         expect(html).toContain('rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2026.11"');
-        expect(html).toContain('rel="icon" type="image/svg+xml" href="/favicon.svg?v=2026.11"');
+        expect(html).toContain('rel="icon" type="image/svg+xml" href="/favicon.svg?v=2026.12"');
         expect(html).toContain('rel="manifest" href="/manifest.webmanifest"');
 
         // Verify CSP SHA-256 match with vercel.json

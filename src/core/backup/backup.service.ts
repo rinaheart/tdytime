@@ -8,7 +8,7 @@
  * - Exam supervision data: localStorage['tdytime_exam_v1'] / useExamStore
  * - Legacy session notes: localStorage['tdy_session_notes']
  * - Custom abbreviations: localStorage['global_abbreviations']
- * - User preferences: color-theme (dark/light), accent-theme, language
+ * - User preferences: color-theme (dark/light), language, endingSoonThreshold
  */
 
 import {
@@ -23,7 +23,6 @@ import { historyService, type HistoryItem } from '@/core/schedule/history.servic
 import { useScheduleStore } from '@/core/stores/schedule.store';
 import { useExamStore } from '@/core/stores/exam.store';
 import { useUIStore } from '@/core/stores/ui.store';
-import { isValidTheme, THEME_MIGRATION } from '@/core/themes/theme.registry';
 import i18n, { changeLanguage } from '@/i18n/config';
 import type { ScheduleData } from '@/core/schedule/schedule.types';
 import type { ExamData } from '@/core/exam/exam.types';
@@ -39,6 +38,7 @@ const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 export interface BackupPreferences {
     theme?: string | null;
+    /** @deprecated Legacy multi-theme preference accepted and safely ignored on restore */
     accentTheme?: string | null;
     language?: string | null;
     fontSize?: string | null;
@@ -158,15 +158,9 @@ function isValidPreferences(value: unknown): value is BackupPreferences {
         if (value.theme !== 'dark' && value.theme !== 'light') return false;
     }
 
-    if (value.accentTheme !== undefined && value.accentTheme !== null) {
-        if (typeof value.accentTheme !== 'string') return false;
-        if (
-            value.accentTheme.length > 0 &&
-            !isValidTheme(value.accentTheme) &&
-            !(value.accentTheme in THEME_MIGRATION)
-        ) {
-            return false;
-        }
+    // Backward compatibility: safely accept any legacy string/null accentTheme without failing restore
+    if (value.accentTheme !== undefined && value.accentTheme !== null && typeof value.accentTheme !== 'string') {
+        return false;
     }
 
     if (value.language !== undefined && value.language !== null) {
@@ -322,7 +316,6 @@ export class BackupService {
 
         // 6. Collect Canonical User Preferences
         const rawColorTheme = localStorage.getItem(STORAGE_KEYS.colorTheme);
-        const rawAccentTheme = localStorage.getItem(STORAGE_KEYS.accentTheme);
         const rawLanguage = localStorage.getItem(STORAGE_KEYS.language);
         const rawEndingSoonThreshold = localStorage.getItem(STORAGE_KEYS.endingSoonThreshold);
         const parsedEndingSoonThreshold =
@@ -334,7 +327,6 @@ export class BackupService {
             : useUIStore.getState().endingSoonThreshold;
         const preferences: BackupPreferences = {
             theme: rawColorTheme === 'dark' || rawColorTheme === 'light' ? rawColorTheme : null,
-            accentTheme: rawAccentTheme || null,
             language: rawLanguage === 'vi' || rawLanguage === 'en' ? rawLanguage : null,
             fontSize: localStorage.getItem(STORAGE_KEYS.legacyFontSize),
             endingSoonThreshold,
@@ -601,7 +593,6 @@ export class BackupService {
             examData: useExamStore.getState().data,
             historyItems: [...currentHistory],
             colorThemeRaw: localStorage.getItem(STORAGE_KEYS.colorTheme),
-            accentThemeRaw: localStorage.getItem(STORAGE_KEYS.accentTheme),
             languageRaw: localStorage.getItem(STORAGE_KEYS.language),
             currentLanguage: i18n.language,
             fontSizeRaw: localStorage.getItem(STORAGE_KEYS.legacyFontSize),
@@ -655,18 +646,11 @@ export class BackupService {
             }
 
             // 6. Restore Persistent Preferences (localStorage + Zustand UIStore + DOM + i18n)
+            // Note: Legacy `accentTheme` in older backup files is intentionally ignored.
             if (backup.data.preferences) {
-                const { theme, accentTheme, language, fontSize, endingSoonThreshold } = backup.data.preferences;
+                const { theme, language, fontSize, endingSoonThreshold } = backup.data.preferences;
                 if (theme === 'dark' || theme === 'light') {
                     useUIStore.getState().setDarkMode(theme === 'dark');
-                }
-                if (accentTheme) {
-                    const resolvedAccent = isValidTheme(accentTheme)
-                        ? accentTheme
-                        : THEME_MIGRATION[accentTheme];
-                    if (resolvedAccent) {
-                        useUIStore.getState().setAccentTheme(resolvedAccent);
-                    }
                 }
                 if (language === 'vi' || language === 'en') {
                     await changeLanguage(language);
@@ -725,7 +709,6 @@ export class BackupService {
 
                 // Rollback Preferences (UIStore + DOM + i18n)
                 useUIStore.getState().restoreDarkMode(rollbackSnapshot.colorThemeRaw);
-                useUIStore.getState().restoreAccentTheme(rollbackSnapshot.accentThemeRaw);
                 useUIStore.getState().restoreEndingSoonThreshold(rollbackSnapshot.endingSoonThresholdRaw);
 
                 if (rollbackSnapshot.languageRaw === 'vi' || rollbackSnapshot.languageRaw === 'en') {

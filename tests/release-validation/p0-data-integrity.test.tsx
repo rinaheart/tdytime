@@ -248,7 +248,6 @@ describe('P0 Release Gate — 7/7 Data Integrity & Core Reliability Scenarios', 
         useAnalyticsStore.getState().clearAnalytics();
         useUIStore.setState({
             darkMode: false,
-            accentTheme: 'themeBlue',
             toast: { message: null, type: 'success' },
         });
         await i18n.changeLanguage('vi');
@@ -282,7 +281,6 @@ describe('P0 Release Gate — 7/7 Data Integrity & Core Reliability Scenarios', 
         localStorage.setItem(STORAGE_KEYS.abbreviations, JSON.stringify({ 'Sinh lý bệnh & Miễn dịch': 'SLBMD' }));
         useExamStore.getState().restoreExamData(sampleExam);
         useUIStore.getState().setDarkMode(true);
-        useUIStore.getState().setAccentTheme('themeViolet');
         localStorage.setItem(STORAGE_KEYS.language, 'en');
         await historyService.replaceAllStrict([historyItem]);
 
@@ -294,9 +292,9 @@ describe('P0 Release Gate — 7/7 Data Integrity & Core Reliability Scenarios', 
         expect(exported.file.data.abbreviations).toEqual({ 'Sinh lý bệnh & Miễn dịch': 'SLBMD' });
         expect(exported.file.data.preferences).toMatchObject({
             theme: 'dark',
-            accentTheme: 'themeViolet',
             language: 'en',
         });
+        expect(exported.file.data.preferences.accentTheme).toBeUndefined();
         expect(localStorage.getItem(LAST_BACKUP_STORAGE_KEY)).toBe(exported.summary.exportedAt);
 
         // Complete wipe before Scenario 2
@@ -321,9 +319,8 @@ describe('P0 Release Gate — 7/7 Data Integrity & Core Reliability Scenarios', 
         expect(localStorage.getItem(STORAGE_KEYS.colorTheme)).toBe('dark');
         expect(useUIStore.getState().darkMode).toBe(true);
         expect(document.documentElement.classList.contains('dark')).toBe(true);
-        expect(localStorage.getItem(STORAGE_KEYS.accentTheme)).toBe('themeViolet');
-        expect(useUIStore.getState().accentTheme).toBe('themeViolet');
-        expect(document.documentElement.getAttribute('data-accent')).toBe('themeViolet');
+        expect(localStorage.getItem(STORAGE_KEYS.legacyAccentTheme)).toBeNull();
+        expect(document.documentElement.getAttribute('data-accent')).toBeNull();
         expect(localStorage.getItem(STORAGE_KEYS.language)).toBe('en');
         expect(i18n.language).toBe('en');
     });
@@ -344,7 +341,6 @@ describe('P0 Release Gate — 7/7 Data Integrity & Core Reliability Scenarios', 
         ];
         localStorage.setItem(STORAGE_KEYS.activeSchedule, JSON.stringify(origSchedule));
         useUIStore.getState().setDarkMode(false);
-        useUIStore.getState().setAccentTheme('themeBlue');
         useExamStore.getState().restoreExamData(sampleExam);
         await historyService.replaceAllStrict(origHistory);
         await useScheduleStore.getState().initFromStorage();
@@ -402,7 +398,6 @@ describe('P0 Release Gate — 7/7 Data Integrity & Core Reliability Scenarios', 
         expect(localStorage.getItem(STORAGE_KEYS.abbreviations)).toBeNull();
         expect(useExamStore.getState().data).toEqual(sampleExam);
         expect(useUIStore.getState().darkMode).toBe(false);
-        expect(useUIStore.getState().accentTheme).toBe('themeBlue');
         expect(await historyService.getAllStrict()).toEqual(origHistory);
     });
 

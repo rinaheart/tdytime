@@ -1,5 +1,5 @@
 /**
- * Unit & Compiled CSS Runtime Tests for Design System Integrity, WCAG 2.2 Contrast & Scanner Fixtures — TdyTime
+ * Unit & Compiled CSS Runtime Tests for Design System vNext Integrity, WCAG 2.2 Contrast & Scanner Fixtures — TdyTime
  * Run via: npm test -- src/core/themes/designSystem.test.ts
  */
 
@@ -12,15 +12,9 @@ import tailwindcssPostcss from '@tailwindcss/postcss';
 import tailwindColors from 'tailwindcss/colors';
 import { describe, it, expect } from 'vitest';
 import {
-    THEME_IDS,
-    DEFAULT_THEME,
-    THEMES,
-    THEME_PALETTES,
-    THEME_MIGRATION,
-    getTheme,
-    isValidTheme,
-} from './theme.registry';
-import {
+    BRAND_HEX,
+    BRAND_PALETTE,
+    NEUTRAL_PALETTE,
     PERIOD_TIMES,
     PERIOD_TIMES_TH,
     SESSION_ACCENT_COLORS,
@@ -28,6 +22,12 @@ import {
 } from '../config/constants';
 import Badge from '../../ui/primitives/Badge';
 import {
+    BRAND_SHADES,
+    CANONICAL_DOCS,
+    LIGHT_SURFACE_WHITE,
+    LIGHT_SURFACE_BG,
+    DARK_SURFACE_CARD,
+    DARK_SURFACE_BG,
     TAILWIND_VERSION,
     TAILWIND_COLOR_FAMILIES,
     TAILWIND_COLOR_RGB,
@@ -48,98 +48,83 @@ function parseRgb(rgbStr: string): [number, number, number] {
     return [parts[0], parts[1], parts[2]];
 }
 
-describe('Design System Theme Registry, WCAG 2.2 Contrast & Compiled CSS Runtime Integrity', () => {
-    it('registers all 7 canonical AccentTheme IDs with preview swatches and canonical THEME_PALETTES', () => {
-        expect(THEME_IDS).toHaveLength(7);
-        expect(DEFAULT_THEME).toBe('themeBlue');
-        expect(THEMES).toHaveLength(7);
+describe('Design System vNext Brand Palette, WCAG 2.2 Contrast & Compiled CSS Runtime Integrity', () => {
+    it('enforces single Sapphire Ink (#113377) brand identity, 9 canonical docs, and complete removal of legacy 7-accent-theme files', () => {
+        expect(BRAND_HEX).toBe('#113377');
+        expect(BRAND_PALETTE['600']).toBe('17 51 119');
+        expect(BRAND_PALETTE['500']).toBe('43 82 158');
+        expect(BRAND_PALETTE['400']).toBe('122 156 224');
+        expect(NEUTRAL_PALETTE.light.background).toBe('248 250 252');
+        expect(NEUTRAL_PALETTE.light.surface).toBe('255 255 255');
+        expect(NEUTRAL_PALETTE.dark.background).toBe('11 18 32');
+        expect(NEUTRAL_PALETTE.dark.surface).toBe('17 28 46');
 
-        for (const id of THEME_IDS) {
-            expect(isValidTheme(id)).toBe(true);
-            const def = getTheme(id);
-            expect(def.id).toBe(id);
-            expect(def.nameKey).toBe(`settings.themes.${id}`);
-            expect(def.preview).toHaveLength(4);
-            expect(def.palette).toBe(THEME_PALETTES[id]);
-        }
+        expect(CANONICAL_DOCS).toHaveLength(9);
+        expect(fs.existsSync(path.resolve(process.cwd(), 'src/core/themes/theme.registry.ts'))).toBe(false);
+        expect(fs.existsSync(path.resolve(process.cwd(), 'src/ui/composites/ThemePicker.tsx'))).toBe(false);
     });
 
-    it('resolves legacy identifiers in THEME_MIGRATION to valid themes', () => {
-        for (const [, targetTheme] of Object.entries(THEME_MIGRATION)) {
-            expect(isValidTheme(targetTheme)).toBe(true);
-        }
-        expect(THEME_MIGRATION.themeViolet).toBe('themeViolet');
-        expect(THEME_MIGRATION.themePurple).toBe('themeViolet');
-        expect(THEME_MIGRATION.themeAmber).toBe('themeYellow');
-    });
-
-    it('enforces 1:1 palette parity between THEME_PALETTES and tokens.css (:root fallback + all 7 themes), WCAG 2.2 AA (>= 4.5:1) action contrast, and SC 1.4.11 (>= 3.0:1) focus contrast in Light & Dark modes', () => {
+    it('enforces 1:1 parity between BRAND_PALETTE/NEUTRAL_PALETTE and tokens.css (:root Light + .dark), zero [data-accent] selectors, and WCAG 2.2 AA & SC 1.4.11 contrast', () => {
         const tokensPath = path.resolve(process.cwd(), 'src/styles/tokens.css');
         const tokensCss = fs.readFileSync(tokensPath, 'utf8');
 
-        const lightWhite: [number, number, number] = [255, 255, 255];
-        const lightSlate50 = TAILWIND_COLOR_RGB.slate[50] as [number, number, number];
-        const darkSlate900 = TAILWIND_COLOR_RGB.slate[900] as [number, number, number];
-        const darkSlate950 = TAILWIND_COLOR_RGB.slate[950] as [number, number, number];
+        expect(tokensCss).not.toContain('[data-accent=');
 
-        // 1. Verify :root fallback block matches THEME_PALETTES.themeBlue 1:1 across all 16 tokens
-        const rootMatch = tokensCss.match(/:root\s*\{([^}]*)\}/m);
+        const rootMatch = tokensCss.match(/^:root\s*\{([^}]*)\}/m);
+        const darkMatch = tokensCss.match(/^\.dark\s*\{([^}]*)\}/m);
         expect(rootMatch).not.toBeNull();
+        expect(darkMatch).not.toBeNull();
+
         const rootBlock = rootMatch![1];
-        const bluePalette = THEME_PALETTES.themeBlue;
-        for (const shade of ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950'] as const) {
-            const match = rootBlock.match(new RegExp(`--accent-${shade}:\\s*([0-9\\s]+);`));
-            expect(match, `:root missing --accent-${shade}`).not.toBeNull();
-            expect(match![1].trim()).toBe(bluePalette[shade]);
+        const darkBlock = darkMatch![1];
+
+        for (const shade of BRAND_SHADES as Array<keyof typeof BRAND_PALETTE>) {
+            const match = rootBlock.match(new RegExp(`--brand-${shade}:\\s*([0-9\\s]+);`));
+            expect(match, `:root missing --brand-${shade}`).not.toBeNull();
+            expect(match![1].trim()).toBe(BRAND_PALETTE[shade]);
         }
-        expect(rootBlock.match(/--accent-action-bg:\s*([0-9\s]+);/)?.[1].trim()).toBe(bluePalette.actionBg);
-        expect(rootBlock.match(/--accent-action-hover:\s*([0-9\s]+);/)?.[1].trim()).toBe(bluePalette.actionHover);
-        expect(rootBlock.match(/--accent-on-action:\s*([0-9\s]+);/)?.[1].trim()).toBe(bluePalette.onAction);
-        expect(rootBlock.match(/--accent-focus-light:\s*([0-9\s]+);/)?.[1].trim()).toBe(bluePalette.focusLight);
-        expect(rootBlock.match(/--accent-focus-dark:\s*([0-9\s]+);/)?.[1].trim()).toBe(bluePalette.focusDark);
 
-        // 2. Verify all 7 theme blocks
-        expect(THEME_PALETTES.themeYellow['800']).toBe('133 77 14');
-        expect(THEME_PALETTES.themeYellow.actionHover).toBe('133 77 14');
+        expect(rootBlock).toContain('--tdy-shadow-card: none;');
+        expect(rootBlock).toContain('--brand: var(--brand-600);');
+        expect(rootBlock).toContain('--brand-action-bg: var(--brand-600);');
+        expect(rootBlock).toContain('--brand-action-hover: var(--brand-700);');
+        expect(rootBlock).toContain('--focus: var(--brand-600);');
 
-        for (const themeId of THEME_IDS) {
-            const escaped = `[data-accent="${themeId}"]`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            const blockMatch = tokensCss.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`, 'm'));
-            expect(blockMatch, `Missing CSS block for ${themeId}`).not.toBeNull();
+        expect(darkBlock).toContain('--brand: var(--brand-400);');
+        expect(darkBlock).toContain('--brand-action-bg: var(--brand-500);');
+        expect(darkBlock).toContain('--brand-action-hover: var(--brand-600);');
+        expect(darkBlock).toContain('--focus: var(--brand-400);');
 
-            const block = blockMatch![1];
-            const palette = THEME_PALETTES[themeId];
+        // WCAG 2.2 AA (>= 4.5:1) Primary Actions & Brand Emphasis
+        const onAction = parseRgb(BRAND_PALETTE.onAction);
+        const lightActionBg = parseRgb(BRAND_PALETTE.lightActionBg);
+        const lightActionHover = parseRgb(BRAND_PALETTE.lightActionHover);
+        const darkActionBg = parseRgb(BRAND_PALETTE.darkActionBg);
+        const darkActionHover = parseRgb(BRAND_PALETTE.darkActionHover);
 
-            for (const shade of ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950'] as const) {
-                const match = block.match(new RegExp(`--accent-${shade}:\\s*([0-9\\s]+);`));
-                expect(match, `${themeId} missing --accent-${shade}`).not.toBeNull();
-                expect(match![1].trim()).toBe(palette[shade]);
-            }
+        expect(getContrastRatio(lightActionBg, onAction)).toBeGreaterThanOrEqual(4.5);
+        expect(getContrastRatio(lightActionHover, onAction)).toBeGreaterThanOrEqual(4.5);
+        expect(getContrastRatio(darkActionBg, onAction)).toBeGreaterThanOrEqual(4.5);
+        expect(getContrastRatio(darkActionHover, onAction)).toBeGreaterThanOrEqual(4.5);
 
-            const actionBgMatch = block.match(/--accent-action-bg:\s*([0-9\s]+);/);
-            const actionHoverMatch = block.match(/--accent-action-hover:\s*([0-9\s]+);/);
-            const onActionMatch = block.match(/--accent-on-action:\s*([0-9\s]+);/);
-            const focusLightMatch = block.match(/--accent-focus-light:\s*([0-9\s]+);/);
-            const focusDarkMatch = block.match(/--accent-focus-dark:\s*([0-9\s]+);/);
+        // WCAG 2.2 SC 1.4.11 (>= 3.0:1) Focus Rings in Light & Dark Modes
+        const lightFocus = parseRgb(BRAND_PALETTE.focusLight);
+        const darkFocus = parseRgb(BRAND_PALETTE.focusDark);
 
-            expect(actionBgMatch![1].trim()).toBe(palette.actionBg);
-            expect(actionHoverMatch![1].trim()).toBe(palette.actionHover);
-            expect(onActionMatch![1].trim()).toBe(palette.onAction);
-            expect(focusLightMatch![1].trim()).toBe(palette.focusLight);
-            expect(focusDarkMatch![1].trim()).toBe(palette.focusDark);
+        expect(getContrastRatio(lightFocus, LIGHT_SURFACE_WHITE)).toBeGreaterThanOrEqual(3.0);
+        expect(getContrastRatio(lightFocus, LIGHT_SURFACE_BG)).toBeGreaterThanOrEqual(3.0);
+        expect(getContrastRatio(darkFocus, DARK_SURFACE_CARD)).toBeGreaterThanOrEqual(3.0);
+        expect(getContrastRatio(darkFocus, DARK_SURFACE_BG)).toBeGreaterThanOrEqual(3.0);
 
-            const bgRatio = getContrastRatio(parseRgb(actionBgMatch![1]), parseRgb(onActionMatch![1]));
-            const hoverRatio = getContrastRatio(parseRgb(actionHoverMatch![1]), parseRgb(onActionMatch![1]));
-            expect(bgRatio).toBeGreaterThanOrEqual(4.5);
-            expect(hoverRatio).toBeGreaterThanOrEqual(4.5);
+        // Neutral Text Hierarchy (>= 4.5:1 on both surface and canvas in Light & Dark)
+        for (const key of ['textPrimary', 'textSecondary', 'textMuted'] as const) {
+            const lightText = parseRgb(NEUTRAL_PALETTE.light[key]);
+            expect(getContrastRatio(lightText, LIGHT_SURFACE_WHITE)).toBeGreaterThanOrEqual(4.5);
+            expect(getContrastRatio(lightText, LIGHT_SURFACE_BG)).toBeGreaterThanOrEqual(4.5);
 
-            const focusLightRgb = parseRgb(focusLightMatch![1]);
-            const focusDarkRgb = parseRgb(focusDarkMatch![1]);
-
-            expect(getContrastRatio(focusLightRgb, lightWhite)).toBeGreaterThanOrEqual(3.0);
-            expect(getContrastRatio(focusLightRgb, lightSlate50)).toBeGreaterThanOrEqual(3.0);
-            expect(getContrastRatio(focusDarkRgb, darkSlate900)).toBeGreaterThanOrEqual(3.0);
-            expect(getContrastRatio(focusDarkRgb, darkSlate950)).toBeGreaterThanOrEqual(3.0);
+            const darkText = parseRgb(NEUTRAL_PALETTE.dark[key]);
+            expect(getContrastRatio(darkText, DARK_SURFACE_CARD)).toBeGreaterThanOrEqual(4.5);
+            expect(getContrastRatio(darkText, DARK_SURFACE_BG)).toBeGreaterThanOrEqual(4.5);
         }
     });
 
@@ -188,17 +173,14 @@ describe('Design System Theme Registry, WCAG 2.2 Contrast & Compiled CSS Runtime
             }
         }
 
-        // Verify parity helper reports 0 errors
         expect(verifyTailwindPaletteParity([])).toEqual([]);
 
-        // Spot-check key v4.3.5 OKLCH-to-sRGB conversions that differ from legacy Tailwind v3 RGB
-        expect(TAILWIND_COLOR_RGB.indigo[500]).toEqual([97, 95, 255]); // oklch(58.5% 0.233 277.117) -> 4.58:1 vs white
-        expect(TAILWIND_COLOR_RGB.pink[700]).toEqual([198, 0, 92]); // oklch(52.5% 0.223 3.958) -> 3.02:1 vs slate-900
-        expect(TAILWIND_COLOR_RGB.slate[900]).toEqual([15, 23, 43]); // oklch(20.8% 0.042 265.755)
+        expect(TAILWIND_COLOR_RGB.indigo[500]).toEqual([97, 95, 255]);
+        expect(TAILWIND_COLOR_RGB.pink[700]).toEqual([198, 0, 92]);
+        expect(TAILWIND_COLOR_RGB.slate[900]).toEqual([15, 23, 43]);
     });
 
     it('accepts valid Tailwind v4.3.5 contrast cases (bg-indigo-500 + text-white and dark:focus-visible:ring-pink-700) without false-positive contrast errors', () => {
-        // 1. Positive fixture: bg-indigo-500 + text-white (4.58:1 >= 4.5:1 in Tailwind v4.3.5, whereas legacy v3 was 4.47:1)
         const positiveIndigoFixture = `
             export const ValidIndigoButton = () => (
                 <button className="px-4 py-2 bg-indigo-500 text-white rounded-control">
@@ -212,10 +194,9 @@ describe('Design System Theme Registry, WCAG 2.2 Contrast & Compiled CSS Runtime
         expect(indigoRes.discoveredExceptions[0].token).toBe('bg-indigo-500');
         expect(indigoRes.discoveredExceptions[0].ratio).toBeGreaterThanOrEqual(4.5);
 
-        // 2. Positive fixture: dark:focus-visible:ring-pink-700 (3.02:1 >= 3.0:1 vs slate-900 in Tailwind v4.3.5, whereas legacy v3 was 2.96:1)
         const positivePinkDarkFocusFixture = `
             export const ValidPinkDarkFocusButton = () => (
-                <button className="focus-visible:ring-accent-focus dark:focus-visible:ring-pink-700">
+                <button className="focus-visible:ring-focus dark:focus-visible:ring-pink-700">
                     Focus Me
                 </button>
             );
@@ -234,20 +215,16 @@ describe('Design System Theme Registry, WCAG 2.2 Contrast & Compiled CSS Runtime
         expect(auditResult.errors).toEqual([]);
         expect(auditResult.discoveredExceptions).toHaveLength(SEMANTIC_COLOR_EXCEPTIONS.length);
 
-        // Verify SESSION_ACCENT_COLORS use WCAG AA compliant shades with text-white
         expect(SESSION_ACCENT_COLORS.morning.bg).toBe('bg-blue-600');
         expect(SESSION_ACCENT_COLORS.afternoon.bg).toBe('bg-orange-700');
         expect(SESSION_ACCENT_COLORS.evening.bg).toBe('bg-purple-600');
 
-        // Verify that shifting line numbers on discovered exceptions does NOT break manifest matching,
-        // while line numbers are preserved for error reporting on unregistered or stale entries
         const shiftedExceptions = auditResult.discoveredExceptions.map((item) => ({
             ...item,
             line: item.line + 250,
         }));
         expect(verifySemanticExceptionsManifest(shiftedExceptions, SEMANTIC_COLOR_EXCEPTIONS)).toEqual([]);
 
-        // Verify duplicate unregistered occurrence on a new line still fails and reports its exact line number
         const withExtraUnregistered = [
             ...shiftedExceptions,
             {
@@ -265,8 +242,7 @@ describe('Design System Theme Registry, WCAG 2.2 Contrast & Compiled CSS Runtime
         expect(extraErrors[0]).toContain('[Unregistered Semantic Exception] src/ui/primitives/Toast.tsx:888');
     });
 
-    it('catches intentional WCAG contrast & manifest violations across multi-line JSX, both bg/text object property orders, all 26 Tailwind families (including mauve, olive, mist, taupe), dark focus rings, hover/dark bg states, opacity modifiers, and unknown color names', () => {
-        // 1. Multi-line className where bg-amber-600 and text-white are on different lines
+    it('catches intentional WCAG contrast & manifest violations across multi-line JSX, both bg/text object property orders, all 26 Tailwind families, low-contrast brand shades, dark focus rings, hover/dark bg states, opacity modifiers, and unknown color names', () => {
         const multiLineTextViolation = `
             export const BadMultiLineButton = () => (
                 <button
@@ -284,7 +260,6 @@ describe('Design System Theme Registry, WCAG 2.2 Contrast & Compiled CSS Runtime
         const res1 = scanFileContentForContrast(multiLineTextViolation, 'src/fixtures/MultiLine.tsx');
         expect(res1.errors.some((e) => e.includes('[Text Contrast Failure]') && e.includes('bg-amber-600'))).toBe(true);
 
-        // 2. Object literals with bg/text in BOTH property orders: { bg, text } and { text, bg }
         const bothOrdersObjectViolation = `
             export const BAD_BADGE_CONFIGS = {
                 bgFirst: {
@@ -303,7 +278,6 @@ describe('Design System Theme Registry, WCAG 2.2 Contrast & Compiled CSS Runtime
         expect(resObj.errors.some((e) => e.includes('[Text Contrast Failure]') && e.includes('bg-amber-500'))).toBe(true);
         expect(resObj.errors.some((e) => e.includes('[Text Contrast Failure]') && e.includes('bg-lime-500'))).toBe(true);
 
-        // 3. Newly added Tailwind v4.3.5 families (mauve, olive, mist, taupe, lime, fuchsia, zinc) + multi-line template interpolation
         const newFamiliesViolation = `
             export const BadNewFamilies = ({ mode }: { mode: string }) => (
                 <div
@@ -334,22 +308,25 @@ describe('Design System Theme Registry, WCAG 2.2 Contrast & Compiled CSS Runtime
         expect(res2.errors.some((e) => e.includes('bg-fuchsia-400'))).toBe(true);
         expect(res2.errors.some((e) => e.includes('bg-zinc-400'))).toBe(true);
 
-        // 4. Fail-closed unknown color family or shade
-        const unknownColorFixture = `
+        // Fail-closed unknown color family & low-contrast brand shade paired with white text
+        const unknownAndLowBrandFixture = `
             export const UnknownColor = () => (
-                <button className="bg-brand-500 text-white focus-visible:ring-custom-400">Test</button>
+                <>
+                    <button className="bg-unicorn-500 text-white focus-visible:ring-custom-400">Test</button>
+                    <button className="bg-brand-400 text-white focus-visible:ring-brand-600">Low Contrast Brand</button>
+                </>
             );
         `;
-        const res3 = scanFileContentForContrast(unknownColorFixture, 'src/fixtures/UnknownColor.tsx');
-        expect(res3.errors.some((e) => e.includes('[Fail-Closed Color Lookup]') && e.includes('bg-brand-500'))).toBe(true);
+        const res3 = scanFileContentForContrast(unknownAndLowBrandFixture, 'src/fixtures/UnknownColor.tsx');
+        expect(res3.errors.some((e) => e.includes('[Fail-Closed Color Lookup]') && e.includes('bg-unicorn-500'))).toBe(true);
         expect(res3.errors.some((e) => e.includes('[Fail-Closed Color Lookup]') && e.includes('focus-visible:ring-custom-400'))).toBe(true);
+        expect(res3.errors.some((e) => e.includes('[Text Contrast]') && e.includes('bg-brand-action'))).toBe(true);
+        expect(res3.errors.some((e) => e.includes('[Non-Text Focus Contrast]') && e.includes('focus-visible:ring-focus'))).toBe(true);
 
-        // 5. Standalone dark:focus-visible:ring-* violation (no light fixed focus ring on same element)
-        // plus unprefixed focus ring that passes Light Mode but fails Dark Mode without dark: override
         const darkFocusViolation = `
             export const BadDarkFocus = () => (
                 <>
-                    <button className="focus-visible:ring-accent-focus dark:focus-visible:ring-amber-900" />
+                    <button className="focus-visible:ring-focus dark:focus-visible:ring-amber-900" />
                     <button className="focus-visible:ring-slate-700" />
                 </>
             );
@@ -366,7 +343,6 @@ describe('Design System Theme Registry, WCAG 2.2 Contrast & Compiled CSS Runtime
             )
         ).toBe(true);
 
-        // 6. Hover and Dark background states paired with text-white
         const hoverAndDarkBgViolation = `
             export const BadHoverDarkBg = () => (
                 <button className="bg-amber-700 hover:bg-amber-500 dark:bg-stone-400 text-white">Action</button>
@@ -376,7 +352,6 @@ describe('Design System Theme Registry, WCAG 2.2 Contrast & Compiled CSS Runtime
         expect(res5.errors.some((e) => e.includes('hover:bg-amber-500'))).toBe(true);
         expect(res5.errors.some((e) => e.includes('dark:bg-stone-400'))).toBe(true);
 
-        // 7. Opacity modifier alpha-blending violations (bg-red-600/50 text-white and focus-visible:ring-red-600/40)
         const opacityViolation = `
             export const BadOpacity = () => (
                 <button className="bg-red-600/50 text-white focus-visible:ring-red-600/40">Translucent</button>
@@ -386,8 +361,6 @@ describe('Design System Theme Registry, WCAG 2.2 Contrast & Compiled CSS Runtime
         expect(res6.errors.some((e) => e.includes('bg-red-600/50'))).toBe(true);
         expect(res6.errors.some((e) => e.includes('focus-visible:ring-red-600/40'))).toBe(true);
 
-        // 8. Two-way manifest enforcement: valid contrast exception that is NOT in SEMANTIC_COLOR_EXCEPTIONS
-        // and stale manifest entry that was removed from source
         const unregisteredValidException = `
             export const UnregisteredValid = () => (
                 <button className="bg-emerald-800 text-white">Valid Contrast But Unregistered</button>
@@ -402,10 +375,13 @@ describe('Design System Theme Registry, WCAG 2.2 Contrast & Compiled CSS Runtime
         expect(manifestCheck.some((e) => e.includes('[Stale Semantic Exception Manifest Entry]') && e.includes('src/app/PWAUpdateHandler.tsx:503'))).toBe(true);
     });
 
-    it('compiles global.css via PostCSS + @tailwindcss/postcss with zero self-referencing variables and exact radius/shadow/action/focus selector rules', async () => {
+    it('compiles global.css via PostCSS + @tailwindcss/postcss with zero self-referencing variables and exact vNext semantic utility bindings', async () => {
         const globalCssPath = path.resolve(process.cwd(), 'src/styles/global.css');
         const rawCss = fs.readFileSync(globalCssPath, 'utf8');
-        const result = await postcss([tailwindcssPostcss()]).process(rawCss, {
+
+        // Test-only @source inline verifies that vNext utility classes compile cleanly even before Phase 2-5 view migration
+        const testCss = `${rawCss}\n@source inline("bg-background bg-surface bg-brand-action hover:bg-brand-action-hover text-brand-on-action focus-visible:ring-focus rounded-container shadow-dropdown");\n`;
+        const result = await postcss([tailwindcssPostcss()]).process(testCss, {
             from: globalCssPath,
         });
         const compiled = result.css;
@@ -415,18 +391,18 @@ describe('Design System Theme Registry, WCAG 2.2 Contrast & Compiled CSS Runtime
 
         expect(compiled).toMatch(/\.rounded-badge\s*\{[^}]*border-radius:\s*var\(--tdy-radius-badge\)/);
         expect(compiled).toMatch(/\.rounded-control\s*\{[^}]*border-radius:\s*var\(--tdy-radius-control\)/);
-        expect(compiled).toMatch(/\.rounded-card\s*\{[^}]*border-radius:\s*var\(--tdy-radius-card\)/);
+        expect(compiled).toMatch(/\.rounded-container\s*\{[^}]*border-radius:\s*var\(--tdy-radius-container\)/);
         expect(compiled).toMatch(/\.rounded-dialog\s*\{[^}]*border-radius:\s*var\(--tdy-radius-dialog\)/);
 
-        expect(compiled).toMatch(/\.shadow-card\s*\{[^}]*--tw-shadow:\s*var\(--tdy-shadow-card\)/);
-        expect(compiled).toMatch(/\.hover\\:shadow-card-hover:hover\s*\{[^}]*--tw-shadow:\s*var\(--tdy-shadow-card-hover\)/);
+        expect(compiled).toMatch(/\.shadow-dropdown\s*\{[^}]*--tw-shadow:\s*var\(--tdy-shadow-dropdown\)/);
         expect(compiled).toMatch(/\.shadow-modal\s*\{[^}]*--tw-shadow:\s*var\(--tdy-shadow-modal\)/);
 
-        expect(compiled).toMatch(/\.bg-accent-action\s*\{[^}]*background-color:\s*rgb\(var\(--accent-action-bg\)\)/);
-        expect(compiled).toMatch(/\.hover\\:bg-accent-action-hover:hover\s*\{[^}]*background-color:\s*rgb\(var\(--accent-action-hover\)\)/);
-        expect(compiled).toMatch(/\.text-accent-on-action\s*\{[^}]*color:\s*rgb\(var\(--accent-on-action\)\)/);
-        expect(compiled).toMatch(/\.focus-visible\\:ring-accent-focus:focus-visible\s*\{[^}]*--tw-ring-color:\s*rgb\(var\(--accent-focus\)\)/);
-        expect(compiled).toMatch(/\.focus\\:ring-accent-focus:focus\s*\{[^}]*--tw-ring-color:\s*rgb\(var\(--accent-focus\)\)/);
+        expect(compiled).toMatch(/\.bg-background\s*\{[^}]*background-color:\s*rgb\(var\(--background\)\)/);
+        expect(compiled).toMatch(/\.bg-surface\s*\{[^}]*background-color:\s*rgb\(var\(--surface\)\)/);
+        expect(compiled).toMatch(/\.bg-brand-action\s*\{[^}]*background-color:\s*rgb\(var\(--brand-action-bg\)\)/);
+        expect(compiled).toMatch(/\.hover\\:bg-brand-action-hover:hover\s*\{[^}]*background-color:\s*rgb\(var\(--brand-action-hover\)\)/);
+        expect(compiled).toMatch(/\.text-brand-on-action\s*\{[^}]*color:\s*rgb\(var\(--brand-on-action\)\)/);
+        expect(compiled).toMatch(/\.focus-visible\\:ring-focus:focus-visible\s*\{[^}]*--tw-ring-color:\s*rgb\(var\(--focus\)\)/);
     });
 
     it('supports explicit showDot={false} and dot={false} on Badge to suppress automatic semantic dots', () => {

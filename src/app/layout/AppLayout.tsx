@@ -16,7 +16,6 @@ import { useUIStore } from '@/core/stores/ui.store';
 import { useScheduleStore } from '@/core/stores/schedule.store';
 import { APP_VERSION } from '@/core/constants';
 import { formatSemester } from '@/core/schedule/schedule.utils';
-import ThemePicker from '@/ui/composites/ThemePicker';
 import { changeLanguage } from '@/i18n/config';
 import { useAnalytics } from '@/core/hooks/useAnalytics';
 
@@ -107,7 +106,7 @@ const AppLayout: React.FC = () => {
                         )}
                     </div>
 
-                    {/* Right: Actions — Globe → ThemePicker → DarkMode → Upload */}
+                    {/* Right: Actions — Globe → DarkMode → Upload */}
                     <div className="flex items-center gap-1">
                         <button
                             type="button"
@@ -118,7 +117,6 @@ const AppLayout: React.FC = () => {
                         >
                             <Globe size={18} />
                         </button>
-                        <ThemePicker />
                         <button
                             type="button"
                             onClick={toggleDarkMode}

@@ -452,19 +452,6 @@
             "thresholdsReset": "Reset to defaults. (Click Save to apply)",
             "csvExported": "CSV exported successfully.",
             "jsonExported": "Backup JSON saved successfully."
-        },
-        "themes": {
-            "title": "Theme",
-            "themeBlue": "Ocean Blue",
-            "themeGreen": "Emerald Green",
-            "themePink": "Sakura Pink",
-            "themeViolet": "Lavender Purple",
-            "themeRed": "Crimson Red",
-            "themeYellow": "Honey Yellow",
-            "themeGrey": "Mist Gray",
-            "themeAcademic": "Academic Navy",
-            "themeZen": "Zen Sage",
-            "themeMocha": "Mocha Taupe"
         }
     },
     "about": {

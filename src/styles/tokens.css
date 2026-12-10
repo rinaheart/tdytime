@@ -1,224 +1,144 @@
 /* ============================================
- * Design Tokens — TdyTime (Compact Academic Utility)
- * Canonical source of truth for colors, typography, radii, and elevation.
- *
- * COLOR ARCHITECTURE:
- *   A. Accent Colors (Theme-aware):  --accent-50..950, --accent-action-*, --accent-focus-*
- *   B. Status Colors (Fixed):        --semantic-success/warning/danger/info
- *   C. Domain Colors (Fixed):        --semantic-morning/afternoon/evening
+ * TdyTime Design System vNext — Minimal Academic Utility
+ * Single Source of Truth for Brand (#113377 Sapphire Ink),
+ * Light/Dark Neutral Surfaces, Semantic Status, Typography, Radius & Elevation.
  * ============================================ */
 
 :root {
-  /* ── Typography Tokens ── */
+  /* ── 1. Typography Tokens ── */
   --font-heading: 'Montserrat', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-body: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-num: 'Montserrat', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
-  /* ── A. Accent Theme System (RGB channels for Tailwind opacity) ── */
-  /* Default: themeBlue */
-  --accent-50: 239 246 255;   /* blue-50 */
-  --accent-100: 219 234 254;  /* blue-100 */
-  --accent-200: 191 219 254;  /* blue-200 */
-  --accent-300: 147 197 253;  /* blue-300 */
-  --accent-400: 96 165 250;   /* blue-400 */
-  --accent-500: 59 130 246;   /* blue-500 */
-  --accent-600: 37 99 235;    /* blue-600 */
-  --accent-700: 29 78 216;    /* blue-700 */
-  --accent-800: 30 64 175;    /* blue-800 */
-  --accent-900: 30 58 138;    /* blue-900 */
-  --accent-950: 23 37 84;     /* blue-950 */
+  /* ── 2. Primitive Brand Scale — Sapphire Ink (#113377) (RGB channels) ── */
+  --brand-50: 240 244 250;   /* #F0F4FA — Very subtle blue surface */
+  --brand-100: 220 229 245;  /* #DCE5F5 — Selected background */
+  --brand-200: 188 206 235;  /* #BCCEEB — Subtle emphasis / light border */
+  --brand-300: 153 182 229;  /* #99B6E5 — Supporting accent */
+  --brand-400: 122 156 224;  /* #7A9CE0 — Dark-mode emphasis & focus ring */
+  --brand-500: 43 82 158;    /* #2B529E — Progress bars, charts, dark primary action */
+  --brand-600: 17 51 119;    /* #113377 — Main brand identity & Light primary action */
+  --brand-700: 11 36 87;     /* #0B2457 — Light primary action hover */
+  --brand-800: 8 27 66;      /* #081B42 — Deep emphasis */
+  --brand-900: 5 18 46;      /* #05122E — Deepest brand surface */
+  --brand-950: 3 10 28;      /* #030A1C — Extreme dark ink */
 
-  /* Primary Action Contrast Tokens (WCAG 2.2 AA >= 4.5:1 verified) */
-  --accent-action-bg: 37 99 235;      /* #2563EB (5.17:1 vs white) */
-  --accent-action-hover: 29 78 216;   /* #1D4ED8 (6.70:1 vs white) */
-  --accent-on-action: 255 255 255;    /* #FFFFFF */
+  /* ── 3. Semantic Neutral Tokens — Light Mode (Explicit Default) ── */
+  --background: 248 250 252;      /* #F8FAFC — Application canvas */
+  --surface: 255 255 255;         /* #FFFFFF — Primary card & container */
+  --surface-subtle: 241 245 249;  /* #F1F5F9 — Secondary surface / segmented track */
+  --surface-muted: 226 232 240;   /* #E2E8F0 — Muted track / pressed neutral */
+  --border: 226 232 240;          /* #E2E8F0 — Hairline 1px separator */
+  --border-strong: 203 213 225;   /* #CBD5E1 — Interactive / emphasized border */
+  --text-primary: 15 23 42;       /* #0F172A — Headings, body, static KPIs */
+  --text-secondary: 71 85 105;    /* #475569 — Secondary labels, section headers */
+  --text-muted: 100 116 139;      /* #64748B — Metadata, timestamps, hints */
+  --text-disabled: 148 163 184;   /* #94A3B8 — Disabled controls */
 
-  /* Focus Ring Contrast Tokens (WCAG 2.2 SC 1.4.11 >= 3.0:1 vs adjacent light/dark surfaces) */
-  --accent-focus-light: 37 99 235;    /* #2563EB (5.17:1 vs white, 4.77:1 vs slate-50) */
-  --accent-focus-dark: 96 165 250;    /* #60A5FA (6.78:1 vs slate-900, 7.64:1 vs slate-950) */
-  --accent-focus: var(--accent-focus-light);
+  /* ── 4. Semantic Brand & Focus Tokens — Light Mode ── */
+  --brand: var(--brand-600);           /* #113377 (12.40:1 vs #FFFFFF) */
+  --brand-hover: var(--brand-700);     /* #0B2457 (15.46:1 vs #FFFFFF) */
+  --brand-subtle: var(--brand-50);     /* #F0F4FA */
+  --brand-action-bg: var(--brand-600); /* #113377 (12.40:1 vs #FFFFFF) */
+  --brand-action-hover: var(--brand-700); /* #0B2457 (15.46:1 vs #FFFFFF) */
+  --brand-on-action: 255 255 255;      /* #FFFFFF */
+  --brand-chart: var(--brand-500);     /* #2B529E — Progress bars & charts */
+  --focus: var(--brand-600);           /* #113377 (12.40:1 vs #FFFFFF, 11.83:1 vs #F8FAFC) */
 
-  /* ── B. Status Colors (Fixed & Stable across all themes) ── */
-  --semantic-success-from: #34d399;   /* emerald-400 */
-  --semantic-success-to: #059669;     /* emerald-600 */
-  --semantic-warning-from: #fbbf24;   /* amber-400 */
-  --semantic-warning-to: #d97706;     /* amber-600 */
-  --semantic-danger-from: #f87171;    /* red-400 */
-  --semantic-danger-to: #dc2626;      /* red-600 */
-  --semantic-info-from: #38bdf8;      /* sky-400 */
-  --semantic-info-to: #0284c7;        /* sky-600 */
+  /* ── 5. Semantic Status Tokens — Light Mode ── */
+  --status-success: 21 128 61;         /* #15803D */
+  --status-success-bg: #F0FDF4;
+  --status-success-border: #BBF7D0;
+  --status-warning: 180 83 9;          /* #B45309 */
+  --status-warning-bg: #FFFBEB;
+  --status-warning-border: #FDE68A;
+  --status-danger: 185 28 28;          /* #B91C1C */
+  --status-danger-bg: #FEF2F2;
+  --status-danger-border: #FECACA;
+  --status-info: 29 78 216;            /* #1D4ED8 */
+  --status-info-bg: #EFF6FF;
+  --status-info-border: #BFDBFE;
 
-  /* ── C. Domain Colors (Fixed Academic Schedule Shifts) ── */
-  --semantic-morning-from: #22d3ee;   /* cyan-400 */
-  --semantic-morning-to: #0891b2;     /* cyan-600 */
-  --semantic-afternoon-from: #fb923c; /* orange-400 */
-  --semantic-afternoon-to: #ea580c;   /* orange-600 */
-  --semantic-evening-from: #818cf8;   /* indigo-400 */
-  --semantic-evening-to: #4f46e5;     /* indigo-600 */
+  /* ── 6. Spacing Scale (4px base) ── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
 
-  /* ── D. TdyTime Semantic Radius Source Tokens (wired via @theme inline in global.css) ── */
+  /* ── 7. Functional Radius System (wired via @theme inline in global.css) ── */
   --tdy-radius-badge: 6px;
   --tdy-radius-control: 8px;
+  --tdy-radius-container: 10px;
   --tdy-radius-card: 10px;
   --tdy-radius-dialog: 12px;
 
-  /* ── E. Elevation & Shadow Source Tokens (wired via @theme inline in global.css) ── */
-  --tdy-shadow-card: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
-  --tdy-shadow-card-hover: 0 4px 12px rgba(0, 0, 0, 0.08);
-  --tdy-shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.15);
+  /* ── 8. Elevation & Shadow Tokens (Flat-first: cards use surface contrast + 1px border) ── */
+  --tdy-shadow-card: none;
+  --tdy-shadow-card-hover: none;
+  --tdy-shadow-dropdown: 0 4px 12px rgba(15, 23, 42, 0.08);
+  --tdy-shadow-modal: 0 20px 60px rgba(15, 23, 42, 0.16);
+
+  /* Temporary Phase 1-3 bridge for legacy Badge & WeekTableLayout shift dots (removed in Phase 2-3) */
+  --semantic-success-from: #34d399;
+  --semantic-success-to: #059669;
+  --semantic-warning-from: #fbbf24;
+  --semantic-warning-to: #d97706;
+  --semantic-danger-from: #f87171;
+  --semantic-danger-to: #dc2626;
+  --semantic-info-from: #38bdf8;
+  --semantic-info-to: #0284c7;
+  --semantic-morning-from: #22d3ee;
+  --semantic-morning-to: #0891b2;
+  --semantic-afternoon-from: #fb923c;
+  --semantic-afternoon-to: #ea580c;
+  --semantic-evening-from: #818cf8;
+  --semantic-evening-to: #4f46e5;
 }
 
-/* ── Accent Theme Overrides ── */
+/* ── Dark Mode Semantic Overrides (.dark class on <html>) ── */
+.dark {
+  /* Neutral Surfaces & Text */
+  --background: 11 18 32;          /* #0B1220 — Dark canvas (avoid pure #000000) */
+  --surface: 17 28 46;             /* #111C2E — Primary dark card & container */
+  --surface-subtle: 22 34 53;      /* #162235 — Secondary surface / segmented track */
+  --surface-muted: 30 41 59;       /* #1E293B — Muted track / pressed neutral */
+  --border: 41 54 74;              /* #29364A — Default hairline separator */
+  --border-strong: 71 85 105;      /* #475569 — Interactive / emphasized border */
+  --text-primary: 248 250 252;     /* #F8FAFC — Primary text & static KPIs */
+  --text-secondary: 203 213 225;   /* #CBD5E1 — Secondary labels */
+  --text-muted: 148 163 184;       /* #94A3B8 — Metadata & hints */
+  --text-disabled: 100 116 139;    /* #64748B — Disabled controls */
 
-/* 🔵 Ocean Blue (Default) */
-[data-accent="themeBlue"] {
-  --accent-50: 239 246 255;
-  --accent-100: 219 234 254;
-  --accent-200: 191 219 254;
-  --accent-300: 147 197 253;
-  --accent-400: 96 165 250;
-  --accent-500: 59 130 246;
-  --accent-600: 37 99 235;
-  --accent-700: 29 78 216;
-  --accent-800: 30 64 175;
-  --accent-900: 30 58 138;
-  --accent-950: 23 37 84;
-  --accent-action-bg: 37 99 235;      /* #2563EB (5.17:1) */
-  --accent-action-hover: 29 78 216;   /* #1D4ED8 (6.70:1) */
-  --accent-on-action: 255 255 255;
-  --accent-focus-light: 37 99 235;    /* #2563EB (4.77:1 vs slate-50) */
-  --accent-focus-dark: 96 165 250;    /* #60A5FA (6.78:1 vs slate-900) */
-  --accent-focus: var(--accent-focus-light);
-}
+  /* Brand & Focus (Never use #113377 directly for text/icons on Dark surfaces) */
+  --brand: var(--brand-400);              /* #7A9CE0 (6.36:1 vs #111C2E, 6.89:1 vs #0B1220) */
+  --brand-hover: var(--brand-300);        /* #99B6E5 */
+  --brand-subtle: 22 39 68;               /* #162744 — Restrained navy tint (5.66:1 with #7A9CE0) */
+  --brand-action-bg: var(--brand-500);    /* #2B529E (7.50:1 vs #FFFFFF) */
+  --brand-action-hover: var(--brand-600); /* #113377 (12.40:1 vs #FFFFFF) */
+  --brand-on-action: 255 255 255;         /* #FFFFFF */
+  --brand-chart: var(--brand-400);        /* #7A9CE0 — High-legibility dark charts & bars */
+  --focus: var(--brand-400);              /* #7A9CE0 (6.36:1 vs #111C2E, 6.89:1 vs #0B1220) */
 
-/* 🌲 Forest Green */
-[data-accent="themeGreen"] {
-  --accent-50: 236 253 245;
-  --accent-100: 209 250 229;
-  --accent-200: 167 243 208;
-  --accent-300: 110 231 183;
-  --accent-400: 52 211 153;
-  --accent-500: 16 185 129;
-  --accent-600: 5 150 105;
-  --accent-700: 4 120 87;
-  --accent-800: 6 95 70;
-  --accent-900: 6 78 59;
-  --accent-950: 2 44 34;
-  --accent-action-bg: 4 120 87;       /* #047857 / accent-700 (5.48:1) */
-  --accent-action-hover: 6 95 70;     /* #065F46 / accent-800 (7.59:1) */
-  --accent-on-action: 255 255 255;
-  --accent-focus-light: 4 120 87;     /* #047857 / accent-700 (5.05:1 vs slate-50) */
-  --accent-focus-dark: 52 211 153;    /* #34D399 / accent-400 (8.89:1 vs slate-900) */
-  --accent-focus: var(--accent-focus-light);
-}
+  /* Semantic Status — Dark Mode */
+  --status-success: 74 222 128;    /* #4ADE80 */
+  --status-success-bg: rgba(34, 197, 94, 0.12);
+  --status-success-border: rgba(34, 197, 94, 0.28);
+  --status-warning: 251 191 36;    /* #FBBF24 */
+  --status-warning-bg: rgba(245, 158, 11, 0.12);
+  --status-warning-border: rgba(245, 158, 11, 0.28);
+  --status-danger: 248 113 113;    /* #F87171 */
+  --status-danger-bg: rgba(239, 68, 68, 0.12);
+  --status-danger-border: rgba(239, 68, 68, 0.28);
+  --status-info: 122 156 224;      /* #7A9CE0 */
+  --status-info-bg: rgba(122, 156, 224, 0.14);
+  --status-info-border: rgba(122, 156, 224, 0.28);
 
-/* 🪨 Slate Grey */
-[data-accent="themeGrey"] {
-  --accent-50: 248 250 252;
-  --accent-100: 241 245 249;
-  --accent-200: 226 232 240;
-  --accent-300: 203 213 225;
-  --accent-400: 148 163 184;
-  --accent-500: 100 116 139;
-  --accent-600: 71 85 105;
-  --accent-700: 51 65 85;
-  --accent-800: 30 41 59;
-  --accent-900: 15 23 42;
-  --accent-950: 2 6 23;
-  --accent-action-bg: 71 85 105;      /* #475569 (7.58:1) */
-  --accent-action-hover: 51 65 85;    /* #334155 (10.37:1) */
-  --accent-on-action: 255 255 255;
-  --accent-focus-light: 71 85 105;    /* #475569 (6.99:1 vs slate-50) */
-  --accent-focus-dark: 148 163 184;   /* #94A3B8 (6.47:1 vs slate-900) */
-  --accent-focus: var(--accent-focus-light);
-}
-
-/* 🌸 Sakura Pink */
-[data-accent="themePink"] {
-  --accent-50: 253 242 248;
-  --accent-100: 252 231 243;
-  --accent-200: 251 207 232;
-  --accent-300: 249 168 212;
-  --accent-400: 244 114 182;
-  --accent-500: 236 72 153;
-  --accent-600: 219 39 119;
-  --accent-700: 190 24 93;
-  --accent-800: 157 23 77;
-  --accent-900: 131 24 67;
-  --accent-950: 80 7 36;
-  --accent-action-bg: 219 39 119;     /* #DB2777 (4.60:1) */
-  --accent-action-hover: 190 24 93;   /* #BE185D (6.34:1) */
-  --accent-on-action: 255 255 255;
-  --accent-focus-light: 219 39 119;   /* #DB2777 (4.24:1 vs slate-50) */
-  --accent-focus-dark: 244 114 182;   /* #F472B6 (6.12:1 vs slate-900) */
-  --accent-focus: var(--accent-focus-light);
-}
-
-/* 🍎 Crimson Red */
-[data-accent="themeRed"] {
-  --accent-50: 254 242 242;
-  --accent-100: 254 226 226;
-  --accent-200: 254 202 202;
-  --accent-300: 252 165 165;
-  --accent-400: 248 113 113;
-  --accent-500: 239 68 68;
-  --accent-600: 220 38 38;
-  --accent-700: 185 28 28;
-  --accent-800: 153 27 27;
-  --accent-900: 127 29 29;
-  --accent-950: 69 10 10;
-  --accent-action-bg: 220 38 38;      /* #DC2626 (4.83:1) */
-  --accent-action-hover: 185 28 28;   /* #B91C1C (6.47:1) */
-  --accent-on-action: 255 255 255;
-  --accent-focus-light: 220 38 38;    /* #DC2626 (4.46:1 vs slate-50) */
-  --accent-focus-dark: 248 113 113;   /* #F87171 (5.98:1 vs slate-900) */
-  --accent-focus: var(--accent-focus-light);
-}
-
-/* 💜 Lavender Violet */
-[data-accent="themeViolet"] {
-  --accent-50: 245 243 255;
-  --accent-100: 237 233 254;
-  --accent-200: 221 214 254;
-  --accent-300: 196 181 253;
-  --accent-400: 167 139 250;
-  --accent-500: 139 92 246;
-  --accent-600: 124 58 237;
-  --accent-700: 109 40 217;
-  --accent-800: 91 33 182;
-  --accent-900: 76 29 149;
-  --accent-950: 46 16 101;
-  --accent-action-bg: 124 58 237;     /* #7C3AED (5.70:1) */
-  --accent-action-hover: 109 40 217;  /* #6D28D9 (7.18:1) */
-  --accent-on-action: 255 255 255;
-  --accent-focus-light: 124 58 237;   /* #7C3AED (5.26:1 vs slate-50) */
-  --accent-focus-dark: 167 139 250;   /* #A78BFA (6.18:1 vs slate-900) */
-  --accent-focus: var(--accent-focus-light);
-}
-
-/* 🍯 Honey Yellow */
-[data-accent="themeYellow"] {
-  --accent-50: 254 252 232;
-  --accent-100: 254 249 195;
-  --accent-200: 254 240 138;
-  --accent-300: 253 224 71;
-  --accent-400: 250 204 21;
-  --accent-500: 234 179 8;
-  --accent-600: 202 138 4;
-  --accent-700: 161 98 7;
-  --accent-800: 133 77 14;
-  --accent-900: 113 63 18;
-  --accent-950: 66 32 6;
-  --accent-action-bg: 161 98 7;       /* #A16207 / accent-700 (4.69:1) */
-  --accent-action-hover: 133 77 14;   /* #854D0E / accent-800 (6.33:1) */
-  --accent-on-action: 255 255 255;
-  --accent-focus-light: 161 98 7;     /* #A16207 / accent-700 (4.32:1 vs slate-50) */
-  --accent-focus-dark: 250 204 21;    /* #FACC15 / accent-400 (11.42:1 vs slate-900) */
-  --accent-focus: var(--accent-focus-light);
-}
-
-/* ── Dark Mode Focus Ring Switching ── */
-.dark,
-.dark [data-accent] {
-  --accent-focus: var(--accent-focus-dark);
+  /* Elevation — Dark Mode */
+  --tdy-shadow-dropdown: 0 4px 16px rgba(3, 10, 28, 0.45);
+  --tdy-shadow-modal: 0 20px 60px rgba(3, 10, 28, 0.6);
 }

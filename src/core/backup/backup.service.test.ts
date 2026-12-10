@@ -241,7 +241,7 @@ describe('BackupService — P0.3 Data Integrity, Schema Validation & Compensatin
             error: null,
         });
         useExamStore.setState({ data: null, isInitialized: false });
-        useUIStore.setState({ darkMode: false, accentTheme: 'themeBlue' });
+        useUIStore.setState({ darkMode: false });
         vi.restoreAllMocks();
     });
 
@@ -275,7 +275,7 @@ describe('BackupService — P0.3 Data Integrity, Schema Validation & Compensatin
         localStorage.setItem(STORAGE_KEYS.activeSchedule, JSON.stringify(active));
         localStorage.setItem(STORAGE_KEYS.abbreviations, JSON.stringify({ 'Giải phẫu học': 'GPH' }));
         localStorage.setItem(STORAGE_KEYS.colorTheme, 'dark');
-        localStorage.setItem(STORAGE_KEYS.accentTheme, 'themeViolet');
+        localStorage.setItem(STORAGE_KEYS.legacyAccentTheme, 'themeViolet');
         localStorage.setItem(STORAGE_KEYS.language, 'en');
         useExamStore.getState().restoreExamData(sampleExamData);
 
@@ -289,9 +289,9 @@ describe('BackupService — P0.3 Data Integrity, Schema Validation & Compensatin
         expect(result.file.data.history).toEqual([historyItem]);
         expect(result.file.data.preferences).toMatchObject({
             theme: 'dark',
-            accentTheme: 'themeViolet',
             language: 'en',
         });
+        expect(result.file.data.preferences.accentTheme).toBeUndefined();
         expect(result.summary.examCount).toBe(1);
     });
 
@@ -370,7 +370,20 @@ describe('BackupService — P0.3 Data Integrity, Schema Validation & Compensatin
         });
         expect(backupService.validateBackupContent(badExam).errorKey).toBe('backup.errors.invalidExamSchema');
 
-        // Invalid preferences (unsupported accentTheme & language)
+        // Legacy string accentTheme in old backups is accepted safely for backward compatibility
+        const legacyPrefs = JSON.stringify({
+            format: BACKUP_FORMAT,
+            formatVersion: BACKUP_FORMAT_VERSION,
+            data: {
+                activeSchedule: null,
+                history: [],
+                abbreviations: {},
+                preferences: { theme: 'dark', accentTheme: 'themeViolet', language: 'vi' },
+            },
+        });
+        expect(backupService.validateBackupContent(legacyPrefs).isValid).toBe(true);
+
+        // Invalid preferences (non-string accentTheme or unsupported language)
         const badPrefs = JSON.stringify({
             format: BACKUP_FORMAT,
             formatVersion: BACKUP_FORMAT_VERSION,
@@ -378,7 +391,7 @@ describe('BackupService — P0.3 Data Integrity, Schema Validation & Compensatin
                 activeSchedule: null,
                 history: [],
                 abbreviations: {},
-                preferences: { theme: 'dark', accentTheme: 'hacked-theme', language: 'vi' },
+                preferences: { theme: 'dark', accentTheme: 123, language: 'vi' },
             },
         });
         expect(backupService.validateBackupContent(badPrefs).errorKey).toBe('backup.errors.invalidPreferencesSchema');
@@ -439,14 +452,13 @@ describe('BackupService — P0.3 Data Integrity, Schema Validation & Compensatin
         // ExamData preserves original updatedAt
         expect(useExamStore.getState().data).toEqual(sampleExamData);
 
-        // Preferences synced to localStorage, UIStore, DOM, and i18n
+        // Preferences synced to localStorage, UIStore, DOM, and i18n; legacy accentTheme ignored safely
         expect(localStorage.getItem(STORAGE_KEYS.colorTheme)).toBe('dark');
         expect(useUIStore.getState().darkMode).toBe(true);
         expect(document.documentElement.classList.contains('dark')).toBe(true);
 
-        expect(localStorage.getItem(STORAGE_KEYS.accentTheme)).toBe('themeGreen');
-        expect(useUIStore.getState().accentTheme).toBe('themeGreen');
-        expect(document.documentElement.getAttribute('data-accent')).toBe('themeGreen');
+        expect(localStorage.getItem(STORAGE_KEYS.legacyAccentTheme)).toBeNull();
+        expect(document.documentElement.getAttribute('data-accent')).toBeNull();
 
         expect(localStorage.getItem(STORAGE_KEYS.language)).toBe('en');
         expect(i18n.language).toBe('en');
@@ -469,10 +481,8 @@ describe('BackupService — P0.3 Data Integrity, Schema Validation & Compensatin
         // Seed original state (deliberately leave abbreviations absent to verify removeItem rollback!)
         localStorage.setItem(STORAGE_KEYS.activeSchedule, JSON.stringify(originalSchedule));
         localStorage.setItem(STORAGE_KEYS.colorTheme, 'light');
-        localStorage.setItem(STORAGE_KEYS.accentTheme, 'themeBlue');
         localStorage.setItem(STORAGE_KEYS.language, 'vi');
         useUIStore.getState().setDarkMode(false);
-        useUIStore.getState().setAccentTheme('themeBlue');
         useExamStore.getState().restoreExamData(sampleExamData);
         await historyService.replaceAllStrict(originalHistory);
 
@@ -518,8 +528,7 @@ describe('BackupService — P0.3 Data Integrity, Schema Validation & Compensatin
         expect(useExamStore.getState().data).toEqual(sampleExamData);
         expect(localStorage.getItem(STORAGE_KEYS.colorTheme)).toBe('light');
         expect(useUIStore.getState().darkMode).toBe(false);
-        expect(localStorage.getItem(STORAGE_KEYS.accentTheme)).toBe('themeBlue');
-        expect(useUIStore.getState().accentTheme).toBe('themeBlue');
+        expect(localStorage.getItem(STORAGE_KEYS.legacyAccentTheme)).toBeNull();
 
         const afterHistory = await historyService.getAllStrict();
         expect(afterHistory).toEqual(originalHistory);

@@ -7,15 +7,15 @@
     <meta property="og:title" content="TdyTime - Your Today, Your Time" />
     <meta property="og:description" content="Phân tích và Quản lý Lịch giảng thông minh - Your Today, Your Time" />
     <meta property="og:type" content="website" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#FFFFFF" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="TdyTime" />
     <!-- Critical CSS — app shell only (avoid render-blocking wait for full CSS) -->
     <style>
-      html.dark { color-scheme: dark; background-color: #020617; }
-      html { background-color: #f8fafc; }
+      html.dark { color-scheme: dark; background-color: #0B1220; }
+      html { background-color: #F8FAFC; }
       body { margin: 0; font-family: system-ui, -apple-system, sans-serif; }
     </style>
 
@@ -23,9 +23,9 @@
     <link rel="dns-prefetch" href="https://fonts.googleapis.com">
     <link rel="dns-prefetch" href="https://fonts.gstatic.com">
     <!-- Async font loading — non-render-blocking & CSP-compliant (no inline event handlers) -->
-    <link id="google-fonts-css" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;700&family=Montserrat:wght@600;800&display=swap" media="print">
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;700&family=Montserrat:wght@600;800&display=swap"></noscript>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2026.11" />
+    <link id="google-fonts-css" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" media="print">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap"></noscript>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2026.12" />
     <link rel="icon" type="image/png" sizes="64x64" href="/pwa-64x64.png?v=2026.11" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2026.11" />
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -88,7 +88,7 @@
         }
         var themeMeta = document.querySelector('meta[name="theme-color"]');
         if (themeMeta) {
-          themeMeta.setAttribute('content', isDark ? '#020617' : '#ffffff');
+          themeMeta.setAttribute('content', isDark ? '#111C2E' : '#FFFFFF');
         }
       } catch (e) {}
     </script>
@@ -105,20 +105,24 @@
           display: flex;
           align-items: center;
           justify-content: center;
-          background-color: #ffffff;
+          background-color: #F8FAFC;
           transition: background-color 0.2s ease;
           z-index: 9999;
         }
         html.dark .initial-loader-wrapper {
-          background-color: #020617; /* Matches slate-950 */
+          background-color: #0B1220;
         }
         .initial-loader {
           width: 40px;
           height: 40px;
-          border: 3px solid rgba(59, 130, 246, 0.2); /* blue-500 with opacity */
+          border: 3px solid rgba(17, 51, 119, 0.18);
           border-radius: 50%;
-          border-top-color: #3b82f6; /* blue-500 */
+          border-top-color: #113377;
           animation: spin 1s ease-in-out infinite;
+        }
+        html.dark .initial-loader {
+          border-color: rgba(122, 156, 224, 0.22);
+          border-top-color: #7A9CE0;
         }
         @keyframes spin {
           to { transform: rotate(360deg); }
@@ -128,7 +132,7 @@
           display: none;
         }
       </style>
-      <div style="visibility:hidden;position:absolute;pointer-events:none;font-family:'Be Vietnam Pro',sans-serif">Tải <strong style="font-weight:700">Tải</strong> <strong style="font-family:'Montserrat',sans-serif;font-weight:800">Tdy</strong></div>
+      <div style="visibility:hidden;position:absolute;pointer-events:none;font-family:'Be Vietnam Pro',sans-serif">Tải <strong style="font-weight:700">Tải</strong> <strong style="font-family:'Montserrat',sans-serif;font-weight:700">Tdy</strong></div>
       <div class="initial-loader-wrapper">
         <div class="initial-loader"></div>
       </div>

@@ -3,31 +3,72 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Register accent CSS variables, action/focus contrast tokens, semantic radii, and shadows via @theme inline (zero self-reference) */
+/* Register Design System vNext brand, neutral, status, radius, and shadow tokens via @theme inline */
 @theme inline {
-  --color-accent-50: rgb(var(--accent-50));
-  --color-accent-100: rgb(var(--accent-100));
-  --color-accent-200: rgb(var(--accent-200));
-  --color-accent-300: rgb(var(--accent-300));
-  --color-accent-400: rgb(var(--accent-400));
-  --color-accent-500: rgb(var(--accent-500));
-  --color-accent-600: rgb(var(--accent-600));
-  --color-accent-700: rgb(var(--accent-700));
-  --color-accent-800: rgb(var(--accent-800));
-  --color-accent-900: rgb(var(--accent-900));
-  --color-accent-950: rgb(var(--accent-950));
-  --color-accent-action: rgb(var(--accent-action-bg));
-  --color-accent-action-hover: rgb(var(--accent-action-hover));
-  --color-accent-on-action: rgb(var(--accent-on-action));
-  --color-accent-focus: rgb(var(--accent-focus));
+  /* Primitive Brand Scale — Sapphire Ink (#113377) */
+  --color-brand-50: rgb(var(--brand-50));
+  --color-brand-100: rgb(var(--brand-100));
+  --color-brand-200: rgb(var(--brand-200));
+  --color-brand-300: rgb(var(--brand-300));
+  --color-brand-400: rgb(var(--brand-400));
+  --color-brand-500: rgb(var(--brand-500));
+  --color-brand-600: rgb(var(--brand-600));
+  --color-brand-700: rgb(var(--brand-700));
+  --color-brand-800: rgb(var(--brand-800));
+  --color-brand-900: rgb(var(--brand-900));
+  --color-brand-950: rgb(var(--brand-950));
 
-  /* Semantic Radius Utilities (wired to tokens.css --tdy-radius-*) */
+  /* Semantic Surface, Text & Border Tokens */
+  --color-background: rgb(var(--background));
+  --color-surface: rgb(var(--surface));
+  --color-surface-subtle: rgb(var(--surface-subtle));
+  --color-surface-muted: rgb(var(--surface-muted));
+  --color-text-primary: rgb(var(--text-primary));
+  --color-text-secondary: rgb(var(--text-secondary));
+  --color-text-muted: rgb(var(--text-muted));
+  --color-text-disabled: rgb(var(--text-disabled));
+  --color-border: rgb(var(--border));
+  --color-border-strong: rgb(var(--border-strong));
+
+  /* Semantic Brand, Action & Focus Tokens */
+  --color-brand: rgb(var(--brand));
+  --color-brand-hover: rgb(var(--brand-hover));
+  --color-brand-subtle: rgb(var(--brand-subtle));
+  --color-brand-action: rgb(var(--brand-action-bg));
+  --color-brand-action-hover: rgb(var(--brand-action-hover));
+  --color-brand-on-action: rgb(var(--brand-on-action));
+  --color-brand-chart: rgb(var(--brand-chart));
+  --color-focus: rgb(var(--focus));
+
+  /* Semantic Status Tokens */
+  --color-success: rgb(var(--status-success));
+  --color-warning: rgb(var(--status-warning));
+  --color-danger: rgb(var(--status-danger));
+  --color-info: rgb(var(--status-info));
+
+  /* Temporary Phase 1-4 migration bridge for unrefactored views (removed in Phase 5) */
+  --color-accent-50: rgb(var(--brand-50));
+  --color-accent-100: rgb(var(--brand-100));
+  --color-accent-200: rgb(var(--brand-200));
+  --color-accent-300: rgb(var(--brand-300));
+  --color-accent-400: rgb(var(--brand-400));
+  --color-accent-500: rgb(var(--brand-500));
+  --color-accent-600: rgb(var(--brand-600));
+  --color-accent-700: rgb(var(--brand-700));
+  --color-accent-800: rgb(var(--brand-800));
+  --color-accent-900: rgb(var(--brand-900));
+  --color-accent-950: rgb(var(--brand-950));
+  --color-accent-action: rgb(var(--brand-action-bg));
+  --color-accent-action-hover: rgb(var(--brand-action-hover));
+  --color-accent-on-action: rgb(var(--brand-on-action));
+  --color-accent-focus: rgb(var(--focus));
+
+  /* Functional Radius Utilities (wired to tokens.css --tdy-radius-*) */
   --radius-badge: var(--tdy-radius-badge);
   --radius-control: var(--tdy-radius-control);
+  --radius-container: var(--tdy-radius-container);
   --radius-card: var(--tdy-radius-card);
   --radius-dialog: var(--tdy-radius-dialog);
-
-  /* Tailwind scale compatibility aliases (wired to semantic radius source tokens) */
   --radius-sm: var(--tdy-radius-badge);
   --radius-md: var(--tdy-radius-control);
   --radius-lg: var(--tdy-radius-control);
@@ -38,6 +79,7 @@
   /* Elevation & Shadow Utilities (wired to tokens.css --tdy-shadow-*) */
   --shadow-card: var(--tdy-shadow-card);
   --shadow-card-hover: var(--tdy-shadow-card-hover);
+  --shadow-dropdown: var(--tdy-shadow-dropdown);
   --shadow-modal: var(--tdy-shadow-modal);
 }
 
@@ -45,10 +87,11 @@
 
 body {
     font-family: var(--font-body);
+    color: rgb(var(--text-primary));
+    background-color: rgb(var(--background));
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    transition: background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    @apply bg-slate-50 dark:bg-slate-950;
+    transition: background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* Mobile Touch Optimization: Eliminate 300ms double-tap delay on interactive elements */
@@ -108,14 +151,10 @@ h4,
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-    background-color: rgb(203 213 225 / 0.6);
+    background-color: rgb(var(--border-strong) / 0.7);
     border-radius: 9999px;
     border: 2px solid transparent;
     background-clip: content-box;
-}
-
-.dark .custom-scrollbar::-webkit-scrollbar-thumb {
-    background-color: rgb(51 65 85 / 0.6);
 }
 
 @media (max-width: 768px) {
@@ -127,11 +166,7 @@ h4,
 /* Explicitly visible scrollbar for wide data charts & tables on mobile */
 .scrollbar-mobile-visible {
     scrollbar-width: thin;
-    scrollbar-color: rgb(203 213 225 / 0.8) transparent;
-}
-
-.dark .scrollbar-mobile-visible {
-    scrollbar-color: rgb(71 85 105 / 0.8) transparent;
+    scrollbar-color: rgb(var(--border-strong) / 0.85) transparent;
 }
 
 @media (max-width: 768px) {
@@ -141,80 +176,25 @@ h4,
     }
 
     .scrollbar-mobile-visible::-webkit-scrollbar-track {
-        background: rgb(241 245 249 / 0.8);
+        background: rgb(var(--surface-subtle) / 0.85);
         border-radius: 9999px;
     }
 
     .scrollbar-mobile-visible::-webkit-scrollbar-thumb {
-        background-color: rgb(148 163 184 / 0.7);
+        background-color: rgb(var(--text-muted) / 0.6);
         border-radius: 9999px;
     }
-
-    .dark .scrollbar-mobile-visible::-webkit-scrollbar-track {
-        background: rgb(30 41 59 / 0.8);
-    }
-
-    .dark .scrollbar-mobile-visible::-webkit-scrollbar-thumb {
-        background: rgb(100 116 139 / 0.7);
-    }
 }
 
-/* Conflict Border Animation */
+/* Conflict Border Indicator */
 .conflict-border {
-    border: 2px solid #ef4444 !important;
-    animation: pulse-red 2s infinite;
-}
-
-@keyframes pulse-red {
-    0% {
-        border-color: #ef4444;
-    }
-
-    50% {
-        border-color: transparent;
-    }
-
-    100% {
-        border-color: #ef4444;
-    }
-}
-
-/* Shimmer Loading Animation */
-@keyframes shimmer {
-    0% {
-        background-position: -200% 0;
-    }
-
-    100% {
-        background-position: 200% 0;
-    }
-}
-
-.shimmer {
-    background: linear-gradient(90deg,
-            rgba(226, 232, 240, 0) 0%,
-            rgba(226, 232, 240, 0.4) 50%,
-            rgba(226, 232, 240, 0) 100%);
-    background-size: 200% 100%;
-    animation: shimmer 2s infinite linear;
-}
-
-.dark .shimmer {
-    background: linear-gradient(90deg,
-            rgba(30, 41, 59, 0) 0%,
-            rgba(30, 41, 59, 0.4) 50%,
-            rgba(30, 41, 59, 0) 100%);
+    border: 2px solid rgb(var(--status-danger)) !important;
 }
 
 /* Room Highlight */
 .highlight-room {
-    background-color: rgb(254 240 138);
-    color: rgb(113 63 18);
-}
-
-.dark .highlight-room {
-    background-color: rgba(254, 240, 138, 0.2);
-    color: rgb(254 240 138);
+    background-color: var(--status-warning-bg);
+    color: rgb(var(--status-warning));
 }
 
 /* Accessibility: Reduced Motion */
@@ -232,11 +212,11 @@ h4,
 /* Virtualization performance optimizations — Scope paint/layout for virtual items */
 .virtual-item {
     will-change: transform;
-    contain: layout style paint; /* 🔥 Isolate rendering cycles */
-    backface-visibility: hidden; /* Avoid flicker on Safari/Chrome */
+    contain: layout style paint;
+    backface-visibility: hidden;
 }
 
 /* Debug helper (dev mode only) */
 [data-debug-virtual="true"] .virtual-item {
-    outline: 1px dashed rgba(59, 130, 246, 0.3);
+    outline: 1px dashed rgb(var(--brand-500) / 0.35);
 }

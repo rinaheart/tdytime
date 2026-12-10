@@ -164,7 +164,8 @@ describe('P0.4 — Complete Reset & Exam Key Alignment (Scenario 6)', () => {
         localStorage.setItem(STORAGE_KEYS.legacySessionNotes, JSON.stringify({ state: { notes: { a: 'b' } } }));
         localStorage.setItem(STORAGE_KEYS.language, 'en');
         localStorage.setItem(STORAGE_KEYS.colorTheme, 'dark');
-        localStorage.setItem(STORAGE_KEYS.accentTheme, 'themeRed');
+        localStorage.setItem(STORAGE_KEYS.legacyAccentTheme, 'themeRed');
+        document.documentElement.setAttribute('data-accent', 'themeRed');
         localStorage.setItem(STORAGE_KEYS.legacyTheme, 'dark');
         localStorage.setItem(STORAGE_KEYS.legacyThemeAlt, 'dark');
         localStorage.setItem(STORAGE_KEYS.legacyFontSize, 'lg');
@@ -173,7 +174,6 @@ describe('P0.4 — Complete Reset & Exam Key Alignment (Scenario 6)', () => {
         useExamStore.getState().setExamData('TS. Exam', []);
         useAnalyticsStore.getState().recordEvent('interaction', 'test_click');
         useUIStore.getState().setDarkMode(true);
-        useUIStore.getState().setAccentTheme('themeRed');
         await historyService.save(sampleSchedule);
         expect(idbStorage.has(STORAGE_KEYS.history)).toBe(true);
 
@@ -192,7 +192,7 @@ describe('P0.4 — Complete Reset & Exam Key Alignment (Scenario 6)', () => {
             STORAGE_KEYS.legacySessionNotes,
             STORAGE_KEYS.language,
             STORAGE_KEYS.colorTheme,
-            STORAGE_KEYS.accentTheme,
+            STORAGE_KEYS.legacyAccentTheme,
             STORAGE_KEYS.legacyTheme,
             STORAGE_KEYS.legacyThemeAlt,
             STORAGE_KEYS.legacyFontSize,
@@ -213,9 +213,9 @@ describe('P0.4 — Complete Reset & Exam Key Alignment (Scenario 6)', () => {
         expect(useExamStore.getState().data).toBeNull();
         expect(useAnalyticsStore.getState().events).toEqual([]);
         expect(useAnalyticsStore.getState().interactionCount).toBe(0);
-        expect(useUIStore.getState().accentTheme).toBe('themeBlue');
         expect(useUIStore.getState().darkMode).toBe(false);
         expect(document.documentElement.classList.contains('dark')).toBe(false);
+        expect(document.documentElement.getAttribute('data-accent')).toBeNull();
     });
 
     it('defaults strictly to light mode after resetAll even when OS prefers dark mode, and persists explicit user toggles', async () => {

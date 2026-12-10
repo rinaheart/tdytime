@@ -606,7 +606,7 @@ const scheduleStoreBase = create<ScheduleState>((set, get) => ({
             STORAGE_KEYS.legacySessionNotes,
             STORAGE_KEYS.language,
             STORAGE_KEYS.colorTheme,
-            STORAGE_KEYS.accentTheme,
+            STORAGE_KEYS.legacyAccentTheme,
             STORAGE_KEYS.legacyTheme,
             STORAGE_KEYS.legacyThemeAlt,
             STORAGE_KEYS.legacyFontSize,

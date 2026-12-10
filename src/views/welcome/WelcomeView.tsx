@@ -11,7 +11,6 @@ import { Upload, ClipboardPaste, RefreshCw, History, Trash2, ArrowRight, ArrowLe
 import { useScheduleStore } from '@/core/stores/schedule.store';
 import type { HistoryItem } from '@/core/schedule/history.service';
 import { APP_VERSION } from '@/core/constants';
-import ThemePicker from '@/ui/composites/ThemePicker';
 import { changeLanguage, loadLanguage } from '@/i18n/config';
 import { useExamStore } from '@/core/stores/exam.store';
 import { useUIStore } from '@/core/stores/ui.store';
@@ -607,7 +606,7 @@ const WelcomeView: React.FC = () => {
                         )}
                     </div>
 
-                    {/* Right: Actions — Globe → ThemePicker → DarkMode */}
+                    {/* Right: Actions — Globe → DarkMode */}
                     <div className="flex items-center gap-1">
                         <button
                             onClick={toggleLanguage}
@@ -617,7 +616,6 @@ const WelcomeView: React.FC = () => {
                         >
                             <Globe size={18} />
                         </button>
-                        <ThemePicker />
                         <button
                             onClick={toggleDarkMode}
                             className="w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-xl cursor-pointer hover:bg-accent-50 dark:hover:bg-accent-950/40 text-slate-500 dark:text-slate-400 transition-colors"

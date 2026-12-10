@@ -451,19 +451,6 @@
             "thresholdsReset": "Đã khôi phục mặc định (Hãy bấm Lưu để áp dụng)",
             "csvExported": "Xuất file CSV thành công.",
             "jsonExported": "Sao lưu file JSON thành công."
-        },
-        "themes": {
-            "title": "Giao diện",
-            "themeBlue": "Xanh biển",
-            "themeGreen": "Xanh ngọc",
-            "themePink": "Hồng đào",
-            "themeViolet": "Tím hoa",
-            "themeRed": "Đỏ son",
-            "themeYellow": "Vàng mật",
-            "themeGrey": "Xám sương",
-            "themeAcademic": "Hàn lâm (Navy)",
-            "themeZen": "Thiền (Sage)",
-            "themeMocha": "Mocha (Taupe)"
         }
     },
     "about": {

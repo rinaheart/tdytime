@@ -6,16 +6,17 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createLogger, sanitizeLogValue } from './logger';
 import {
     API_ENDPOINTS,
+    BRAND_HEX,
+    BRAND_PALETTE,
+    NEUTRAL_PALETTE,
     PWA_BUILD_CONFIG,
     PWA_CONFIG,
     STORAGE_KEYS,
-    THEMES,
-    THEME_IDS,
     getPeriodTimes,
 } from '../config/constants';
 
 describe('Centralized Configuration Constants (src/core/config/constants.ts)', () => {
-    it('exposes valid endpoints, PWA messages, storage keys, and theme registry', () => {
+    it('exposes valid endpoints, PWA messages, storage keys, and vNext brand/neutral palettes', () => {
         expect(API_ENDPOINTS.version).toBe('/version.json');
         expect(API_ENDPOINTS.serviceWorker).toBe('/sw.js');
         expect(PWA_CONFIG.cachePrefix).toBe('tdytime-pwa-v');
@@ -24,7 +25,10 @@ describe('Centralized Configuration Constants (src/core/config/constants.ts)', (
         expect(PWA_BUILD_CONFIG.tierACoreEntryPrefixes).toContain('index-');
         expect(PWA_BUILD_CONFIG.tierACoreEntryPrefixes).toContain('constants-');
         expect(STORAGE_KEYS.activeSchedule).toBe('last_schedule_data');
-        expect(THEMES).toHaveLength(THEME_IDS.length);
+        expect(BRAND_HEX).toBe('#113377');
+        expect(BRAND_PALETTE['600']).toBe('17 51 119');
+        expect(NEUTRAL_PALETTE.light.surface).toBe('255 255 255');
+        expect(NEUTRAL_PALETTE.dark.surface).toBe('17 28 46');
         expect(getPeriodTimes('LT')[1].end).toEqual([7, 45]);
         expect(getPeriodTimes('TH')[1].end).toEqual([8, 0]);
     });
