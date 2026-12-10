@@ -1,6 +1,6 @@
 /**
- * App Layout — TdyTime v2
- * Main layout wrapper with Header, Sidebar (desktop), BottomNav (mobile).
+ * App Layout — TdyTime Design System vNext
+ * Main layout wrapper with flat Header, Desktop Sidebar, and Mobile BottomNav.
  */
 
 import React, { useCallback, useEffect, useRef } from 'react';
@@ -79,29 +79,29 @@ const AppLayout: React.FC = () => {
     }, [i18n, trackInteraction]);
 
     return (
-        <div className="min-h-dvh transition-colors duration-200 bg-white dark:bg-slate-950 selection:bg-accent-100 dark:selection:bg-accent-900/30">
-            {/* Header */}
-            <header className="fixed top-0 left-0 right-0 z-40 h-12 md:h-14 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 shadow-sm transition-all duration-150 print:hidden">
+        <div className="min-h-dvh transition-colors duration-200 bg-background text-text-primary selection:bg-brand-100 dark:selection:bg-brand-800/40">
+            {/* Header — Flat surface separated by 1px border hairline */}
+            <header className="fixed top-0 left-0 right-0 z-40 h-12 md:h-14 bg-surface border-b border-border transition-colors duration-150 print:hidden">
                 <div className="flex items-center justify-between h-full px-3 md:px-6">
-                    {/* Left: Menu toggle + Teacher name */}
-                    <div className="flex items-center gap-2">
+                    {/* Left: Menu toggle + Teacher name & semester context */}
+                    <div className="flex items-center gap-2 min-w-0">
                         <button
                             type="button"
                             onClick={toggleSidebar}
-                            className="hidden lg:flex w-11 h-11 md:w-9 md:h-9 items-center justify-center rounded-xl cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+                            className="hidden lg:flex w-11 h-11 md:w-9 md:h-9 items-center justify-center rounded-control cursor-pointer hover:bg-surface-subtle text-text-secondary hover:text-text-primary transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                             aria-label={sidebarCollapsed ? t('nav.expandSidebar', { defaultValue: 'Mở rộng thanh bên' }) : t('nav.collapseSidebar', { defaultValue: 'Thu gọn thanh bên' })}
                             aria-expanded={!sidebarCollapsed}
                             title={sidebarCollapsed ? t('nav.expandSidebar', { defaultValue: 'Mở rộng' }) : t('nav.collapseSidebar', { defaultValue: 'Thu gọn' })}
                         >
                             <Menu size={20} />
                         </button>
-                        <div className="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate max-w-[200px] md:max-w-none">
-                            <span className="md:hidden">TdyTime</span>
+                        <div className="text-sm font-semibold text-text-primary truncate max-w-[200px] md:max-w-none">
+                            <span className="md:hidden font-heading tracking-tight">TdyTime</span>
                             <span className="hidden md:inline">{metadata?.teacher || 'TdyTime'}</span>
                         </div>
                         {metadata && (
-                            <span className="hidden md:inline text-xs text-slate-500 dark:text-slate-400">
-                                {formatSemester(metadata.semester)} • {metadata.academicYear}
+                            <span className="hidden md:inline text-xs text-text-muted font-num shrink-0">
+                                {formatSemester(metadata.semester)} · {metadata.academicYear}
                             </span>
                         )}
                     </div>
@@ -111,7 +111,7 @@ const AppLayout: React.FC = () => {
                         <button
                             type="button"
                             onClick={toggleLanguage}
-                            className="w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-xl cursor-pointer hover:bg-accent-50 dark:hover:bg-accent-950/40 text-slate-600 dark:text-slate-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+                            className="w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-control cursor-pointer hover:bg-surface-subtle text-text-secondary hover:text-text-primary transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                             aria-label={t('common.switchLanguage')}
                             title={i18n.language === 'vi' ? 'English' : 'Tiếng Việt'}
                         >
@@ -120,7 +120,7 @@ const AppLayout: React.FC = () => {
                         <button
                             type="button"
                             onClick={toggleDarkMode}
-                            className="w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-xl cursor-pointer hover:bg-accent-50 dark:hover:bg-accent-950/40 text-slate-600 dark:text-slate-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+                            className="w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-control cursor-pointer hover:bg-surface-subtle text-text-secondary hover:text-text-primary transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                             aria-label={darkMode ? t('common.lightMode', 'Sáng') : t('common.darkMode', 'Tối')}
                             title={darkMode ? t('common.lightMode', 'Chế độ sáng') : t('common.darkMode', 'Chế độ tối')}
                         >
@@ -129,7 +129,7 @@ const AppLayout: React.FC = () => {
                         <button
                             type="button"
                             onClick={handleReset}
-                            className="w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-xl cursor-pointer hover:bg-accent-50 dark:hover:bg-accent-950/40 text-slate-600 dark:text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+                            className="w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-control cursor-pointer hover:bg-surface-subtle text-text-secondary hover:text-text-primary transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                             aria-label={t('nav.loadData')}
                             title={t('nav.loadData')}
                         >
@@ -140,12 +140,13 @@ const AppLayout: React.FC = () => {
             </header>
 
             {/* Main Area */}
-            <div className="flex h-[calc(100dvh-48px)] md:h-[calc(100dvh-56px)] print:h-auto pt-12 md:pt-14 print:pt-0 relative transition-all duration-150">
-                {/* Sidebar (desktop only) */}
+            <div className="flex h-[calc(100dvh-48px)] md:h-[calc(100dvh-56px)] print:h-auto pt-12 md:pt-14 print:pt-0 relative">
+                {/* Sidebar (desktop only) — Flat surface + 1px border */}
                 <aside
                     aria-label="Thanh điều hướng bên"
-                    className={`hidden lg:flex flex-col fixed top-12 md:top-14 bottom-0 left-0 z-30 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transition-all duration-150 ${sidebarCollapsed ? 'w-20' : 'w-48'
-                        } print:hidden`}
+                    className={`hidden lg:flex flex-col fixed top-12 md:top-14 bottom-0 left-0 z-30 bg-surface border-r border-border transition-all duration-150 ${
+                        sidebarCollapsed ? 'w-20' : 'w-48'
+                    } print:hidden`}
                 >
                     <nav aria-label="Điều hướng chính" className="flex-1 py-4 space-y-1 px-3 overflow-y-auto">
                         {NAV_ITEMS.map(({ path, icon: Icon, labelKey }) => {
@@ -158,13 +159,20 @@ const AppLayout: React.FC = () => {
                                     aria-label={t(labelKey)}
                                     aria-current={isActive ? 'page' : undefined}
                                     title={sidebarCollapsed ? t(labelKey) : undefined}
-                                    className={`w-full flex items-center gap-0 px-2 py-2.5 rounded-xl text-sm font-medium cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${isActive
-                                        ? 'bg-accent-50 dark:bg-accent-900/30 text-accent-700 dark:text-accent-400 font-bold'
-                                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
-                                        }`}
+                                    className={`relative w-full flex items-center gap-0 px-2 py-2.5 rounded-control text-sm cursor-pointer transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+                                        isActive
+                                            ? 'bg-brand-subtle text-brand font-semibold'
+                                            : 'text-text-secondary hover:text-text-primary hover:bg-surface-subtle font-medium'
+                                    }`}
                                 >
+                                    {isActive && (
+                                        <span
+                                            className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-brand"
+                                            aria-hidden="true"
+                                        />
+                                    )}
                                     <div className="w-10 flex items-center justify-center shrink-0">
-                                        <Icon size={20} />
+                                        <Icon size={20} strokeWidth={isActive ? 2.25 : 1.9} />
                                     </div>
                                     {!sidebarCollapsed && <span className="ml-1 truncate">{t(labelKey)}</span>}
                                 </button>
@@ -173,19 +181,20 @@ const AppLayout: React.FC = () => {
                     </nav>
 
                     {/* Version */}
-                    <div className="mt-auto pl-5 pb-6 transition-all duration-300">
+                    <div className="mt-auto pl-5 pb-6">
                         <div className="w-10 flex items-center justify-center shrink-0">
-                            <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-black tracking-widest select-none">
+                            <span className="text-[10px] text-text-muted uppercase font-semibold tracking-wider font-num select-none">
                                 v{APP_VERSION}
                             </span>
                         </div>
                     </div>
                 </aside>
 
-                {/* Content */}
+                {/* Content Canvas */}
                 <main
-                    className={`flex-1 min-w-0 transition-all duration-300 ${sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-48'
-                        } print:pl-0`}
+                    className={`flex-1 min-w-0 transition-all duration-200 ${
+                        sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-48'
+                    } print:pl-0`}
                 >
                     <div className="h-full print:h-auto print:overflow-visible overflow-y-auto custom-scrollbar">
                         <div className="max-w-7xl mx-auto p-3 md:p-8 pb-20 lg:pb-8">
@@ -195,8 +204,11 @@ const AppLayout: React.FC = () => {
                 </main>
             </div>
 
-            {/* Bottom Nav (mobile only) — San bằng 5 Tabs phẳng */}
-            <nav aria-label="Điều hướng di động" className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 pb-safe shadow-[0_-4px_12px_rgba(0,0,0,0.04)] print:hidden">
+            {/* Bottom Nav (mobile only) — Flat surface + 1px border hairline, 5 equal tabs */}
+            <nav
+                aria-label="Điều hướng di động"
+                className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface border-t border-border pb-safe print:hidden"
+            >
                 <div className="flex items-center h-16">
                     {NAV_ITEMS.map(({ path, icon: Icon, labelKey }) => {
                         const isActive = location.pathname === path;
@@ -207,12 +219,24 @@ const AppLayout: React.FC = () => {
                                 onClick={() => navigate(path)}
                                 aria-label={t(labelKey)}
                                 aria-current={isActive ? 'page' : undefined}
-                                className={`flex-1 flex flex-col items-center justify-center h-full pb-1 cursor-pointer transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-focus ${isActive ? 'text-accent-600 dark:text-accent-400' : 'text-slate-600 dark:text-slate-400'}`}
+                                className={`relative flex-1 flex flex-col items-center justify-center min-h-[44px] h-full pb-1 cursor-pointer transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus ${
+                                    isActive ? 'text-brand' : 'text-text-muted hover:text-text-secondary'
+                                }`}
                             >
+                                {isActive && (
+                                    <span
+                                        className="absolute top-0 left-3 right-3 h-0.5 rounded-full bg-brand"
+                                        aria-hidden="true"
+                                    />
+                                )}
                                 <div>
-                                    <Icon size={22} className={isActive ? 'opacity-100' : 'opacity-75'} strokeWidth={isActive ? 2.5 : 2} />
+                                    <Icon size={21} strokeWidth={isActive ? 2.25 : 1.9} />
                                 </div>
-                                <span className={`text-[11px] mt-0.5 truncate w-full text-center px-1 tracking-tight ${isActive ? 'font-bold' : 'font-medium'}`}>
+                                <span
+                                    className={`text-[11px] mt-0.5 truncate w-full text-center px-1 tracking-tight ${
+                                        isActive ? 'font-semibold' : 'font-medium'
+                                    }`}
+                                >
                                     {t(labelKey)}
                                 </span>
                             </button>

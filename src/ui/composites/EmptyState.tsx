@@ -1,5 +1,6 @@
 /**
  * EmptyState — Contextual empty states used across Today and Weekly views.
+ * Design System vNext: flat surface container, restrained academic icons, no infinite animations.
  */
 
 import React from 'react';
@@ -26,7 +27,6 @@ const EmptyState: React.FC<EmptyStateProps> = ({ type, daysUntilStart, isWeekEmp
         title: React.ReactNode;
         desc: React.ReactNode;
         action?: { label: string; path: string };
-        gradient: string;
     }> = {
         BEFORE_SEMESTER: {
             icon: null,
@@ -35,77 +35,76 @@ const EmptyState: React.FC<EmptyStateProps> = ({ type, daysUntilStart, isWeekEmp
                 : t('stats.today.emptyStates.beforeSemester'),
             desc: (
                 <div className="flex flex-col items-center">
-                    <span className="text-base text-slate-500 dark:text-slate-400 font-medium">
+                    <span className="text-sm text-text-secondary font-medium">
                         {t('stats.today.emptyStates.beforeSemesterPreDesc')}
                     </span>
-                    <div className="flex items-baseline gap-2 mt-1">
-                        <span className="text-5xl font-black text-accent-600 dark:text-accent-500">
+                    <div className="flex items-baseline gap-2 mt-1.5">
+                        <span className="text-4xl md:text-5xl font-bold font-num text-brand">
                             {daysUntilStart != null ? String(daysUntilStart).padStart(2, '0') : '--'}
                         </span>
-                        <span className="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">
+                        <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">
                             {t('common.days')}
                         </span>
                     </div>
                 </div>
             ),
-            gradient: 'from-accent-50 to-slate-50',
         },
         AFTER_SEMESTER: {
-            icon: <PartyPopper size={48} className="text-accent-600 dark:text-accent-400" />,
+            icon: <PartyPopper size={24} className="text-brand" strokeWidth={1.75} />,
             title: t('stats.today.emptyStates.afterSemester'),
             desc: t('stats.today.emptyStates.afterSemesterHint'),
             action: { label: t('stats.today.afterSemester.action', { defaultValue: 'Xem thống kê' }), path: '/stats' },
-            gradient: 'from-accent-50 to-slate-50',
         },
         NO_DATA: {
-            icon: <Zap size={32} className="text-slate-300" />,
+            icon: <Zap size={22} className="text-text-muted" strokeWidth={1.75} />,
             title: t('stats.today.emptyStates.noDataTitle', { defaultValue: 'Chưa có dữ liệu' }),
             desc: t('stats.today.emptyStates.noDataHint'),
             action: { label: t('nav.loadData'), path: '/' },
-            gradient: 'from-slate-50 to-gray-50',
         },
         NO_SESSIONS: {
-            icon: <Coffee size={48} className="text-accent-600 dark:text-accent-400" />,
+            icon: <Coffee size={24} className="text-brand" strokeWidth={1.75} />,
             title: isWeekEmpty
                 ? t('stats.today.emptyStates.noSchedule', { range: currentWeekRange })
                 : t('stats.today.emptyStates.dayOff'),
             desc: '',
-            gradient: 'from-accent-50/50 to-slate-50/10',
         },
     };
 
     const config = configs[type];
 
     return (
-        <div className={variant === 'today' ? "px-2" : ""}>
-            <div className={`bg-gradient-to-br dark:bg-none dark:bg-slate-800/40 ${config.gradient} rounded-2xl p-8 text-center border border-slate-100 dark:border-slate-800 flex flex-col items-center justify-center min-h-[160px] transition-all`}>
+        <div className={variant === 'today' ? 'px-1' : ''}>
+            <div className="bg-surface rounded-container p-6 md:p-8 text-center border border-border flex flex-col items-center justify-center min-h-[160px] transition-colors duration-150">
                 {config.icon && (
-                    type === 'NO_SESSIONS' || type === 'AFTER_SEMESTER' ? (
-                        <div className="mb-4 animate-bounce duration-[3000ms]">{config.icon}</div>
-                    ) : (
-                        <div className="w-10 h-10 mb-3 bg-white dark:bg-slate-800 rounded-xl flex items-center justify-center shadow-sm [&>svg]:w-5 [&>svg]:h-5">
-                            {config.icon}
-                        </div>
-                    )
+                    <div
+                        className="w-11 h-11 mb-3 bg-surface-subtle border border-border rounded-container flex items-center justify-center"
+                        aria-hidden="true"
+                    >
+                        {config.icon}
+                    </div>
                 )}
 
-                <h3 className={`text-base font-bold mb-0.5 ${type === 'BEFORE_SEMESTER' && daysUntilStart != null && daysUntilStart <= 10
-                    ? 'text-accent-600 dark:text-accent-400'
-                    : 'text-slate-800 dark:text-slate-200'
-                    }`}>
+                <h3
+                    className={`text-base font-semibold mb-0.5 ${
+                        type === 'BEFORE_SEMESTER' && daysUntilStart != null && daysUntilStart <= 10
+                            ? 'text-brand'
+                            : 'text-text-primary'
+                    }`}
+                >
                     <span>{config.title}</span>
                 </h3>
 
                 {config.desc && (
-                    <div className="mb-3 text-slate-500 dark:text-slate-400 mt-1">
+                    <div className="mb-3 text-sm text-text-secondary mt-1 max-w-md">
                         {typeof config.desc === 'string' ? <span>{config.desc}</span> : config.desc}
                     </div>
                 )}
 
                 {config.action && (
                     <button
+                        type="button"
                         onClick={() => navigate(config.action!.path)}
-                        className="text-xs font-bold text-accent-600 dark:text-accent-400 hover:text-accent-700 dark:hover:text-accent-300 transition-colors cursor-pointer bg-white/50 dark:bg-black/20 px-3 py-1.5 rounded-xl border border-transparent hover:border-accent-100 dark:hover:border-accent-900 mt-2"
+                        className="min-h-[40px] px-4 py-2 text-xs font-semibold text-brand hover:bg-brand-subtle rounded-control border border-border transition-colors duration-150 cursor-pointer mt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                     >
                         {config.action.label}
                     </button>

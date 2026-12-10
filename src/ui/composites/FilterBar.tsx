@@ -1,6 +1,6 @@
 /**
  * FilterBar — Composite
- * Search + filter dropdown controls for schedule views.
+ * Search + filter dropdown controls for schedule views (Design System vNext).
  */
 
 import React from 'react';
@@ -17,7 +17,7 @@ interface FilterBarProps {
 }
 
 const selectClass =
-    'h-10 px-3 bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-accent-focus transition-all appearance-none cursor-pointer flex-1';
+    'min-h-[44px] md:min-h-[38px] px-3 bg-surface-subtle border border-border rounded-control text-xs font-medium text-text-primary outline-none focus:border-brand focus-visible:ring-2 focus-visible:ring-focus transition-colors duration-150 appearance-none cursor-pointer flex-1';
 
 const FilterBar: React.FC<FilterBarProps> = ({ filters, onChange, uniqueRooms, uniqueTeachers, uniqueClasses }) => {
     const { t } = useTranslation();
@@ -25,17 +25,17 @@ const FilterBar: React.FC<FilterBarProps> = ({ filters, onChange, uniqueRooms, u
     const reset = () => onChange({ search: '', className: '', room: '', teacher: '', sessionTime: '' });
 
     return (
-        <div className="bg-white dark:bg-slate-900 p-3 md:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row gap-3 items-stretch md:items-center">
+        <div className="bg-surface p-3 md:p-4 rounded-container border border-border flex flex-col md:flex-row gap-2.5 items-stretch md:items-center">
             {/* Search Input */}
             <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-accent-500 opacity-70" size={16} />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" size={16} />
                 <input
                     type="text"
                     aria-label={t('filter.searchPlaceholder', 'Tìm kiếm học phần, phòng, lớp...')}
                     placeholder={t('filter.searchPlaceholder')}
                     value={filters.search}
                     onChange={(e) => onChange({ ...filters, search: e.target.value })}
-                    className="w-full pl-9 pr-4 h-10 bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-accent-focus outline-none transition-all"
+                    className="w-full pl-9 pr-4 min-h-[44px] md:min-h-[38px] bg-surface-subtle border border-border rounded-control text-xs text-text-primary placeholder:text-text-muted focus:border-brand focus-visible:ring-2 focus-visible:ring-focus outline-none transition-colors duration-150"
                 />
             </div>
 
@@ -76,10 +76,10 @@ const FilterBar: React.FC<FilterBarProps> = ({ filters, onChange, uniqueRooms, u
                         type="button"
                         onClick={reset}
                         aria-label={t('filter.clear', 'Xóa bộ lọc')}
-                        className="h-10 min-w-[40px] px-3 flex items-center justify-center text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 rounded-xl transition-colors cursor-pointer hover:bg-red-100 dark:hover:bg-red-900/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                        className="min-h-[44px] md:min-h-[38px] min-w-[44px] md:min-w-[38px] px-3 flex items-center justify-center text-danger bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-control transition-colors duration-150 cursor-pointer hover:bg-red-100 dark:hover:bg-red-900/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
                         title={t('filter.clear')}
                     >
-                        <X size={18} />
+                        <X size={16} />
                     </button>
                 )}
             </div>

@@ -99,7 +99,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
     return createPortal(
         <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
             <div
-                className="absolute inset-0 bg-slate-900/60 dark:bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
+                className="absolute inset-0 bg-slate-950/50 dark:bg-black/75 backdrop-blur-[2px] animate-in fade-in duration-150"
                 onClick={handleCancel}
             />
             <div
@@ -108,27 +108,27 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
                 aria-modal="true"
                 aria-labelledby="primitive-confirm-title"
                 aria-describedby="primitive-confirm-desc"
-                className="relative w-full max-w-[320px] bg-white dark:bg-slate-900 rounded-dialog shadow-modal border border-slate-200 dark:border-slate-800 p-6 animate-in zoom-in-95 fade-in duration-200"
+                className="relative w-full max-w-[340px] bg-surface rounded-dialog shadow-modal border border-border p-6 animate-in zoom-in-95 fade-in duration-150"
             >
                 <div className="flex flex-col items-center text-center">
                     <div
-                        className={`w-12 h-12 rounded-card flex items-center justify-center mb-4 ${
+                        className={`w-11 h-11 rounded-container flex items-center justify-center mb-4 border ${
                             resolvedIsDanger
-                                ? 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400'
-                                : 'bg-accent-50 dark:bg-accent-900/20 text-accent-600 dark:text-accent-400'
+                                ? 'bg-[var(--status-danger-bg)] text-danger border-[var(--status-danger-border)]'
+                                : 'bg-brand-subtle text-brand border-border'
                         }`}
                     >
-                        <AlertCircle size={24} strokeWidth={2.5} />
+                        <AlertCircle size={22} strokeWidth={2} />
                     </div>
                     <h2
                         id="primitive-confirm-title"
-                        className="text-lg font-bold text-slate-900 dark:text-white mb-2"
+                        className="text-base font-bold text-text-primary mb-2"
                     >
                         {title}
                     </h2>
                     <p
                         id="primitive-confirm-desc"
-                        className="text-sm text-slate-600 dark:text-slate-400 mb-6 leading-relaxed"
+                        className="text-sm text-text-secondary mb-6 leading-relaxed"
                     >
                         {message || description}
                     </p>
@@ -136,10 +136,10 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
                         <button
                             type="button"
                             onClick={onConfirm}
-                            className={`w-full h-11 rounded-control font-bold text-sm transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900 ${
+                            className={`w-full h-11 rounded-control font-semibold text-sm cursor-pointer transition-colors duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${
                                 resolvedIsDanger
-                                    ? 'bg-red-600 hover:bg-red-700 text-white shadow-sm focus-visible:ring-red-500'
-                                    : 'bg-accent-action hover:bg-accent-action-hover text-accent-on-action shadow-sm focus-visible:ring-accent-focus'
+                                    ? 'bg-red-600 hover:bg-red-700 text-white focus-visible:ring-red-500'
+                                    : 'bg-brand-action hover:bg-brand-action-hover text-brand-on-action focus-visible:ring-focus'
                             }`}
                         >
                             {confirmLabel || confirmText || t('common.confirm') || 'Xác nhận'}
@@ -148,7 +148,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
                             ref={cancelBtnRef}
                             type="button"
                             onClick={handleCancel}
-                            className="w-full h-11 rounded-control font-bold text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+                            className="w-full h-11 rounded-control font-semibold text-sm text-text-secondary hover:text-text-primary bg-surface-subtle hover:bg-surface-muted border border-border cursor-pointer transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                         >
                             {cancelLabel || cancelText || t('common.cancel') || 'Hủy'}
                         </button>
@@ -159,7 +159,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
                     onClick={handleCancel}
                     aria-label={t('common.close', 'Đóng hộp thoại xác nhận')}
                     title={t('common.close', 'Đóng')}
-                    className="absolute top-3 right-3 w-11 h-11 flex items-center justify-center rounded-control text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+                    className="absolute top-2.5 right-2.5 w-11 h-11 flex items-center justify-center rounded-control text-text-muted hover:text-text-primary hover:bg-surface-subtle cursor-pointer transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 >
                     <X size={18} />
                 </button>

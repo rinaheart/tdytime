@@ -1729,32 +1729,44 @@ export async function runDesignSystemAudit() {
                 pattern: /\.rounded-control\s*\{[^}]*border-radius:\s*var\(--tdy-radius-control\)/,
             },
             {
-                label: '.rounded-card or .rounded-container utility',
-                pattern: /\.rounded-(?:card|container)\s*\{[^}]*border-radius:\s*var\(--tdy-radius-(?:card|container)\)/,
+                label: '.rounded-container utility',
+                pattern: /\.rounded-container\s*\{[^}]*border-radius:\s*var\(--tdy-radius-container\)/,
             },
             {
                 label: '.rounded-dialog utility',
                 pattern: /\.rounded-dialog\s*\{[^}]*border-radius:\s*var\(--tdy-radius-dialog\)/,
             },
             {
+                label: '.shadow-dropdown utility',
+                pattern: /\.shadow-dropdown\s*\{[^}]*--tw-shadow:\s*var\(--tdy-shadow-dropdown\)/,
+            },
+            {
                 label: '.shadow-modal utility',
                 pattern: /\.shadow-modal\s*\{[^}]*--tw-shadow:\s*var\(--tdy-shadow-modal\)/,
             },
             {
-                label: 'primary action bg utility -> rgb(var(--brand-action-bg))',
-                pattern: /\.bg-(?:brand|accent)-action\s*\{[^}]*background-color:\s*rgb\(var\(--brand-action-bg\)\)/,
+                label: '.bg-background utility -> rgb(var(--background))',
+                pattern: /\.bg-background\s*\{[^}]*background-color:\s*rgb\(var\(--background\)\)/,
             },
             {
-                label: 'primary action hover utility -> rgb(var(--brand-action-hover))',
-                pattern: /\.hover\\:bg-(?:brand|accent)-action-hover:hover\s*\{[^}]*background-color:\s*rgb\(var\(--brand-action-hover\)\)/,
+                label: '.bg-surface utility -> rgb(var(--surface))',
+                pattern: /\.bg-surface\s*\{[^}]*background-color:\s*rgb\(var\(--surface\)\)/,
             },
             {
-                label: 'primary action text utility -> rgb(var(--brand-on-action))',
-                pattern: /\.text-(?:brand|accent)-on-action\s*\{[^}]*color:\s*rgb\(var\(--brand-on-action\)\)/,
+                label: '.bg-brand-action utility -> rgb(var(--brand-action-bg))',
+                pattern: /\.bg-brand-action\s*\{[^}]*background-color:\s*rgb\(var\(--brand-action-bg\)\)/,
             },
             {
-                label: 'focus-visible ring utility -> rgb(var(--focus))',
-                pattern: /\.focus-visible\\:ring-(?:focus|accent-focus):focus-visible\s*\{[^}]*--tw-ring-color:\s*rgb\(var\(--focus\)\)/,
+                label: '.hover:bg-brand-action-hover utility -> rgb(var(--brand-action-hover))',
+                pattern: /\.hover\\:bg-brand-action-hover:hover\s*\{[^}]*background-color:\s*rgb\(var\(--brand-action-hover\)\)/,
+            },
+            {
+                label: '.text-brand-on-action utility -> rgb(var(--brand-on-action))',
+                pattern: /\.text-brand-on-action\s*\{[^}]*color:\s*rgb\(var\(--brand-on-action\)\)/,
+            },
+            {
+                label: '.focus-visible:ring-focus selector -> rgb(var(--focus))',
+                pattern: /\.focus-visible\\:ring-focus:focus-visible\s*\{[^}]*--tw-ring-color:\s*rgb\(var\(--focus\)\)/,
             },
         ];
         for (const { label, pattern } of expectedCompiledSnippets) {
@@ -1766,30 +1778,50 @@ export async function runDesignSystemAudit() {
         errors.push(`Failed to compile src/styles/global.css via PostCSS: ${compileErr instanceof Error ? compileErr.message : String(compileErr)}`);
     }
 
-    // 8. Verify Component Alignment (accepts transitional Phase 1 bridge or vNext semantic utilities)
+    // 8. Verify Core Primitives & App Shell Alignment (Phase 2 vNext contract)
     const buttonTsx = readFileSafe('src/ui/primitives/Button.tsx');
     if (buttonTsx) {
-        if (!buttonTsx.includes('bg-brand-action') && !buttonTsx.includes('bg-accent-action')) {
-            errors.push('src/ui/primitives/Button.tsx primary variant must use bg-brand-action (or transitional bg-accent-action).');
+        if (!buttonTsx.includes('bg-brand-action')) {
+            errors.push('src/ui/primitives/Button.tsx primary variant must use bg-brand-action.');
         }
-        if (!buttonTsx.includes('focus-visible:ring-focus') && !buttonTsx.includes('focus-visible:ring-accent-focus')) {
-            errors.push('src/ui/primitives/Button.tsx must use focus-visible:ring-focus (or transitional focus-visible:ring-accent-focus).');
+        if (!buttonTsx.includes('focus-visible:ring-focus')) {
+            errors.push('src/ui/primitives/Button.tsx must use focus-visible:ring-focus.');
         }
     }
 
     const cardTsx = readFileSafe('src/ui/primitives/Card.tsx');
-    if (cardTsx && !cardTsx.includes('rounded-card') && !cardTsx.includes('rounded-container')) {
-        errors.push('src/ui/primitives/Card.tsx must use wired rounded-container or rounded-card utility.');
+    if (cardTsx) {
+        if (!cardTsx.includes('bg-surface') || !cardTsx.includes('border-border') || !cardTsx.includes('rounded-container')) {
+            errors.push('src/ui/primitives/Card.tsx must use flat bg-surface, border-border, and rounded-container utilities.');
+        }
+        if (cardTsx.includes('shadow-card')) {
+            errors.push('src/ui/primitives/Card.tsx must stay flat without shadow-card.');
+        }
     }
 
     const badgeTsx = readFileSafe('src/ui/primitives/Badge.tsx');
-    if (badgeTsx && !badgeTsx.includes('showDot ?? dot ?? Boolean(dotColors)')) {
-        errors.push('src/ui/primitives/Badge.tsx must allow explicit dot={false} / showDot={false} override.');
+    if (badgeTsx) {
+        if (!badgeTsx.includes('showDot ?? dot ??')) {
+            errors.push('src/ui/primitives/Badge.tsx must allow explicit dot={false} / showDot={false} override.');
+        }
+        if (badgeTsx.includes('linear-gradient')) {
+            errors.push('src/ui/primitives/Badge.tsx must use flat currentColor dots instead of linear-gradient.');
+        }
     }
 
     const confirmModalTsx = readFileSafe('src/ui/primitives/ConfirmModal.tsx');
-    if (confirmModalTsx && (!confirmModalTsx.includes('rounded-dialog') || !confirmModalTsx.includes('rounded-control'))) {
-        errors.push('src/ui/primitives/ConfirmModal.tsx must use rounded-dialog on container and rounded-control on buttons.');
+    if (confirmModalTsx && (!confirmModalTsx.includes('rounded-dialog') || !confirmModalTsx.includes('rounded-control') || !confirmModalTsx.includes('bg-surface'))) {
+        errors.push('src/ui/primitives/ConfirmModal.tsx must use bg-surface, rounded-dialog on container, and rounded-control on buttons.');
+    }
+
+    const appLayoutTsx = readFileSafe('src/app/layout/AppLayout.tsx');
+    if (appLayoutTsx) {
+        if (!appLayoutTsx.includes('bg-background') || !appLayoutTsx.includes('bg-surface') || !appLayoutTsx.includes('border-border') || !appLayoutTsx.includes('text-brand')) {
+            errors.push('src/app/layout/AppLayout.tsx must use flat vNext tokens (bg-background, bg-surface, border-border, text-brand).');
+        }
+        if (appLayoutTsx.includes('shadow-sm') || appLayoutTsx.includes('shadow-[0_-4px_12px')) {
+            errors.push('src/app/layout/AppLayout.tsx header/bottom nav must not use decorative drop shadows.');
+        }
     }
 
     // 9. Walk `src/` for 3-Tier Semantic & Fixed-Color Contrast + Two-Way Manifest Verification

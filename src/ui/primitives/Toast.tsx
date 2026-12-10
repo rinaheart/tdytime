@@ -69,13 +69,14 @@ export const Toast: React.FC = () => {
         <div
             role={isError ? 'alert' : 'status'}
             aria-live={isError ? 'assertive' : 'polite'}
-            className={`fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900 dark:bg-slate-800 text-white shadow-lg border border-slate-700/50 transition-all duration-300 ${isVisible ? 'translate-y-0 opacity-100 scale-100' : 'translate-y-4 opacity-0 scale-95 pointer-events-none'
-                }`}
+            className={`fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-container bg-slate-900 dark:bg-slate-800 text-white shadow-dropdown border border-slate-700/60 transition-all duration-200 ${
+                isVisible ? 'translate-y-0 opacity-100 scale-100' : 'translate-y-4 opacity-0 scale-95 pointer-events-none'
+            }`}
         >
             {isError ? (
                 <AlertCircle size={18} className="text-red-400 shrink-0" />
             ) : isInfo ? (
-                <Info size={18} className="text-sky-400 shrink-0" />
+                <Info size={18} className="text-brand-400 shrink-0" />
             ) : (
                 <CheckCircle2 size={18} className="text-emerald-400 shrink-0" />
             )}
@@ -83,7 +84,7 @@ export const Toast: React.FC = () => {
             <button
                 type="button"
                 onClick={handleClose}
-                className="min-w-[28px] min-h-[28px] p-1.5 flex items-center justify-center cursor-pointer hover:bg-slate-800 dark:hover:bg-slate-700 rounded-md transition-colors ml-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+                className="min-w-[32px] min-h-[32px] p-1.5 flex items-center justify-center cursor-pointer hover:bg-slate-800 dark:hover:bg-slate-700 rounded-control transition-colors ml-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 aria-label="Đóng thông báo"
             >
                 <X size={14} className="text-slate-300" />

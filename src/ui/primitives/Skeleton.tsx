@@ -12,7 +12,7 @@ interface SkeletonProps {
 
 const Skeleton: React.FC<SkeletonProps> = ({ className = '', circle, width, height }) => (
     <div
-        className={`shimmer bg-slate-200/70 dark:bg-slate-800/70 ${circle ? 'rounded-full' : 'rounded-xl'} ${className}`}
+        className={`animate-pulse motion-reduce:animate-none bg-surface-muted ${circle ? 'rounded-full' : 'rounded-control'} ${className}`}
         style={{ width, height }}
         aria-hidden="true"
     />
@@ -20,7 +20,7 @@ const Skeleton: React.FC<SkeletonProps> = ({ className = '', circle, width, heig
 
 /** Pre-built skeleton for a SessionCard placeholder */
 export const SessionCardSkeleton: React.FC = () => (
-    <div className="p-4 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl space-y-3">
+    <div className="p-4 bg-surface border border-border rounded-container space-y-3">
         <div className="flex items-center gap-3">
             <Skeleton width="2.5rem" height="2.5rem" circle />
             <div className="flex-1 space-y-2">

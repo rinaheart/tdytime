@@ -11,10 +11,10 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-    primary: 'bg-accent-action hover:bg-accent-action-hover text-accent-on-action shadow-sm shadow-accent-500/20',
-    secondary: 'bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200',
-    ghost: 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300',
-    danger: 'bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-900/20 dark:hover:bg-red-900/30 dark:text-red-400',
+    primary: 'bg-brand-action hover:bg-brand-action-hover text-brand-on-action',
+    secondary: 'bg-surface-subtle hover:bg-surface-muted text-text-primary border border-border',
+    ghost: 'hover:bg-surface-subtle text-text-secondary hover:text-text-primary',
+    danger: 'bg-[var(--status-danger-bg)] hover:bg-red-100 dark:hover:bg-red-900/25 text-danger border border-[var(--status-danger-border)]',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -28,11 +28,11 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         <button
             ref={ref}
             disabled={disabled || loading}
-            className={`inline-flex items-center justify-center font-medium rounded-control cursor-pointer transition-transform transition-colors duration-200 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900 disabled:opacity-50 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+            className={`inline-flex items-center justify-center font-medium rounded-control cursor-pointer transition-colors duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:opacity-50 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
             {...props}
         >
             {loading ? (
-                <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" aria-hidden="true" />
             ) : icon ? (
                 <span className="shrink-0">{icon}</span>
             ) : null}
