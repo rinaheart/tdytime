@@ -110,14 +110,16 @@ const TodayHeader: React.FC<TodayHeaderProps> = ({ dayOfWeekIdx, dateInfo, greet
                         <button
                             type="button"
                             onClick={() => navigate('/exam')}
-                            aria-label={`${t('exam.viewAction', 'Xem lịch coi thi')}: ${upcomingCount}`}
+                            title={t('exam.viewAction', 'Xem lịch coi thi')}
                             className="mt-0.5 px-3 min-h-[44px] md:min-h-[38px] py-1.5 bg-brand-subtle text-brand border border-brand-200 dark:border-brand-800 rounded-control hover:border-brand transition-colors active:scale-95 flex items-center gap-2 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                         >
                             <CalendarCheck size={15} strokeWidth={2} aria-hidden="true" />
                             <span className="hidden md:inline text-xs font-semibold tracking-tight">{t('exam.shortLabel', 'Coi thi')}</span>
+                            {' '}
                             <span className="text-[11px] font-bold font-num tabular-nums bg-brand-action text-brand-on-action rounded-badge min-w-[20px] h-5 px-1 flex items-center justify-center leading-none">
                                 {upcomingCount}
                             </span>
+                            <span className="sr-only"> — {t('exam.viewAction', 'Xem lịch coi thi')}</span>
                         </button>
                     )}
 
@@ -126,7 +128,7 @@ const TodayHeader: React.FC<TodayHeaderProps> = ({ dayOfWeekIdx, dateInfo, greet
                         <button
                             type="button"
                             onClick={() => navigate('/exam')}
-                            aria-label={`${t('exam.viewAction', 'Xem lịch coi thi')}: ${upcomingCount || 1}`}
+                            title={t('exam.viewAction', 'Xem lịch coi thi')}
                             className="mt-0.5 px-3 min-h-[44px] md:min-h-[38px] py-1.5 bg-brand-subtle text-brand border border-brand rounded-control hover:bg-brand-100 dark:hover:bg-brand-900/50 transition-colors active:scale-95 flex items-center gap-2 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                         >
                             {isOngoing && (
@@ -139,9 +141,11 @@ const TodayHeader: React.FC<TodayHeaderProps> = ({ dayOfWeekIdx, dateInfo, greet
                             <span className="hidden md:inline text-xs font-semibold tracking-tight">
                                 {isOngoing ? t('exam.ongoingShort', 'Đang thi') : t('exam.shortLabel', 'Coi thi')}
                             </span>
+                            {' '}
                             <span className="text-[11px] font-bold font-num tabular-nums bg-brand-action text-brand-on-action rounded-badge min-w-[20px] h-5 px-1 flex items-center justify-center leading-none">
                                 {upcomingCount || '!'}
                             </span>
+                            <span className="sr-only"> — {t('exam.viewAction', 'Xem lịch coi thi')}</span>
                         </button>
                     )}
                 </>

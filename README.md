@@ -52,7 +52,7 @@ TdyTime bắt đầu từ một câu hỏi quen thuộc: “Hôm nay dạy gì, 
 - 🔔 **Cảnh báo lớp học phần sắp kết thúc**: Tùy chỉnh ngưỡng cảnh báo (`Tắt / 1 / 2 / 3` buổi), hiển thị nhãn `Buổi cuối` / `Còn X buổi` theo ngữ cảnh buổi dạy, banner nhắc nhanh tại màn hình Hôm nay và theo dõi số buổi còn lại kèm ngày buổi cuối trong Thống kê.
 - 📊 **Dashboard thống kê trực quan**: Theo dõi tiến độ theo tiết và theo buổi của từng lớp học phần, phân bổ LT/TH, lịch coi thi và đồng giảng viên.
 - 🏷️ **Tự động nhận diện & Tùy chỉnh**: Phân loại LT/TH thông minh, từ điển viết tắt tên môn và Sao lưu/Khôi phục dữ liệu JSON toàn vẹn.
-- 🌐 **Đa ngôn ngữ & Chủ đề**: Hỗ trợ Tiếng Việt / English, Light/Dark Mode + 7 màu accent chuẩn tương phản WCAG 2.2 AA.
+- 🌐 **Đa ngôn ngữ & Chủ đề**: Hỗ trợ Tiếng Việt / English, Light/Dark Mode với bản sắc đơn nhất **Sapphire Ink (`#113377`)** đạt chuẩn tương phản WCAG 2.2 AA.
 
 ---
 
@@ -99,6 +99,10 @@ npm test
 
 # Kiểm tra Design System, TypeScript và build production
 npm run build
+
+# Kiểm thử trợ năng tự động (Playwright + axe-core WCAG 2.2 AA)
+npm run test:a11y:smoke
+npm run test:a11y
 ```
 
 ---
@@ -123,7 +127,7 @@ npm run build
 
 - **Core**: React 19, TypeScript 6, React Router 7, Zustand 5, i18next.
 - **Build & Test**: Vite 8, Rolldown, Vitest, ESLint.
-- **UI**: Tailwind CSS v4, Lucide Icons (*Compact Academic Utility* Design System).
+- **UI**: Tailwind CSS v4, Lucide Icons (*Minimal Academic Utility* — Design System vNext).
 - **PWA**: Zero-Dependency Service Worker (`public/sw.js`, CacheFirst App Shell + Atomic Precache + Share Target).
 
 ---

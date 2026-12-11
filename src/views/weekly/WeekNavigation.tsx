@@ -104,7 +104,7 @@ const WeekNavigation: React.FC<WeekNavigationProps> = ({ viewMode, onToggleViewM
                     aria-label={t('common.current')}
                     className={`flex items-center gap-2 h-11 px-4 rounded-control text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                         isCurrent
-                            ? 'bg-surface-subtle text-text-muted border border-border cursor-default'
+                            ? 'bg-surface-subtle text-text-secondary border border-border cursor-default'
                             : 'bg-brand-action text-brand-on-action hover:bg-brand-action-hover active:scale-95'
                     }`}
                 >

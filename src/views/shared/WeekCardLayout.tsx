@@ -50,7 +50,7 @@ const WeekCardLayout: React.FC<WeekTableLayoutProps> = ({ grouped, weekRange, no
                                 </h2>
                                 <span
                                     className={`text-xs font-medium font-num tabular-nums ${
-                                        isToday ? 'text-brand' : 'text-text-muted'
+                                        isToday ? 'text-brand' : 'text-text-secondary'
                                     }`}
                                 >
                                     {weekRange ? getDayDateString(weekRange, idx) : ''}

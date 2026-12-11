@@ -1,6 +1,6 @@
 # TdyTime Design & Architecture Entry Point
 
-Tài liệu này là **cổng điều hướng gốc (Root Entry Point)** cho nhà phát triển và AI coding agents làm việc trên **TdyTime** (`v2026.12.10` — **Design System vNext**).
+Tài liệu này là **cổng điều hướng gốc (Root Entry Point)** cho nhà phát triển và AI coding agents làm việc trên **TdyTime** (`v2026.12.11` — **Design System vNext**).
 
 Để đảm bảo không trùng lặp quy chuẩn giữa các tài liệu, hệ thống tài liệu của TdyTime được phân quyền thành **2 nguồn chuẩn (Canonical Sources)** độc lập và kiểm chứng trực tiếp bằng CI:
 
@@ -55,6 +55,7 @@ npm run check:design-system
 node scripts/check-i18n-parity.mjs
 npm test
 npm run build
+npm run test:a11y:smoke
 ```
 
-*Cập nhật lần cuối: 10/12/2026 (`Design System vNext — Minimal Academic Utility`)*
+*Cập nhật lần cuối: 11/12/2026 (`Design System vNext — Minimal Academic Utility`)*

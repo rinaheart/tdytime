@@ -355,7 +355,7 @@ const SettingsView: React.FC = () => {
                                 {data?.metadata && (
                                     <div className="p-3 rounded-control bg-surface-subtle border border-border text-xs space-y-1">
                                         <div className="flex items-center justify-between gap-2">
-                                            <span className="text-text-muted font-medium">
+                                            <span className="text-text-secondary font-medium">
                                                 {t('report.teacher', 'Giảng viên')}:
                                             </span>
                                             <span className="font-bold text-text-primary truncate">
@@ -363,7 +363,7 @@ const SettingsView: React.FC = () => {
                                             </span>
                                         </div>
                                         <div className="flex items-center justify-between gap-2">
-                                            <span className="text-text-muted font-medium">
+                                            <span className="text-text-secondary font-medium">
                                                 {t('nav.semester', 'Học kỳ')}:
                                             </span>
                                             <span className="font-semibold text-text-secondary font-mono text-[11px]">
@@ -567,9 +567,9 @@ const SettingsView: React.FC = () => {
                                     <Clock size={18} />
                                 </div>
                                 <div className="min-w-0">
-                                    <h3 className="text-sm font-bold text-text-primary truncate">
+                                    <h2 className="text-sm font-bold text-text-primary truncate">
                                         {t('about.periodStandards', 'Quy chuẩn thời gian tiết giảng')}
-                                    </h3>
+                                    </h2>
                                     <p className="text-xs text-text-secondary truncate mt-0.5">
                                         {t('about.note')}
                                     </p>
@@ -592,9 +592,9 @@ const SettingsView: React.FC = () => {
                                     <Sparkles size={18} />
                                 </div>
                                 <div className="min-w-0">
-                                    <h3 className="text-sm font-bold text-text-primary truncate">
+                                    <h2 className="text-sm font-bold text-text-primary truncate">
                                         {t('about.changelog', 'Changelog')} (v{APP_VERSION})
-                                    </h3>
+                                    </h2>
                                     <p className="text-xs text-text-secondary truncate mt-0.5">
                                         {t('about.description')}
                                     </p>
@@ -667,12 +667,12 @@ const SettingsView: React.FC = () => {
                                     <Clock size={20} />
                                 </div>
                                 <div>
-                                    <h3
+                                    <h2
                                         id="period-standards-modal-title"
                                         className="font-bold text-text-primary leading-tight"
                                     >
                                         {t('about.periodStandards', 'Quy chuẩn thời gian tiết giảng')}
-                                    </h3>
+                                    </h2>
                                 </div>
                             </div>
                             <button
@@ -685,7 +685,10 @@ const SettingsView: React.FC = () => {
                             </button>
                         </div>
 
-                        <div className="flex-1 overflow-y-auto p-5 custom-scrollbar">
+                        <div
+                            tabIndex={0}
+                            className="flex-1 overflow-y-auto p-5 custom-scrollbar focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+                        >
                             <PeriodStandardsCard />
                         </div>
 
@@ -720,12 +723,12 @@ const SettingsView: React.FC = () => {
                                     <Sparkles size={20} />
                                 </div>
                                 <div>
-                                    <h3
+                                    <h2
                                         id="changelog-modal-title"
                                         className="font-bold text-text-primary leading-tight"
                                     >
                                         {t('about.changelog', 'Changelog')}
-                                    </h3>
+                                    </h2>
                                 </div>
                             </div>
                             <button
@@ -738,7 +741,10 @@ const SettingsView: React.FC = () => {
                             </button>
                         </div>
 
-                        <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar">
+                        <div
+                            tabIndex={0}
+                            className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+                        >
                             {Array.isArray(changelogItems) &&
                                 changelogItems.map((ver, idx) => (
                                     <div

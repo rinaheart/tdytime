@@ -97,7 +97,7 @@ describe('SettingsView — Segmented Bento Hub & Clear Cache Verification', () =
 
         // 2) CourseTypeCard: Toggle course type from LT to TH
         const thBtn = screen.getByRole('button', {
-            name: /Chọn Thực hành \(TH\) cho Hóa sinh lâm sàng nâng cao/i,
+            name: /TH — Thực hành cho Hóa sinh lâm sàng nâng cao/i,
         });
         fireEvent.click(thBtn);
         expect(thBtn.getAttribute('aria-pressed')).toBe('true');

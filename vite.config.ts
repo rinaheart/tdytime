@@ -271,7 +271,7 @@ self.addEventListener('activate', (event) => {
         environment: 'jsdom',
         setupFiles: ['./src/setupTests.ts'],
         globals: true,
-        exclude: ['**/node_modules/**', '**/dist/**', '**/archive/**'],
+        exclude: ['**/node_modules/**', '**/dist/**', '**/archive/**', '**/tests/accessibility/**'],
     },
     };
 });

@@ -43,9 +43,7 @@ const ExamRow = React.memo(function ExamRow({
     const isOngoing = session.status === 'ongoing';
     return (
         <div
-            className={`flex flex-col py-2.5 min-h-[52px] ${
-                session.status === 'past' ? 'opacity-50' : ''
-            }`}
+            className="flex flex-col py-2.5 min-h-[52px]"
             role="article"
         >
             <div className="flex items-center gap-3">
@@ -54,7 +52,7 @@ const ExamRow = React.memo(function ExamRow({
                         <span
                             className={`relative w-7 h-7 rounded-full flex items-center justify-center font-bold text-[12px] font-num ${
                                 isOngoing
-                                    ? 'bg-brand-action text-brand-on-action animate-pulse ring-2 ring-brand ring-offset-2 ring-offset-surface'
+                                    ? 'bg-brand-action text-brand-on-action ring-2 ring-brand ring-offset-2 ring-offset-surface'
                                     : 'bg-brand-subtle text-brand border border-brand-200 dark:border-brand-400/30'
                             }`}
                         >
@@ -70,7 +68,7 @@ const ExamRow = React.memo(function ExamRow({
                             )}
                         </span>
                     ) : (
-                        <span className="text-[12px] font-bold text-text-muted font-num">
+                        <span className="text-[12px] font-bold text-text-secondary font-num">
                             {String(globalIndex).padStart(2, '0')}.
                         </span>
                     )}
@@ -126,8 +124,8 @@ const CompletedExamRow = React.memo(function CompletedExamRow({
     session: ExamSessionWithStatus;
 }) {
     return (
-        <div className="flex items-center gap-3 py-2 text-sm opacity-75 hover:opacity-100 transition-opacity">
-            <div className="w-7 text-center shrink-0 text-xs font-bold text-text-muted font-num">
+        <div className="flex items-center gap-3 py-2 text-sm">
+            <div className="w-7 text-center shrink-0 text-xs font-bold text-text-secondary font-num">
                 {String(session.globalIndex).padStart(2, '0')}
             </div>
             <div className="flex-1 min-w-0">
@@ -139,8 +137,8 @@ const CompletedExamRow = React.memo(function CompletedExamRow({
                 </span>
             </div>
             <div className={RIGHT_COL_CLASS}>
-                <span className={`${TIME_COL_CLASS} text-text-muted`}>{session.timeStr}</span>
-                <span className="text-xs uppercase font-bold text-text-muted leading-none">
+                <span className={`${TIME_COL_CLASS} text-text-secondary`}>{session.timeStr}</span>
+                <span className="text-xs uppercase font-bold text-text-secondary leading-none">
                     {session.room}
                 </span>
             </div>

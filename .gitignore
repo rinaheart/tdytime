@@ -66,6 +66,8 @@ tests/**/bundle-stats.json
 tests/production-readiness/
 tests/release-validation/execute-validation.mjs
 tests/ui-audit/StatsDesignShowcase.tsx
+tests/accessibility/reports/*
+!tests/accessibility/reports/.gitkeep
 
 # ============================================================================
 # 6. AI Studio, Agent Session Logs & Patch/Bundle Dumps

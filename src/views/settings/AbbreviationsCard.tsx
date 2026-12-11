@@ -135,6 +135,7 @@ const AbbreviationsCard: React.FC<AbbreviationsCardProps> = ({
                             type="search"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
+                            aria-label={t('filter.searchPlaceholder', 'Tìm tên hoặc mã học phần...')}
                             placeholder={t('filter.searchPlaceholder', 'Tìm tên hoặc mã học phần...')}
                             className="w-full pl-8 pr-3 py-1.5 text-xs bg-surface-subtle border border-border rounded-control text-text-primary focus:ring-2 focus:ring-focus outline-none"
                         />
@@ -157,7 +158,7 @@ const AbbreviationsCard: React.FC<AbbreviationsCardProps> = ({
                             >
                                 {course.name}
                             </label>
-                            <span className="text-[11px] text-text-muted font-mono">
+                            <span className="text-[11px] text-text-secondary font-mono">
                                 {course.code}
                             </span>
                         </div>

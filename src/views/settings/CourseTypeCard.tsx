@@ -106,6 +106,7 @@ const CourseTypeCard: React.FC<CourseTypeCardProps> = ({
                             type="search"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
+                            aria-label={t('filter.searchPlaceholder', 'Tìm tên hoặc mã học phần...')}
                             placeholder={t('filter.searchPlaceholder', 'Tìm tên hoặc mã học phần...')}
                             className="w-full pl-8 pr-3 py-1.5 text-xs bg-surface-subtle border border-border rounded-control text-text-primary focus:ring-2 focus:ring-focus outline-none"
                         />
@@ -132,7 +133,7 @@ const CourseTypeCard: React.FC<CourseTypeCardProps> = ({
                                 >
                                     {course.name}
                                 </span>
-                                <span className="text-[11px] text-text-muted font-mono">
+                                <span className="text-[11px] text-text-secondary font-mono">
                                     {course.code}
                                     {course.classes?.length ? ` · ${course.classes.join(', ')}` : ''}
                                     {course.groups?.length ? ` (${course.groups.join(', ')})` : ''}
@@ -147,9 +148,9 @@ const CourseTypeCard: React.FC<CourseTypeCardProps> = ({
                                 <button
                                     type="button"
                                     aria-pressed={isLT}
-                                    aria-label={`Chọn Lý thuyết (LT) cho ${course.name}`}
+                                    aria-label={`LT — Lý thuyết cho ${course.name}`}
                                     onClick={() => setCourseType(course.code, CourseType.LT)}
-                                    className={`min-w-[42px] h-7 px-2.5 rounded-[8px] text-[11px] font-bold transition-colors cursor-pointer ${
+                                    className={`min-w-[42px] h-7 px-2.5 rounded-[8px] text-[11px] font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                                         isLT
                                             ? 'bg-brand-action text-brand-on-action'
                                             : 'text-text-secondary hover:text-text-primary'
@@ -160,9 +161,9 @@ const CourseTypeCard: React.FC<CourseTypeCardProps> = ({
                                 <button
                                     type="button"
                                     aria-pressed={isTH}
-                                    aria-label={`Chọn Thực hành (TH) cho ${course.name}`}
+                                    aria-label={`TH — Thực hành cho ${course.name}`}
                                     onClick={() => setCourseType(course.code, CourseType.TH)}
-                                    className={`min-w-[42px] h-7 px-2.5 rounded-[8px] text-[11px] font-bold transition-colors cursor-pointer ${
+                                    className={`min-w-[42px] h-7 px-2.5 rounded-[8px] text-[11px] font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                                         isTH
                                             ? 'bg-slate-600 text-white'
                                             : 'text-text-secondary hover:text-text-primary'

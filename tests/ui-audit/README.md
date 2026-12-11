@@ -1,26 +1,19 @@
 # Báo Cáo Kiểm Toán & Tối Ưu Hóa — Thẻ Thống Kê (`StatisticsView`)
 
-Tài liệu này lưu trữ toàn bộ minh chứng thiết kế (UI/UX mockups), ảnh chụp màn hình thực tế (Mobile & Desktop, Light & Dark Mode), phương pháp đo kiểm hiệu năng, kết quả kiểm thử đơn vị (Unit Tests) và kiểm toán Responsive/Accessibility cho kiến trúc **Option 1 ("Segmented Focus")** của `StatisticsView`.
+Tài liệu này lưu trữ biên bản kiểm toán lịch sử, phương pháp đo kiểm hiệu năng và kết quả kiểm thử đơn vị cho kiến trúc **Option 1 ("Segmented Focus")** của `StatisticsView`.
+
+> **Lưu ý kiểm thử trợ năng hiện hành**: Việc kiểm thử trợ năng tự động WCAG 2.2 AA cho toàn bộ ứng dụng (7 màn hình, trạng thái tương tác, Light/Dark Mode và 7 kích thước màn hình) được duy trì liên tục tại [`tests/accessibility/`](../accessibility/) thông qua `npm run test:a11y:smoke` và `npm run test:a11y`.
 
 ---
 
 ## 1. Cấu trúc thư mục `/tests/ui-audit/`
 
-- **`mockups/`** *(Giữ nguyên bản gốc)*:
-  - `option1-segmented-mobile.jpg`: Mockup Phương án 1 — Segmented Focus (Đã chọn triển khai).
-  - `option2-bento-mobile.jpg`: Mockup Phương án 2 — Compact Bento Grid.
-  - `option3-accordion-mobile.jpg`: Mockup Phương án 3 — Progressive Disclosure.
-- **`screenshots/`** *(Ảnh chụp thực tế từ trình duyệt Chromium)*:
-  - `option1-live-mobile-tab1-overview.png`: Tab 1 (`Tổng quan`) trên Mobile (`390×844`, Light Mode).
-  - `option1-live-mobile-tab2-trends.png`: Tab 2 (`Xu hướng`) trên Mobile (`390×844`, Light Mode).
-  - `option1-live-mobile-tab3-details.png`: Tab 3 (`Lớp & Phòng`) trên Mobile (`390×844`, Light Mode).
-  - `option1-live-desktop-tab1-overview.png`: Tab 1 (`Tổng quan`) trên Desktop (`1024×768`, Light Mode).
-  - `option1-live-desktop-tab2-trends.png`: Tab 2 (`Xu hướng`) trên Desktop (`1024×768`, Light Mode).
-  - `option1-live-desktop-tab3-details.png`: Tab 3 (`Lớp & Phòng`) trên Desktop (`1024×768`, Light Mode).
-  - `option1-live-mobile-tab1-dark.png`: Tab 1 (`Tổng quan`) trên Mobile (`390×844`, Dark Mode).
+Các tệp hiện đang được theo dõi (tracked) trong repository:
+
+- **`README.md`**: Biên bản tóm tắt phương pháp đo kiểm hiệu năng CPU, DOM/runtime và các hạng mục đã khắc phục trong đợt kiểm toán `StatisticsView`.
 - **`stats-performance.test.ts`**: Bộ kiểm thử Vitest kiểm chứng tính tương đương dữ liệu (10 nhóm kịch bản nghiệp vụ & edge cases) và microbenchmark CPU (Warm-up + 30 lượt độc lập).
-- **`browser-audit-report.json`**: Kết quả đo đạc tự động từ Chromium (Initial Render, Tab Switch Latency, Memory, Long Tasks, INP, DOM/SVG Nodes, Responsive 6 viewports & Accessibility).
-- **`StatsDesignShowcase.tsx`**: Component prototype tương tác phục vụ đối chiếu thiết kế.
+
+*(Ghi chú lưu trữ: Các tạo phẩm nhị phân/cục bộ sinh ra trong đợt kiểm toán ban đầu như ảnh mockup, ảnh chụp màn hình `screenshots/`, `browser-audit-report.json` và prototype tạm `StatsDesignShowcase.tsx` đã được gỡ khỏi cây mã nguồn hoặc loại trừ qua `.gitignore` để giữ repository gọn nhẹ.)*
 
 ---
 

@@ -147,6 +147,7 @@ const PasteInput = React.memo(({ onCancel, onSubmit, isProcessing }: {
                 autoFocus
                 value={pastedContent}
                 onChange={(e) => setPastedContent(e.target.value)}
+                aria-label={t('app.pastePlaceholder')}
                 placeholder={t('app.pastePlaceholder')}
                 className="w-full h-[35vh] min-h-[180px] max-h-[450px] p-4 bg-surface border border-border rounded-container text-sm text-text-primary resize-none focus-visible:ring-2 focus-visible:ring-focus outline-none font-mono custom-scrollbar"
             />
@@ -580,7 +581,7 @@ const WelcomeView: React.FC = () => {
     );
 
     return (
-        <main className="min-h-dvh bg-background text-text-primary flex transition-colors duration-200">
+        <div className="min-h-dvh bg-background text-text-primary flex flex-col transition-colors duration-200">
             {/* Flat Header Bar matching AppLayout */}
             <header className="fixed top-0 left-0 right-0 z-40 h-12 md:h-14 bg-surface border-b border-border transition-colors">
                 <div className="flex items-center justify-between h-full px-3 md:px-6">
@@ -588,8 +589,9 @@ const WelcomeView: React.FC = () => {
                     <div className="flex items-center gap-2">
                         {data && (isForceUpload || importTrigger !== null) ? (
                             <button
+                                type="button"
                                 onClick={() => navigate('/today', { replace: true })}
-                                className="flex items-center gap-2 px-3 h-8 md:h-9 rounded-control hover:bg-surface-subtle text-text-secondary hover:text-text-primary font-medium text-sm transition-colors cursor-pointer"
+                                className="flex items-center gap-2 px-3 h-8 md:h-9 rounded-control hover:bg-surface-subtle text-text-secondary hover:text-text-primary font-medium text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                             >
                                 <ArrowLeft size={18} /> <span className="hidden sm:inline">{t('common.back')}</span>
                             </button>
@@ -603,16 +605,18 @@ const WelcomeView: React.FC = () => {
                     {/* Right: Actions — Globe → DarkMode */}
                     <div className="flex items-center gap-1">
                         <button
+                            type="button"
                             onClick={toggleLanguage}
-                            className="w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-control cursor-pointer hover:bg-surface-subtle text-text-secondary hover:text-text-primary transition-colors"
+                            className="w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-control cursor-pointer hover:bg-surface-subtle text-text-secondary hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                             aria-label={t('common.switchLanguage')}
                             title={i18n.language === 'vi' ? 'English' : 'Tiếng Việt'}
                         >
                             <Globe size={18} />
                         </button>
                         <button
+                            type="button"
                             onClick={toggleDarkMode}
-                            className="w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-control cursor-pointer hover:bg-surface-subtle text-text-secondary hover:text-text-primary transition-colors"
+                            className="w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-control cursor-pointer hover:bg-surface-subtle text-text-secondary hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                             aria-label={darkMode ? t('common.lightMode', 'Sáng') : t('common.darkMode', 'Tối')}
                             title={darkMode ? t('common.lightMode', 'Chế độ sáng') : t('common.darkMode', 'Chế độ tối')}
                         >
@@ -622,7 +626,7 @@ const WelcomeView: React.FC = () => {
                 </div>
             </header>
 
-            <div className="flex-1 flex flex-col items-center justify-start p-3 md:p-8 max-w-xl mx-auto w-full pt-[60px] md:pt-[88px]">
+            <main className="flex-1 flex flex-col items-center justify-start p-3 md:p-8 max-w-xl mx-auto w-full pt-[60px] md:pt-[88px]">
                 {/* Title Section */}
                 <div className="pt-1 pb-4 flex flex-col items-center text-center mb-6">
                     <svg
@@ -823,8 +827,8 @@ const WelcomeView: React.FC = () => {
                 <div className="pt-8 pb-4 text-center text-text-muted text-[11px]">
                     {t('common.copyright')}
                 </div>
-            </div>
-        </main>
+            </main>
+        </div>
     );
 };
 

@@ -84,7 +84,7 @@ const EmptyState: React.FC<EmptyStateProps> = ({ type, daysUntilStart, isWeekEmp
                     </div>
                 )}
 
-                <h3
+                <h2
                     className={`text-base font-semibold mb-0.5 ${
                         type === 'BEFORE_SEMESTER' && daysUntilStart != null && daysUntilStart <= 10
                             ? 'text-brand'
@@ -92,7 +92,7 @@ const EmptyState: React.FC<EmptyStateProps> = ({ type, daysUntilStart, isWeekEmp
                     }`}
                 >
                     <span>{config.title}</span>
-                </h3>
+                </h2>
 
                 {config.desc && (
                     <div className="mb-3 text-sm text-text-secondary mt-1 max-w-md">

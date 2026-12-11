@@ -12,17 +12,17 @@ Tài liệu này là đặc tả kỹ thuật cho toàn bộ hệ thống **Desi
 
 | Token (`tokens.css`) | Tailwind Utility | RGB Channels | Mã HEX | Vai trò trong vNext |
 | :--- | :--- | :---: | :---: | :--- |
-| **`--brand-50`** | `bg-brand-50`, `text-brand-50` | `240 245 254` | `#F0F5FE` | Nền nhấn nhẹ ở Light Mode (`--brand-subtle`). |
-| **`--brand-100`** | `bg-brand-100` | `222 232 252` | `#DEE8FC` | Sắc độ bậc 1 của biểu đồ nhiệt (`HeatmapChart` Light). |
-| **`--brand-200`** | `bg-brand-200` | `191 210 248` | `#BFD2F8` | Viền nhấn phụ nhẹ. |
-| **`--brand-300`** | `bg-brand-300` | `153 183 240` | `#99B7F0` | Sắc độ bậc 2 của biểu đồ nhiệt / cấu trúc giảng dạy. |
-| **`--brand-400`** | `bg-brand-400`, `text-brand-400` | `122 156 224` | `#7A9CE0` | **Dark Mode `--brand`, `--brand-chart` & `--focus`** (`6.81:1` vs `#111C2E`). |
+| **`--brand-50`** | `bg-brand-50`, `text-brand-50` | `240 244 250` | `#F0F4FA` | Nền nhấn nhẹ ở Light Mode (`--brand-subtle`). |
+| **`--brand-100`** | `bg-brand-100` | `220 229 245` | `#DCE5F5` | Sắc độ bậc 1 của biểu đồ nhiệt (`HeatmapChart` Light) & nền chọn. |
+| **`--brand-200`** | `bg-brand-200` | `188 206 235` | `#BCCEEB` | Viền nhấn phụ nhẹ. |
+| **`--brand-300`** | `bg-brand-300` | `153 182 229` | `#99B6E5` | Sắc độ bậc 2 của biểu đồ nhiệt / trạng thái hover thương hiệu ở Dark Mode (`--brand-hover`). |
+| **`--brand-400`** | `bg-brand-400`, `text-brand-400` | `122 156 224` | `#7A9CE0` | **Dark Mode `--brand`, `--brand-chart` & `--focus`** (`6.36:1` vs `#111C2E`, `6.89:1` vs `#0B1220`). |
 | **`--brand-500`** | `bg-brand-500`, `text-brand-500` | `43 82 158` | `#2B529E` | **Light Mode `--brand-chart`** & **Dark Mode `--brand-action-bg`** (`7.50:1` vs `#FFFFFF`). |
 | **`--brand-600`** | `bg-brand-600`, `text-brand-600` | `17 51 119` | `#113377` | **Màu thương hiệu gốc (`BRAND_HEX`)** — Light Mode `--brand`, `--brand-action-bg`, `--focus` (`12.40:1` vs `#FFFFFF`). |
-| **`--brand-700`** | `bg-brand-700` | `11 36 87` | `#0B2457` | **Light Mode `--brand-hover` & `--brand-action-hover`** (`15.27:1` vs `#FFFFFF`). |
-| **`--brand-800`** | `bg-brand-800` | `8 26 64` | `#081A40` | Sắc độ nền trầm. |
-| **`--brand-900`** | `bg-brand-900` | `6 19 46` | `#06132E` | **Dark Mode `--brand-subtle`** (`#113377` vs `#7A9CE0` đạt `6.92:1`). |
-| **`--brand-950`** | `bg-brand-950` | `3 10 26` | `#030A1A` | Sắc độ mực sâu nhất. |
+| **`--brand-700`** | `bg-brand-700` | `11 36 87` | `#0B2457` | **Light Mode `--brand-hover` & `--brand-action-hover`** (`15.46:1` vs `#FFFFFF`). |
+| **`--brand-800`** | `bg-brand-800` | `8 27 66` | `#081B42` | Sắc độ nền trầm. |
+| **`--brand-900`** | `bg-brand-900` | `5 18 46` | `#05122E` | Sắc độ bề mặt thương hiệu sâu nhất. |
+| **`--brand-950`** | `bg-brand-950` | `3 10 28` | `#030A1C` | Sắc độ mực sâu nhất. |
 
 ---
 
@@ -36,19 +36,21 @@ Chỉ duy trì 2 chế độ hiển thị: `:root` (Light Mode — mặc định
 | **`--surface`** | `bg-surface` | `255 255 255` (`#FFFFFF`) | `17 28 46` (`#111C2E`) | Bề mặt thẻ (`Card`, `SessionCard`), Header, Sidebar, BottomNav. |
 | **`--surface-subtle`** | `bg-surface-subtle` | `241 245 249` (`#F1F5F9`) | `22 34 53` (`#162235`) | Nền phụ cho thanh tab phân đoạn, ô bảng trống, hàng chẵn/lẻ. |
 | **`--surface-muted`** | `bg-surface-muted` | `226 232 240` (`#E2E8F0`) | `30 41 59` (`#1E293B`) | Nền khung xương tải (`Skeleton`) và thanh track tiến độ. |
-| **`--text-primary`** | `text-text-primary` | `15 23 42` (`#0F172A`) | `248 250 252` (`#F8FAFC`) | **19.12:1** (Light) / **16.51:1** (Dark) vs `--surface` ✅ |
-| **`--text-secondary`** | `text-text-secondary` | `71 85 105` (`#475569`) | `203 213 225` (`#CBD5E1`) | **7.58:1** (Light) / **11.57:1** (Dark) vs `--surface` ✅ |
-| **`--text-muted`** | `text-text-muted` | `100 116 139` (`#64748B`) | `148 163 184` (`#94A3B8`) | **4.76:1** (Light) / **6.62:1** (Dark) vs `--surface` ✅ |
+| **`--text-primary`** | `text-text-primary` | `15 23 42` (`#0F172A`) | `248 250 252` (`#F8FAFC`) | **17.85:1** (Light) / **16.43:1** (Dark) vs `--surface` ✅ |
+| **`--text-secondary`** | `text-text-secondary` | `71 85 105` (`#475569`) | `203 213 225` (`#CBD5E1`) | **7.58:1** (Light) / **11.57:1** (Dark) vs `--surface`; **6.83:1** vs `--surface-subtle` Light ✅ |
+| **`--text-muted`** | `text-text-muted` | `100 116 139` (`#64748B`) | `148 163 184` (`#94A3B8`) | **4.76:1** vs `--surface` / **4.55:1** vs `--background` (Light); **6.62:1** (Dark) ✅ *(Xem lưu ý bề mặt phụ bên dưới)* |
 | **`--text-disabled`** | `text-text-disabled` | `148 163 184` (`#94A3B8`) | `100 116 139` (`#64748B`) | Chỉ dùng cho trạng thái `disabled`. |
 | **`--border`** | `border-border` | `226 232 240` (`#E2E8F0`) | `41 54 74` (`#29364A`) | Đường viền `1px` phân tách thẻ và bảng dữ liệu. |
-| **`--border-strong`** | `border-border-strong` | `203 213 225` (`#CBD5E1`) | `51 65 85` (`#334155`) | Đường viền khi hover hoặc ô nhập liệu đang tương tác. |
-| **`--brand`** | `text-brand`, `border-brand` | `var(--brand-600)` (`#113377`) | `var(--brand-400)` (`#7A9CE0`) | **12.40:1** (Light) / **6.81:1** (Dark) vs `--surface` ✅ |
-| **`--brand-subtle`** | `bg-brand-subtle` | `var(--brand-50)` (`#F0F5FE`) | `var(--brand-900)` (`#06132E`) | Nền nhẹ cho tab active, huy hiệu `accent` và cột hôm nay. |
+| **`--border-strong`** | `border-border-strong` | `203 213 225` (`#CBD5E1`) | `71 85 105` (`#475569`) | Đường viền khi hover hoặc ô nhập liệu đang tương tác. |
+| **`--brand`** | `text-brand`, `border-brand` | `var(--brand-600)` (`#113377`) | `var(--brand-400)` (`#7A9CE0`) | **12.40:1** (Light) / **6.36:1** (Dark vs `#111C2E`, **6.89:1** vs `#0B1220`) ✅ |
+| **`--brand-subtle`** | `bg-brand-subtle` | `var(--brand-50)` (`#F0F4FA`) | `22 39 68` (`#162744`) | Nền nhẹ cho tab active, huy hiệu `accent` và cột hôm nay (`5.66:1` với `#7A9CE0` ở Dark Mode). |
 | **`--brand-action-bg`** | `bg-brand-action` | `var(--brand-600)` (`#113377`) | `var(--brand-500)` (`#2B529E`) | **12.40:1** (Light) / **7.50:1** (Dark) vs `--brand-on-action` (`#FFF`) ✅ |
-| **`--brand-action-hover`** | `hover:bg-brand-action-hover` | `var(--brand-700)` (`#0B2457`) | `var(--brand-600)` (`#113377`) | **15.27:1** (Light) / **12.40:1** (Dark) vs `--brand-on-action` (`#FFF`) ✅ |
+| **`--brand-action-hover`** | `hover:bg-brand-action-hover` | `var(--brand-700)` (`#0B2457`) | `var(--brand-600)` (`#113377`) | **15.46:1** (Light) / **12.40:1** (Dark) vs `--brand-on-action` (`#FFF`) ✅ |
 | **`--brand-on-action`** | `text-brand-on-action` | `255 255 255` (`#FFFFFF`) | `255 255 255` (`#FFFFFF`) | Chữ trắng trên nền nút chính `bg-brand-action`. |
 | **`--brand-chart`** | `bg-brand-chart`, `text-brand-chart` | `var(--brand-500)` (`#2B529E`) | `var(--brand-400)` (`#7A9CE0`) | Màu đơn sắc cho thanh tiến độ và toàn bộ biểu đồ thống kê. |
-| **`--focus`** | `focus-visible:ring-focus` | `var(--brand-600)` (`#113377`) | `var(--brand-400)` (`#7A9CE0`) | **11.55:1** (Light vs `#F8FAFC`) / **6.81:1** (Dark vs `#111C2E`) >= 3.0:1 SC 1.4.11 ✅ |
+| **`--focus`** | `focus-visible:ring-focus` | `var(--brand-600)` (`#113377`) | `var(--brand-400)` (`#7A9CE0`) | **11.83:1** (Light vs `#F8FAFC`, **12.40:1** vs `#FFFFFF`) / **6.36:1** (Dark vs `#111C2E`) >= 3.0:1 SC 1.4.11 ✅ |
+
+> **Quy tắc tương phản trên `--surface-subtle` (Kiểm chứng qua axe-core)**: Ở Light Mode, `--text-muted` (`#64748B`) đạt chuẩn `>= 4.5:1` trên `--surface` (`#FFFFFF`, `4.76:1`) và `--background` (`#F8FAFC`, `4.55:1`), nhưng chỉ đạt **`4.34:1`** trên `--surface-subtle` (`#F1F5F9`). Do đó, mọi văn bản đặt trên nền `bg-surface-subtle` bắt buộc dùng **`text-text-secondary`** (`#475569`, đạt **`6.83:1`**) hoặc `text-text-primary`.
 
 ---
 
@@ -56,12 +58,12 @@ Chỉ duy trì 2 chế độ hiển thị: `:root` (Light Mode — mặc định
 
 Màu trạng thái ngữ nghĩa phục vụ thông báo tiến độ, cảnh báo còn ít buổi, trùng lịch và trạng thái hệ thống:
 
-| Trạng thái | Text/Icon Token (`@theme inline`) | Surface Token (`tokens.css`) |Light RGB (`HEX`) | Dark RGB (`HEX`) |
+| Trạng thái | Text/Icon Token (`@theme inline`) | Surface Token (`tokens.css`) | Light RGB (`HEX`) | Dark RGB (`HEX`) |
 | :--- | :--- | :--- | :--- | :--- |
 | **Success / Live** | `--status-success` (`text-success`) | `--status-success-bg` (`bg-success-subtle`) | `21 128 61` (`#15803D`) | `74 222 128` (`#4ADE80`) |
 | **Warning** | `--status-warning` (`text-warning`) | `--status-warning-bg` (`bg-warning-subtle`) | `180 83 9` (`#B45309`) | `251 191 36` (`#FBBF24`) |
 | **Danger** | `--status-danger` (`text-danger`) | `--status-danger-bg` (`bg-danger-subtle`) | `185 28 28` (`#B91C1C`) | `248 113 113` (`#F87171`) |
-| **Info** | `--status-info` (`text-info`) | `--status-info-bg` (`bg-info-subtle`) | `29 78 216` (`#1D4ED8`) | `96 165 250` (`#60A5FA`) |
+| **Info** | `--status-info` (`text-info`) | `--status-info-bg` (`bg-info-subtle`) | `29 78 216` (`#1D4ED8`) | `122 156 224` (`#7A9CE0`) |
 
 ---
 
@@ -85,12 +87,12 @@ Khai báo tại `src/styles/tokens.css` và đấu nối trực tiếp tại `sr
 
 Định nghĩa nguồn tại `src/styles/tokens.css` với tiền tố `--tdy-radius-*` và `--tdy-shadow-*`, ánh xạ trong `@theme inline` tại `src/styles/global.css` để triệt tiêu hoàn toàn chu trình biến tự tham chiếu (`--x: var(--x)`):
 
-| Nguồn Token (`tokens.css`) | Giá trị | Đấu nối `@theme inline` (`global.css`) | Utility Class | Mục đích sử dụng chuẩn |
+| Nguồn Token (`tokens.css`) | Giá trị (Light / Dark) | Đấu nối `@theme inline` (`global.css`) | Utility Class | Mục đích sử dụng chuẩn |
 | :--- | :---: | :--- | :--- | :--- |
 | **`--tdy-radius-badge`** | `6px` | `--radius-badge: var(--tdy-radius-badge);` | `rounded-badge` | Huy hiệu (`Badge`), tag số lượng nhỏ. |
 | **`--tdy-radius-control`** | `8px` | `--radius-control: var(--tdy-radius-control);` | `rounded-control` | Nút bấm (`Button`), ô tìm kiếm (`FilterBar`), nút chuyển tab. |
 | **`--tdy-radius-container`** | `10px` | `--radius-container: var(--tdy-radius-container);` | `rounded-container` | Thẻ bề mặt chính (`Card`, `SessionCard`), bảng dữ liệu, khung accordion. |
 | **`--tdy-radius-dialog`** | `12px` | `--radius-dialog: var(--tdy-radius-dialog);` | `rounded-dialog` | Hộp thoại (`ConfirmModal`, `ScheduleDiffModal`, modal cài đặt). |
 | **`--tdy-shadow-card`** | `none` | `--shadow-card: var(--tdy-shadow-card);` | `shadow-card` | Thẻ phẳng hoàn toàn, phân tách bằng viền `1px border-border`. |
-| **`--tdy-shadow-dropdown`** | `0 4px 12px rgba(15, 23, 42, 0.08)` | `--shadow-dropdown: var(--tdy-shadow-dropdown);` | `shadow-dropdown` | Menu nổi và popover. |
-| **`--tdy-shadow-modal`** | `0 16px 40px rgba(15, 23, 42, 0.16)` | `--shadow-modal: var(--tdy-shadow-modal);` | `shadow-modal` | Hộp thoại modal (`ConfirmModal`, `ScheduleDiffModal`). |
+| **`--tdy-shadow-dropdown`** | `0 4px 12px rgba(15, 23, 42, 0.08)` / `0 4px 16px rgba(3, 10, 28, 0.45)` | `--shadow-dropdown: var(--tdy-shadow-dropdown);` | `shadow-dropdown` | Menu nổi và popover. |
+| **`--tdy-shadow-modal`** | `0 20px 60px rgba(15, 23, 42, 0.16)` / `0 20px 60px rgba(3, 10, 28, 0.6)` | `--shadow-modal: var(--tdy-shadow-modal);` | `shadow-modal` | Hộp thoại modal (`ConfirmModal`, `ScheduleDiffModal`). |

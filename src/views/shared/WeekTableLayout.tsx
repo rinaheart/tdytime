@@ -59,12 +59,18 @@ const WeekTableLayout: React.FC<WeekTableLayoutProps> = ({
                     : `rounded-container border ${isCurrent ? 'border-brand' : 'border-border'}`
             }`}
         >
-            <div className="overflow-x-auto w-full custom-scrollbar touch-auto" style={{ WebkitOverflowScrolling: 'touch' }}>
+            <div
+                tabIndex={0}
+                role="region"
+                aria-label={t('weekly.scheduleTable', 'Bảng thời khóa biểu theo tuần')}
+                className="overflow-x-auto w-full custom-scrollbar touch-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+                style={{ WebkitOverflowScrolling: 'touch' }}
+            >
                 <div className="min-w-[1000px]">
                     <table className="w-full border-collapse border-hidden table-fixed">
                         <thead>
                             <tr className="bg-surface-subtle">
-                                <th className="w-[72px] p-2 border-b border-r border-border text-[11px] font-semibold text-text-muted uppercase tracking-wider bg-surface-subtle sticky left-0 z-20">
+                                <th scope="col" className="w-[72px] p-2 border-b border-r border-border text-[11px] font-semibold text-text-secondary uppercase tracking-wider bg-surface-subtle sticky left-0 z-20">
                                     <span className="sr-only">Buổi</span>
                                 </th>
                                 {DAYS_OF_WEEK.map((day, idx) => {
@@ -74,6 +80,7 @@ const WeekTableLayout: React.FC<WeekTableLayoutProps> = ({
                                     return (
                                         <th
                                             key={`${weekRange}-${day}`}
+                                            scope="col"
                                             style={colStyle}
                                             className={`p-2.5 border border-border text-center transition-colors ${
                                                 isToday ? 'bg-brand-action text-brand-on-action' : ''
@@ -94,7 +101,7 @@ const WeekTableLayout: React.FC<WeekTableLayoutProps> = ({
                                                 </h2>
                                                 <p
                                                     className={`text-xs font-num font-semibold tabular-nums ${
-                                                        isToday ? 'text-brand-on-action' : 'text-text-muted'
+                                                        isToday ? 'text-brand-on-action' : 'text-text-secondary'
                                                     }`}
                                                 >
                                                     {weekRange ? getDayDateString(weekRange, idx) : '—'}
@@ -108,11 +115,11 @@ const WeekTableLayout: React.FC<WeekTableLayoutProps> = ({
                         <tbody className="divide-y divide-border">
                             {shifts.map((shift) => (
                                 <tr key={shift.key} className="hover:bg-surface-subtle/40 transition-colors">
-                                    <td className="w-[72px] p-2 border-b border-r border-border text-center bg-surface-subtle align-middle sticky left-0 z-20">
+                                    <th scope="row" className="w-[72px] p-2 border-b border-r border-border text-center bg-surface-subtle align-middle sticky left-0 z-20 font-normal">
                                         <span className="text-[11px] font-semibold uppercase tracking-wide text-text-secondary">
                                             {shift.fullLabel}
                                         </span>
-                                    </td>
+                                    </th>
                                     {DAYS_OF_WEEK.map((day, dayIdx) => {
                                         const isToday = isDayToday(dayIdx);
                                         const shiftSessions = grouped[dayIdx]?.[shift.key] || [];

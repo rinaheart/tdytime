@@ -31,16 +31,20 @@ jobs:
       - name: Build production PWA
         run: npm run build
 
-      - name: Verify Lighthouse Performance Budget Assertions
+      - name: Verify Lighthouse Performance & Accessibility Budget Assertions
         run: |
           node -e '
             const fs = require("fs");
             const lhrc = JSON.parse(fs.readFileSync("./lighthouserc.json", "utf8"));
             const assertions = lhrc?.ci?.assert?.assertions || {};
             const perf = assertions["categories:performance"];
+            const a11y = assertions["categories:accessibility"];
             const tbt = assertions["total-blocking-time"];
             if (!perf || perf[0] !== "error" || perf[1]?.minScore < 0.95) {
               throw new Error("CI Budget Violation: categories:performance must enforce minScore: 0.95");
+            }
+            if (!a11y || a11y[0] !== "error" || a11y[1]?.minScore < 0.95) {
+              throw new Error("CI Budget Violation: categories:accessibility must enforce minScore: 0.95");
             }
             if (!tbt || tbt[0] !== "error" || tbt[1]?.maxNumericValue > 150) {
               throw new Error("CI Budget Violation: total-blocking-time must enforce maxNumericValue: 150");
@@ -109,6 +113,7 @@ jobs:
               timestamp: new Date().toISOString(),
               budgets: {
                 performanceMinScore: 0.95,
+                accessibilityMinScore: 0.95,
                 totalBlockingTimeMaxMs: 150
               },
               medianMetrics: median,
@@ -122,9 +127,11 @@ jobs:
             const summaryFile = process.env.GITHUB_STEP_SUMMARY;
             if (summaryFile) {
               const perfPass = median.performance >= 95 ? "PASS" : "FAIL";
+              const a11yPass = median.accessibility >= 95 ? "PASS" : "FAIL";
+              const bpPass = median.bestPractices >= 95 ? "PASS" : "FAIL";
               const tbtPass = median.tbtMs <= 150 ? "PASS" : "FAIL";
               const md = [
-                "## Báo cáo Hiệu năng & Ngân sách TBT (TdyTime PWA)",
+                "## Báo cáo Hiệu năng, Trợ năng & Ngân sách TBT (TdyTime PWA)",
                 "",
                 `- **Commit**: \`${(process.env.GITHUB_SHA || "local").slice(0, 7)}\` | **Thời gian**: \`${reportPayload.timestamp}\``,
                 `- **Tổng dung lượng \`dist/assets/\`**: \`${totalAssetsKB} kB\``,
@@ -132,11 +139,12 @@ jobs:
                 "| Chỉ số (Metric) | Kết quả (Median) | Ngưỡng Ngân sách (Budget) | Trạng thái |",
                 "| :--- | ---: | ---: | :---: |",
                 `| **Performance Score** | **${median.performance} / 100** | \`>= 95 / 100\` (\`minScore: 0.95\`) | **${perfPass}** |`,
+                `| **Accessibility Score** | **${median.accessibility} / 100** | \`>= 95 / 100\` (\`minScore: 0.95\`) | **${a11yPass}** |`,
+                `| **Best Practices Score** | **${median.bestPractices} / 100** | \`>= 95 / 100\` (\`minScore: 0.95\`) | **${bpPass}** |`,
                 `| **Total Blocking Time (TBT)** | **${median.tbtMs} ms** | \`<= 150 ms\` (\`maxNumericValue: 150\`) | **${tbtPass}** |`,
                 `| First Contentful Paint (FCP) | ${median.fcpMs} ms | \`<= 1800 ms\` | INFO |`,
                 `| Largest Contentful Paint (LCP) | ${median.lcpMs} ms | \`<= 2500 ms\` | INFO |`,
                 `| Cumulative Layout Shift (CLS) | ${median.cls} | \`<= 0.1\` | INFO |`,
-                `| Accessibility / Best Practices | ${median.accessibility} / ${median.bestPractices} | \`>= 90\` | INFO |`,
                 ""
               ].join("\n");
               fs.appendFileSync(summaryFile, md);
