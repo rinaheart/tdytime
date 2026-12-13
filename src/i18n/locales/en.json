@@ -1087,7 +1087,7 @@
             "meta": "v{{version}} · Safari & PWA · Iframe-aware",
             "desc": "One unified shortcut: cleanly extracts the UMS timetable (including iframes), checks login expiry, copies to Clipboard, and asks whether to open Safari or your Home Screen PWA.",
             "icloudCta": "Get 1-Tap Shortcut (iCloud)",
-            "signedDownloadCta": "Download TdyTime-UMS.shortcut",
+            "signedDownloadCta": "Download TdyTime UMS Shortcut",
             "signedSecondaryCta": "Or download signed .shortcut file directly",
             "icloudHint": "Tap above → tap \"Get Shortcut\" → tap \"Add Shortcut\" on your iPhone/iPad.",
             "signedStepsTitle": "After tapping Download on iPhone/iPad:",

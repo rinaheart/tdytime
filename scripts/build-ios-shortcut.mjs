@@ -63,10 +63,12 @@ const run = () => {
 
         const bytes = readFileSync(resolvedSigned);
         const magic = bytes.subarray(0, 4).toString('ascii');
-        if (magic !== 'AEA1' || bytes.byteLength < 1024) {
+        const latin1 = bytes.toString('latin1');
+        const hasAppleCert = latin1.includes('Apple Root CA') || latin1.includes('Apple Certification Authority');
+        if (magic !== 'AEA1' || bytes.byteLength < 1024 || !hasAppleCert) {
             console.error(
-                `❌ Invalid Apple Shortcut signature container (magic="${magic}", bytes=${bytes.byteLength}). ` +
-                'Expected Apple Encrypted Archive header "AEA1" produced by `shortcuts sign --mode anyone` on macOS.'
+                `❌ Invalid Apple Shortcut signature container (magic="${magic}", bytes=${bytes.byteLength}, hasAppleCert=${hasAppleCert}). ` +
+                'Expected Apple Encrypted Archive ("AEA1") with a valid Apple certificate chain.'
             );
             process.exit(1);
         }

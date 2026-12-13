@@ -1086,7 +1086,7 @@
             "meta": "v{{version}} · Safari & PWA · Hỗ trợ iframe",
             "desc": "Chỉ cần cài 1 phím tắt duy nhất: tự trích xuất gọn bảng lịch UMS (kể cả iframe), kiểm tra hết phiên đăng nhập và hỏi mở trên Safari hay dùng PWA Màn hình chính.",
             "icloudCta": "Nhận phím tắt 1 chạm (iCloud)",
-            "signedDownloadCta": "Tải phím tắt TdyTime-UMS.shortcut",
+            "signedDownloadCta": "Tải phím tắt TdyTime UMS",
             "signedSecondaryCta": "Hoặc tải file .shortcut đã ký trực tiếp",
             "icloudHint": "Chạm nút trên → bấm \"Nhận phím tắt\" → chọn \"Thêm phím tắt\" trên iPhone/iPad.",
             "signedStepsTitle": "Sau khi chạm tải về trên iPhone/iPad:",

@@ -108,13 +108,13 @@ export const IosShortcutInstallPanel: React.FC<IosShortcutInstallPanelProps> = (
                     <a
                         href={distribution.primaryUrl}
                         download={distribution.fileName}
-                        className="w-full min-h-[48px] px-4 rounded-control bg-brand-action hover:bg-brand-action-hover text-brand-on-action text-sm font-bold flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                        className="w-full min-h-[48px] px-4 rounded-control bg-brand-action hover:bg-brand-action-hover text-brand-on-action text-sm font-bold flex items-center justify-center gap-2 whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                     >
                         <Download size={17} className="shrink-0" />
                         <span>
                             {t(
                                 'mobileImport.iosQuickInstall.signedDownloadCta',
-                                'Tải phím tắt TdyTime-UMS.shortcut'
+                                'Tải phím tắt TdyTime UMS'
                             )}
                         </span>
                     </a>

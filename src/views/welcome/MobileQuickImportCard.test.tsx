@@ -226,7 +226,7 @@ describe('MobileQuickImportCard & WelcomeView mobile import triggers', () => {
 
         fireEvent.click(screen.getByRole('tab', { name: /iOS \(Apple Shortcuts\)/i }));
 
-        const downloadLink = screen.getByRole('link', { name: /Tải phím tắt TdyTime-UMS\.shortcut|Download TdyTime-UMS\.shortcut/i });
+        const downloadLink = screen.getByRole('link', { name: /Tải phím tắt TdyTime UMS|Download TdyTime UMS Shortcut/i });
         expect(downloadLink.getAttribute('href')).toBe('/shortcuts/TdyTime-UMS.shortcut');
         expect(downloadLink.getAttribute('download')).toBe('TdyTime-UMS.shortcut');
     });

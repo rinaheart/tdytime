@@ -198,14 +198,14 @@ describe('iosShortcut.service', () => {
         expect(ignoredBadEnv.mode).toBe('signed-file');
     });
 
-    it('enforces pinned SHAs in sign-ios-shortcut.yml and application/x-shortcut MIME headers in Vercel & Cloudflare configs', () => {
+    it('enforces pinned SHAs in sign-ios-shortcut.yml (headless HubSign), application/x-shortcut MIME headers, and verified AEA1 signed artifact parity', () => {
         const workflowPath = resolve(ROOT_DIR, '.github/workflows/sign-ios-shortcut.yml');
         expect(existsSync(workflowPath)).toBe(true);
         const yaml = readFileSync(workflowPath, 'utf-8');
-        expect(yaml).toContain('runs-on: macos-latest');
-        expect(yaml).toContain('plutil -convert binary1');
-        expect(yaml).toContain('shortcuts sign --mode anyone');
+        expect(yaml).toContain('runs-on: ubuntu-latest');
+        expect(yaml).toContain('https://hubsign.routinehub.services/sign');
         expect(yaml).toContain('--finalize-signed');
+        expect(yaml).not.toContain('shortcuts sign --mode anyone');
 
         const usesMatches = Array.from(yaml.matchAll(/uses:\s*([^\s#]+)/g)).map((m) => m[1]);
         expect(usesMatches.length).toBeGreaterThan(0);
@@ -217,5 +217,19 @@ describe('iosShortcut.service', () => {
         const cfHeaders = readFileSync(resolve(ROOT_DIR, 'public/_headers'), 'utf-8');
         expect(vercelConfig).toContain('application/x-shortcut');
         expect(cfHeaders).toContain('application/x-shortcut');
+
+        // Verify committed signed .shortcut binary and manifest.json integrity
+        const signedPath = resolve(ROOT_DIR, 'public/shortcuts/TdyTime-UMS.shortcut');
+        const manifestPath = resolve(ROOT_DIR, 'public/shortcuts/manifest.json');
+        expect(existsSync(signedPath)).toBe(true);
+        expect(existsSync(manifestPath)).toBe(true);
+
+        const signedBytes = readFileSync(signedPath);
+        expect(signedBytes.subarray(0, 4).toString('ascii')).toBe('AEA1');
+        expect(signedBytes.toString('latin1')).toContain('Apple Root CA');
+
+        const manifest = parseIosShortcutManifest(JSON.parse(readFileSync(manifestPath, 'utf-8')));
+        expect(manifest?.signed).toBe(true);
+        expect(manifest?.sha256).toMatch(/^[0-9a-f]{64}$/);
     });
 });

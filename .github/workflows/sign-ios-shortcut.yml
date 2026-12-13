@@ -24,8 +24,8 @@ permissions:
 
 jobs:
   build-and-sign-shortcut:
-    name: Compile & Cryptographically Sign TdyTime-UMS.shortcut (macOS)
-    runs-on: macos-latest
+    name: Compile & Cryptographically Sign TdyTime-UMS.shortcut
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
@@ -41,14 +41,26 @@ jobs:
         run: |
           node scripts/build-ios-shortcut.mjs --out dist-shortcuts/TdyTime-UMS.xml.shortcut --origin https://time.tdy.io.vn
 
-      - name: Convert XML plist to binary plist and sign with Apple Shortcuts CLI
+      - name: Sign Apple Shortcut via RoutineHub HubSign (headless CI compatible, no iCloud login required)
         run: |
-          plutil -lint dist-shortcuts/TdyTime-UMS.xml.shortcut
-          plutil -convert binary1 dist-shortcuts/TdyTime-UMS.xml.shortcut -o dist-shortcuts/TdyTime-UMS.bin.shortcut
+          node -e '
+            const fs = require("node:fs");
+            const xml = fs.readFileSync("dist-shortcuts/TdyTime-UMS.xml.shortcut", "utf8");
+            fs.writeFileSync("dist-shortcuts/hubsign-payload.json", JSON.stringify({
+              shortcutName: "TdyTime UMS",
+              shortcut: xml,
+            }));
+          '
           mkdir -p public/shortcuts
-          shortcuts sign --mode anyone --input dist-shortcuts/TdyTime-UMS.bin.shortcut --output public/shortcuts/TdyTime-UMS.shortcut
+          curl --fail-with-body --retry 3 --retry-delay 3 -sS \
+            -X POST https://hubsign.routinehub.services/sign \
+            -H "Content-Type: application/json" \
+            -H "Origin: https://routinehub.co" \
+            -H "Referer: https://routinehub.co/" \
+            --data-binary @dist-shortcuts/hubsign-payload.json \
+            -o public/shortcuts/TdyTime-UMS.shortcut
 
-      - name: Verify Apple AEA1 cryptographic signature and update manifest
+      - name: Verify Apple AEA1 cryptographic signature & certificate chain and update manifest
         env:
           INPUT_ICLOUD_URL: ${{ github.event.inputs.icloud_url }}
         run: |
@@ -76,6 +88,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "No shortcut binary or manifest changes to commit."
           else
-            git commit -m "chore(ios): sign TdyTime-UMS.shortcut via macOS shortcuts CLI [skip ci]"
+            git commit -m "chore(ios): sign TdyTime-UMS.shortcut (AEA1 verified) [skip ci]"
             git push
           fi
