@@ -107,6 +107,25 @@ describe('MobileQuickImportCard & WelcomeView mobile import triggers', () => {
         expect(copied).toContain(BOOKMARKLET_PAYLOAD_TYPE);
     });
 
+    it('renders a 1-second draggable desktop Bookmarklet link with javascript: href, clean "TdyTime" title, and drag-hint on click', () => {
+        render(<MobileQuickImportCard onImportContent={vi.fn()} />);
+
+        const dragLink = screen.getByRole('link', {
+            name: /TdyTime — Kéo thả lên thanh Dấu trang|TdyTime — Drag to Bookmarks Bar/i,
+        });
+        expect(dragLink.getAttribute('draggable')).toBe('true');
+        expect(dragLink.textContent?.trim()).toBe('TdyTime');
+
+        const href = dragLink.getAttribute('href') || '';
+        expect(href.startsWith('javascript:(function(){')).toBe(true);
+        expect(href).toContain(BOOKMARKLET_PAYLOAD_TYPE);
+
+        // Clicking instead of dragging should prevent navigation and show inline guidance
+        const notPrevented = fireEvent.click(dragLink);
+        expect(notPrevented).toBe(false);
+        expect(screen.getByRole('alert').textContent).toMatch(/Thanh Dấu trang|Bookmarks Bar/i);
+    });
+
     it('reads clipboard and invokes onImportContent on 1-tap Paste button', async () => {
         const readText = vi.fn().mockResolvedValue('<html>mock schedule</html>');
         Object.defineProperty(navigator, 'clipboard', {
@@ -156,11 +175,25 @@ describe('MobileQuickImportCard & WelcomeView mobile import triggers', () => {
 
         render(<MobileQuickImportCard onImportContent={vi.fn()} iosShortcutManifest={null} />);
 
-        fireEvent.click(
-            screen.getByRole('button', { name: /Hướng dẫn cài đặt Bookmarklet|Bookmarklet & iOS Shortcut Setup Guide/i })
-        );
+        const guideToggle = screen.getByRole('button', {
+            name: /Hướng dẫn cài đặt Bookmarklet|Bookmarklet & iOS Shortcut Setup Guide/i,
+        });
+        expect(guideToggle.getAttribute('aria-expanded')).toBe('false');
+
+        fireEvent.click(guideToggle);
+        expect(guideToggle.getAttribute('aria-expanded')).toBe('true');
+
+        // Copy bookmarklet actions use flat secondary styling (never solid brand-action CTA)
+        const copyButtons = screen.getAllByRole('button', {
+            name: /Sao chép Bookmarklet 1 chạm|Copy 1-Tap Bookmarklet/i,
+        });
+        expect(copyButtons.length).toBeGreaterThanOrEqual(2);
+        for (const btn of copyButtons) {
+            expect(btn.className).not.toContain('bg-brand-action');
+        }
+
         // Bookmarklet tab is active by default on desktop
-        expect(screen.getByText(/Chrome Android/i)).toBeDefined();
+        expect(screen.getAllByText(/Chrome Android/i).length).toBeGreaterThan(0);
 
         // Switch to iOS Apple Shortcuts tab (manual disclosure auto-opens in pending-sign mode)
         fireEvent.click(screen.getByRole('tab', { name: /iOS \(Apple Shortcuts\)/i }));

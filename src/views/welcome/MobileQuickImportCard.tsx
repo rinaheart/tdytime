@@ -8,12 +8,13 @@
  * 3. 1-tap Clipboard Paste & Update CTA for instant import on any device.
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     Bookmark,
     ClipboardPaste,
-    Smartphone,
+    Copy,
+    GripVertical,
     Check,
     ChevronDown,
     ChevronUp,
@@ -65,6 +66,8 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
     const shortcutImportUrl = useMemo(() => buildIosShortcutImportUrl(), []);
     const isIosDevice = useMemo(() => detectMobilePlatform() === 'ios', []);
 
+    const bookmarkletAnchorRef = useRef<HTMLAnchorElement>(null);
+
     const [activeGuideTab, setActiveGuideTab] = useState<GuideTab>(() =>
         isIosDevice ? 'ios-shortcut' : 'bookmarklet'
     );
@@ -73,6 +76,14 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
     const [isReadingClipboard, setIsReadingClipboard] = useState(false);
     const [inlineNotice, setInlineNotice] = useState<{ type: 'error' | 'info'; message: string } | null>(null);
     const [copiedTarget, setCopiedTarget] = useState<'bookmarklet' | 'js' | 'url' | null>(null);
+
+    // Attach javascript: URL via DOM ref so browsers support native drag-to-bookmarks-bar
+    // without triggering React 19's JSX javascript: URL security warning.
+    useEffect(() => {
+        const anchor = bookmarkletAnchorRef.current;
+        if (!anchor) return;
+        anchor.setAttribute('href', bookmarkletCode);
+    }, [bookmarkletCode, highlightClipboard]);
 
     useEffect(() => {
         if (iosShortcutManifest !== undefined) return;
@@ -150,139 +161,189 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
     return (
         <section
             aria-label={t('mobileImport.sectionLabel', 'Tải lịch trực tiếp từ web UMS')}
-            className={`w-full rounded-container border transition-colors ${
+            className={`w-full rounded-container border overflow-hidden transition-colors ${
                 highlightClipboard
-                    ? 'bg-brand-subtle border-brand'
+                    ? 'bg-brand-subtle border-brand p-3.5 sm:p-4'
                     : 'bg-surface border-border'
-            } p-4 sm:p-5 ${className}`}
+            } ${className}`}
         >
-            {/* Header */}
-            <div className="flex items-start gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-control bg-brand-subtle text-brand flex items-center justify-center shrink-0">
-                    <Smartphone size={19} strokeWidth={2.2} />
-                </div>
-                <div className="min-w-0">
-                    <h2 className="text-sm font-bold text-text-primary leading-snug">
-                        {highlightClipboard
-                            ? t('mobileImport.shortcutReadyTitle', 'Sẵn sàng cập nhật từ Phím tắt')
-                            : t('mobileImport.title', 'Tải lịch trực tiếp từ web UMS')}
-                    </h2>
-                    <p className="text-xs text-text-secondary mt-0.5 leading-relaxed">
-                        {highlightClipboard
-                            ? t(
-                                  'mobileImport.shortcutReadyDesc',
-                                  'Chạm nút bên dưới để dán lịch UMS vừa sao chép và cập nhật ngay mà không cần chọn tệp.'
-                              )
-                            : t(
-                                  'mobileImport.subtitle',
-                                  'Dùng Bookmarklet 1 chạm (Android Chrome, iOS Safari, PC) hoặc Apple Shortcuts (iOS).'
-                              )}
-                    </p>
-                </div>
-            </div>
+            {highlightClipboard ? (
+                <>
+                    {/* Promoted iOS Shortcut Return Flow */}
+                    <div className="min-w-0">
+                        <h2 className="text-xs font-semibold text-text-primary leading-snug">
+                            {t('mobileImport.shortcutReadyTitle', 'Sẵn sàng cập nhật từ Phím tắt')}
+                        </h2>
+                        <p className="text-xs text-text-secondary mt-0.5 leading-relaxed">
+                            {t(
+                                'mobileImport.shortcutReadyDesc',
+                                'Chạm nút bên dưới để dán lịch UMS vừa sao chép và cập nhật ngay mà không cần chọn tệp.'
+                            )}
+                        </p>
+                    </div>
 
-            {/* Inline status / error notice */}
-            {inlineNotice && (
-                <div
-                    role="alert"
-                    className={`mt-3 p-3 rounded-control text-xs font-medium border border-border ${
-                        inlineNotice.type === 'error'
-                            ? 'bg-danger-subtle text-danger'
-                            : 'bg-warning-subtle text-warning'
-                    }`}
-                >
-                    {inlineNotice.message}
-                </div>
-            )}
+                    {inlineNotice && (
+                        <div
+                            role="alert"
+                            className={`mt-2.5 p-2.5 rounded-control text-xs font-medium border border-border ${
+                                inlineNotice.type === 'error'
+                                    ? 'bg-danger-subtle text-danger'
+                                    : 'bg-warning-subtle text-warning'
+                            }`}
+                        >
+                            {inlineNotice.message}
+                        </div>
+                    )}
 
-            {/* Primary thumb-friendly actions (48px height) */}
-            <div className="mt-3.5 flex flex-col sm:flex-row gap-2">
-                {highlightClipboard ? (
-                    <button
-                        type="button"
-                        onClick={handleClipboardImport}
-                        disabled={busy}
-                        className="w-full sm:flex-1 h-12 px-4 rounded-control bg-brand-action hover:bg-brand-action-hover disabled:opacity-50 text-brand-on-action text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                    >
-                        {busy ? <RefreshCw size={16} className="animate-spin" /> : <ClipboardPaste size={17} />}
-                        <span>
-                            {busy
-                                ? t('mobileImport.readingClipboard', 'Đang đọc lịch từ Clipboard...')
-                                : t('mobileImport.pasteButton', 'Dán mã HTML từ Clipboard')}
-                        </span>
-                    </button>
-                ) : (
-                    <button
-                        type="button"
-                        onClick={() => handleCopySnippet('bookmarklet', bookmarkletCode)}
-                        className="w-full sm:flex-1 h-12 px-4 rounded-control bg-brand-action hover:bg-brand-action-hover text-brand-on-action text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                    >
-                        {copiedTarget === 'bookmarklet' ? <Check size={17} /> : <Bookmark size={17} />}
-                        <span>
-                            {copiedTarget === 'bookmarklet'
-                                ? t('mobileImport.bookmarkletCopied', 'Đã chép mã Bookmarklet!')
-                                : t('mobileImport.copyBookmarkletBtn', 'Sao chép Bookmarklet 1 chạm')}
-                        </span>
-                    </button>
-                )}
+                    <div className="mt-2.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={handleClipboardImport}
+                            disabled={busy}
+                            className="w-full sm:flex-1 h-12 px-4 rounded-control bg-brand-action hover:bg-brand-action-hover disabled:opacity-50 text-brand-on-action text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                        >
+                            {busy ? <RefreshCw size={16} className="animate-spin" /> : <ClipboardPaste size={17} />}
+                            <span>
+                                {busy
+                                    ? t('mobileImport.readingClipboard', 'Đang đọc lịch từ Clipboard...')
+                                    : t('mobileImport.pasteButton', 'Dán mã HTML từ Clipboard')}
+                            </span>
+                        </button>
 
-                {(highlightClipboard || !hideClipboardButton) && (
-                    <button
-                        type="button"
-                        onClick={highlightClipboard ? () => setIsGuideOpen((prev) => !prev) : handleClipboardImport}
-                        disabled={!highlightClipboard && busy}
-                        className="w-full sm:w-auto min-h-[48px] px-4 rounded-control bg-surface-subtle hover:bg-border/40 border border-border disabled:opacity-50 text-text-primary text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                    >
-                        {highlightClipboard ? (
-                            <>
-                                <Bookmark size={15} />
-                                <span>{t('mobileImport.guideToggle', 'Hướng dẫn cài đặt')}</span>
-                                {isGuideOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-                            </>
-                        ) : (
-                            <>
-                                {busy ? <RefreshCw size={15} className="animate-spin" /> : <ClipboardPaste size={15} />}
+                        <button
+                            type="button"
+                            onClick={() => setIsGuideOpen((prev) => !prev)}
+                            className="w-full sm:w-auto min-h-[44px] px-3.5 rounded-control bg-surface-subtle hover:bg-border/40 border border-border text-text-primary text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                        >
+                            <Bookmark size={14} />
+                            <span>{t('mobileImport.guideToggle', 'Hướng dẫn cài đặt')}</span>
+                            {isGuideOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                        </button>
+                    </div>
+                </>
+            ) : (
+                <>
+                    {/* Desktop Quick Bar (hidden on mobile so mobile stays a single collapsed accordion row) */}
+                    <div className="hidden sm:block px-4 pt-3.5 pb-3 border-b border-border">
+                        <h2 className="text-xs font-semibold text-text-primary leading-snug">
+                            {t('mobileImport.title', 'Tải lịch trực tiếp từ web UMS')}
+                        </h2>
+
+                        {inlineNotice && (
+                            <div
+                                role="alert"
+                                className={`mt-2.5 p-2.5 rounded-control text-xs font-medium border border-border ${
+                                    inlineNotice.type === 'error'
+                                        ? 'bg-danger-subtle text-danger'
+                                        : 'bg-warning-subtle text-warning'
+                                }`}
+                            >
+                                {inlineNotice.message}
+                            </div>
+                        )}
+
+                        <div className="mt-2.5 flex items-center gap-2">
+                            {/* Desktop 1-Second Drag-and-Drop Bookmarklet (flat Cobalt-tinted, non-shouting) */}
+                            <a
+                                ref={bookmarkletAnchorRef}
+                                draggable={true}
+                                aria-label={t('mobileImport.dragBookmarkletAria', 'TdyTime — Kéo thả lên thanh Dấu trang')}
+                                title={t('mobileImport.dragBookmarkletTitle', 'Giữ chuột kéo thả lên Thanh Dấu trang (Bookmarks Bar)')}
+                                onDragStart={(e) => {
+                                    e.dataTransfer.setData('text/uri-list', bookmarkletCode);
+                                    e.dataTransfer.setData('text/plain', bookmarkletCode);
+                                    e.dataTransfer.effectAllowed = 'copyLink';
+                                }}
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    setInlineNotice({
+                                        type: 'info',
+                                        message: t(
+                                            'mobileImport.dragHintOnClick',
+                                            'Hãy giữ chuột kéo nút "TdyTime" thả lên Thanh Dấu trang (Bookmarks Bar) thay vì bấm trực tiếp (nhấn Ctrl+Shift+B hoặc ⌘⇧B để hiện thanh).'
+                                        ),
+                                    });
+                                }}
+                                className="inline-flex h-10 px-3.5 rounded-control bg-brand-subtle hover:bg-brand-subtle/80 border border-brand/40 text-brand text-xs font-semibold items-center justify-center gap-1.5 cursor-grab active:cursor-grabbing select-none whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                            >
+                                <GripVertical size={14} className="opacity-75 shrink-0" aria-hidden="true" />
+                                <Bookmark size={14} className="shrink-0" aria-hidden="true" />
+                                <span>TdyTime</span>
+                            </a>
+
+                            {/* Flat Secondary Copy Bookmarklet Button */}
+                            <button
+                                type="button"
+                                onClick={() => handleCopySnippet('bookmarklet', bookmarkletCode)}
+                                className="flex-1 h-10 px-3.5 rounded-control bg-surface-subtle hover:bg-border/40 border border-border text-text-primary text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                            >
+                                {copiedTarget === 'bookmarklet' ? (
+                                    <Check size={14} className="shrink-0 text-success" />
+                                ) : (
+                                    <Copy size={14} className="shrink-0 text-text-secondary" />
+                                )}
                                 <span>
-                                    {busy
-                                        ? t('mobileImport.readingClipboard', 'Đang đọc lịch từ Clipboard...')
-                                        : t('mobileImport.pasteButton', 'Dán mã HTML từ Clipboard')}
+                                    {copiedTarget === 'bookmarklet'
+                                        ? t('mobileImport.bookmarkletCopied', 'Đã chép mã Bookmarklet!')
+                                        : t('mobileImport.copyBookmarkletBtn', 'Sao chép Bookmarklet 1 chạm')}
                                 </span>
-                            </>
+                            </button>
+
+                            {!hideClipboardButton && (
+                                <button
+                                    type="button"
+                                    onClick={handleClipboardImport}
+                                    disabled={busy}
+                                    className="h-10 px-3.5 rounded-control bg-surface-subtle hover:bg-border/40 border border-border disabled:opacity-50 text-text-primary text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                                >
+                                    {busy ? <RefreshCw size={14} className="animate-spin" /> : <ClipboardPaste size={14} />}
+                                    <span>
+                                        {busy
+                                            ? t('mobileImport.readingClipboard', 'Đang đọc lịch từ Clipboard...')
+                                            : t('mobileImport.pasteButton', 'Dán mã HTML từ Clipboard')}
+                                    </span>
+                                </button>
+                            )}
+                        </div>
+
+                        <p className="mt-2 text-[11px] text-text-muted leading-snug">
+                            {t(
+                                'mobileImport.dragBookmarkletHint',
+                                'Kéo nút TdyTime lên Thanh Dấu trang (Ctrl+Shift+B) · Tự đồng bộ sang Chrome Android.'
+                            )}
+                        </p>
+                    </div>
+
+                    {/* Unified Single-Row Accordion Disclosure (sole visible row on mobile when collapsed) */}
+                    <button
+                        type="button"
+                        onClick={() => setIsGuideOpen((prev) => !prev)}
+                        aria-expanded={isGuideOpen}
+                        aria-controls="mobile-import-setup-guide"
+                        className="w-full min-h-[48px] sm:min-h-[42px] px-3.5 sm:px-4 py-3 sm:py-2.5 bg-surface hover:bg-surface-subtle text-text-primary sm:text-text-secondary sm:hover:text-text-primary text-xs font-medium flex items-center justify-between gap-2 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+                    >
+                        <span className="sm:hidden truncate">
+                            {t('mobileImport.mobileSetupToggle', 'Cài đặt lấy lịch tự động từ UMS (1 lần)')}
+                        </span>
+                        <span className="hidden sm:inline truncate">
+                            {t('mobileImport.guideToggle', 'Hướng dẫn cài đặt Bookmarklet & iOS')}
+                        </span>
+                        {isGuideOpen ? (
+                            <ChevronUp size={15} className="shrink-0 text-text-muted" />
+                        ) : (
+                            <ChevronDown size={15} className="shrink-0 text-text-muted" />
                         )}
                     </button>
-                )}
-            </div>
-
-            {/* Secondary guide toggle when not highlighted */}
-            {!highlightClipboard && (
-                <button
-                    type="button"
-                    onClick={() => setIsGuideOpen((prev) => !prev)}
-                    aria-expanded={isGuideOpen}
-                    aria-controls="mobile-import-setup-guide"
-                    className="mt-2.5 w-full min-h-[44px] py-2 px-3 rounded-control border border-border hover:bg-surface-subtle text-text-secondary hover:text-text-primary text-xs font-semibold flex items-center justify-between gap-2 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                >
-                    <span>{t('mobileImport.guideToggle', 'Hướng dẫn cài đặt Bookmarklet & iOS Shortcut')}</span>
-                    {isGuideOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-                </button>
+                </>
             )}
 
-            {/* Zero-credential privacy line */}
-            <div className="mt-3 flex items-start gap-2 text-[11px] text-text-secondary">
-                <ShieldCheck size={14} className="shrink-0 mt-0.5 text-brand" />
-                <span>
-                    {t(
-                        'mobileImport.privacyNote',
-                        'Chạy trực tiếp trên trình duyệt của bạn — không gửi mật khẩu hay lịch giảng qua máy chủ trung gian.'
-                    )}
-                </span>
-            </div>
-
-            {/* Collapsible Setup Guide */}
+            {/* Collapsible Setup Guide (One-Time Setup) */}
             {isGuideOpen && (
                 <div
                     id="mobile-import-setup-guide"
-                    className="mt-4 pt-4 border-t border-border space-y-3.5"
+                    className={`${
+                        highlightClipboard ? 'mt-3 pt-3' : 'px-3.5 sm:px-4 pb-3.5 sm:pb-4 pt-3'
+                    } border-t border-border space-y-3`}
                 >
                     {/* Segmented Method Tabs */}
                     <div
@@ -295,7 +356,7 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                             role="tab"
                             aria-selected={activeGuideTab === 'bookmarklet'}
                             onClick={() => setActiveGuideTab('bookmarklet')}
-                            className={`min-h-[40px] rounded-[8px] text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+                            className={`min-h-[38px] rounded-[6px] text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                                 activeGuideTab === 'bookmarklet'
                                     ? 'bg-surface text-brand border border-border'
                                     : 'text-text-secondary hover:text-text-primary'
@@ -308,7 +369,7 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                             role="tab"
                             aria-selected={activeGuideTab === 'ios-shortcut'}
                             onClick={() => setActiveGuideTab('ios-shortcut')}
-                            className={`min-h-[40px] rounded-[8px] text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+                            className={`min-h-[38px] rounded-[6px] text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                                 activeGuideTab === 'ios-shortcut'
                                     ? 'bg-surface text-brand border border-border'
                                     : 'text-text-secondary hover:text-text-primary'
@@ -319,11 +380,39 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                     </div>
 
                     {activeGuideTab === 'bookmarklet' ? (
-                        <div className="space-y-3 text-xs text-text-secondary">
-                            <p className="font-bold text-text-primary">
-                                {t('mobileImport.bookmarkletSetupTitle', 'Cài đặt 1 lần duy nhất (Android Chrome, iOS Safari, PC):')}
+                        <div className="space-y-2.5 text-xs text-text-secondary">
+                            {/* Mobile-only Flat Secondary Copy Button inside the 1-time setup panel */}
+                            {!highlightClipboard && (
+                                <button
+                                    type="button"
+                                    onClick={() => handleCopySnippet('bookmarklet', bookmarkletCode)}
+                                    className="sm:hidden w-full h-11 px-3.5 rounded-control bg-surface-subtle hover:bg-border/40 border border-border text-text-primary text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                                >
+                                    {copiedTarget === 'bookmarklet' ? (
+                                        <Check size={14} className="shrink-0 text-success" />
+                                    ) : (
+                                        <Copy size={14} className="shrink-0 text-text-secondary" />
+                                    )}
+                                    <span>
+                                        {copiedTarget === 'bookmarklet'
+                                            ? t('mobileImport.bookmarkletCopied', 'Đã chép mã Bookmarklet!')
+                                            : t('mobileImport.copyBookmarkletBtn', 'Sao chép Bookmarklet 1 chạm')}
+                                    </span>
+                                </button>
+                            )}
+
+                            {/* Desktop 1-second quick tip (hidden on mobile) */}
+                            <p className="hidden sm:block p-2.5 rounded-control bg-brand-subtle border border-border text-[11px] text-text-primary leading-relaxed">
+                                {t(
+                                    'mobileImport.bookmarkletPcQuickTip',
+                                    'Máy tính (1 giây): Kéo nút "TdyTime" ở trên thả thẳng lên Thanh Dấu trang. Nếu dùng chung tài khoản Chrome, dấu trang sẽ tự đồng bộ xuống Chrome Android.'
+                                )}
                             </p>
-                            <ol className="space-y-2 list-decimal list-inside leading-relaxed">
+
+                            <p className="font-semibold text-text-primary pt-0.5">
+                                {t('mobileImport.bookmarkletSetupTitle', 'Cài đặt thủ công trên điện thoại (Android Chrome, iOS Safari):')}
+                            </p>
+                            <ol className="space-y-1.5 list-decimal list-inside leading-relaxed">
                                 <li>
                                     {t(
                                         'mobileImport.bookmarkletSteps.step1',
@@ -344,7 +433,7 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                                 </li>
                             </ol>
 
-                            <p className="font-bold text-text-primary pt-1">
+                            <p className="font-semibold text-text-primary pt-1">
                                 {t('mobileImport.bookmarkletUseTitle', 'Cách dùng mỗi khi lịch thay đổi (không cần tải file HTML):')}
                             </p>
                             <ul className="space-y-1.5 list-disc list-inside leading-relaxed">
@@ -369,8 +458,8 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                             </ul>
 
                             {/* Critical Bookmarklet Notes */}
-                            <div className="p-3 rounded-control bg-warning-subtle border border-border space-y-1.5">
-                                <div className="flex items-center gap-1.5 font-bold text-warning">
+                            <div className="p-2.5 rounded-control bg-warning-subtle border border-border space-y-1.5">
+                                <div className="flex items-center gap-1.5 font-semibold text-warning">
                                     <AlertTriangle size={14} className="shrink-0" />
                                     <span>{t('mobileImport.bookmarkletNotesTitle', 'Lưu ý quan trọng khi dùng Bookmarklet')}</span>
                                 </div>
@@ -404,6 +493,17 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                             onCopySnippet={handleCopySnippet}
                         />
                     )}
+
+                    {/* Quiet privacy caption inside setup guide */}
+                    <div className="pt-2.5 border-t border-border flex items-center gap-1.5 text-[11px] text-text-muted">
+                        <ShieldCheck size={13} className="shrink-0 text-text-muted" aria-hidden="true" />
+                        <span>
+                            {t(
+                                'mobileImport.privacyNote',
+                                'Chạy trực tiếp trên trình duyệt — không gửi mật khẩu hay lịch qua máy chủ.'
+                            )}
+                        </span>
+                    </div>
                 </div>
             )}
         </section>

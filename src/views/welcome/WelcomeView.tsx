@@ -54,7 +54,7 @@ const HistoryCard = React.memo(({ item, isActive, onLoad, onDelete }: {
         return {
             teacherName: name,
             avatarChar: avatar,
-            dateLabel: `# ${year}-${month}-${day}`
+            dateLabel: `${year}-${month}-${day}`
         };
     }, [item]);
 
@@ -69,14 +69,14 @@ const HistoryCard = React.memo(({ item, isActive, onLoad, onDelete }: {
                     onLoad(item);
                 }
             }}
-            className={`group p-4 rounded-container flex items-center justify-between transition-colors cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus
+            className={`group p-3 rounded-container flex items-center justify-between gap-3 transition-colors cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus
                 ${isActive
                     ? 'bg-surface border-brand'
                     : 'bg-surface border-border hover:bg-surface-subtle hover:border-border-strong'
                 }`}
         >
-            <div className="flex items-center gap-4 min-w-0">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-xs uppercase transition-colors shrink-0
+            <div className="flex items-center gap-3 min-w-0">
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center font-semibold text-xs transition-colors shrink-0
                     ${isActive ? 'bg-brand-action text-brand-on-action' : 'bg-surface-subtle border border-border text-text-secondary'}`}>
                     {avatarChar}
                 </div>
@@ -84,20 +84,21 @@ const HistoryCard = React.memo(({ item, isActive, onLoad, onDelete }: {
                     <p className={`text-sm font-semibold truncate transition-colors ${isActive ? 'text-brand' : 'text-text-primary'}`}>
                         {teacherName}
                     </p>
-                    <div className="flex items-center gap-2 mt-0.5">
-                        <p className={`text-[11px] font-semibold whitespace-nowrap uppercase tracking-tight ${isActive ? 'text-brand' : 'text-text-secondary'}`}>
-                            {item.data.metadata.academicYear} • {formatSemester(item.data.metadata.semester)}
-                        </p>
-                        <span className="text-[11px] font-num text-text-muted">
-                            {dateLabel}
+                    <p className="text-[11px] text-text-muted flex items-center gap-1.5 mt-0.5 truncate">
+                        <span className={`font-medium whitespace-nowrap ${isActive ? 'text-brand' : 'text-text-secondary'}`}>
+                            {item.data.metadata.academicYear}
                         </span>
-                    </div>
+                        <span aria-hidden="true">·</span>
+                        <span className="whitespace-nowrap">{formatSemester(item.data.metadata.semester)}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono tabular-nums whitespace-nowrap">{dateLabel}</span>
+                    </p>
                 </div>
             </div>
-            <div className="flex items-center gap-1 min-w-[32px] justify-end">
+            <div className="flex items-center gap-1 min-w-[32px] justify-end shrink-0">
                 {isConfirming ? (
                     <div className="flex items-center gap-1.5 animate-in fade-in slide-in-from-right-3 duration-200">
-                        <span className="text-[11px] font-bold text-danger uppercase tracking-tight mr-1 select-none">
+                        <span className="text-[11px] font-semibold text-danger mr-1 select-none">
                             {t('common.save') === 'Lưu' ? 'Xóa?' : 'Delete?'}
                         </span>
                         <button
@@ -124,7 +125,7 @@ const HistoryCard = React.memo(({ item, isActive, onLoad, onDelete }: {
                         className="p-2 rounded-control text-text-muted hover:text-danger hover:bg-danger-subtle transition-colors"
                         aria-label={t('settings.dangerZone.title')}
                     >
-                        <Trash2 size={16} />
+                        <Trash2 size={15} />
                     </button>
                 )}
             </div>
@@ -642,18 +643,18 @@ const WelcomeView: React.FC = () => {
                 </div>
             </header>
 
-            <main className="flex-1 flex flex-col items-center justify-start p-3 md:p-8 max-w-xl mx-auto w-full pt-[60px] md:pt-[88px]">
-                {/* Title Section */}
-                <div className="pt-1 pb-4 flex flex-col items-center text-center mb-6">
+            <main className="flex-1 flex flex-col items-center justify-start px-3 sm:px-6 max-w-xl mx-auto w-full pt-16 sm:pt-20 pb-2">
+                {/* Compact Identity Header */}
+                <div className="flex flex-col items-center text-center mb-4 sm:mb-5">
                     <svg
                         role="img"
                         aria-label="App Logo"
-                        width="64"
-                        height="64"
+                        width="40"
+                        height="40"
                         viewBox="84 84 344 344"
                         fill="none"
                         xmlns="http://www.w3.org/2000/svg"
-                        className="w-16 h-16 mb-4"
+                        className="w-10 h-10 mb-2"
                     >
                         <rect x="96" y="108" width="320" height="308" rx="48" fill="#fff" stroke="#0A3EC9" strokeWidth="24" />
                         <path d="M96 168h320M190 96v25m132-25v25" stroke="#0A3EC9" strokeWidth="24" strokeLinecap="round" />
@@ -661,13 +662,13 @@ const WelcomeView: React.FC = () => {
                         <rect x="294" y="326" width="40" height="40" rx="10" fill="#ba1a1a" />
                     </svg>
 
-                    <h1 className="text-xl font-bold text-text-primary tracking-tight flex items-baseline gap-1.5 font-display">
-                        TdyTime 
-                        <span className="text-text-muted font-mono text-[11px] font-medium select-none">
+                    <h1 className="text-lg sm:text-xl font-bold text-text-primary tracking-tight flex items-baseline gap-1.5 font-display">
+                        TdyTime
+                        <span className="text-text-muted font-mono tabular-nums text-[11px] font-medium select-none">
                             v{APP_VERSION}
                         </span>
                     </h1>
-                    <p className="text-xs text-brand mt-0.5 font-medium tracking-wide">
+                    <p className="text-xs text-text-secondary mt-0.5">
                         {t('app.tagline')}
                     </p>
                 </div>
@@ -676,7 +677,7 @@ const WelcomeView: React.FC = () => {
                 {(isConsumingShare || isConsumingHash || isAwaitingBookmarklet) && (
                     <div
                         role="status"
-                        className="w-full mb-4 p-3.5 bg-brand-subtle border border-border text-brand rounded-container text-xs font-bold text-center"
+                        className="w-full mb-3.5 p-3 bg-brand-subtle border border-border text-brand rounded-container text-xs font-semibold text-center"
                     >
                         {isConsumingHash
                             ? t('mobileImport.consumingHash', 'Đang giải mã và nạp lịch giảng từ Bookmarklet...')
@@ -691,10 +692,10 @@ const WelcomeView: React.FC = () => {
                     <div
                         role="region"
                         aria-label={t('mobileImport.confirmOriginTitle', 'Xác nhận cập nhật lịch giảng')}
-                        className="w-full mb-4 p-4 bg-surface border border-brand rounded-container space-y-3"
+                        className="w-full mb-3.5 p-4 bg-surface border border-brand rounded-container space-y-3"
                     >
                         <div className="space-y-1">
-                            <p className="text-sm font-bold text-text-primary">
+                            <p className="text-sm font-semibold text-text-primary">
                                 {t('mobileImport.confirmOriginTitle', 'Xác nhận cập nhật lịch giảng')}
                             </p>
                             <p className="text-xs text-text-secondary leading-relaxed">
@@ -711,7 +712,7 @@ const WelcomeView: React.FC = () => {
                                     setPendingBookmarklet(null);
                                     navigate('/', { replace: true, state: { forceUpload: Boolean(data) } });
                                 }}
-                                className="min-h-[44px] px-4 rounded-control bg-surface-subtle hover:bg-border/40 border border-border text-text-primary text-xs font-bold transition-colors cursor-pointer"
+                                className="min-h-[44px] px-4 rounded-control bg-surface-subtle hover:bg-border/40 border border-border text-text-primary text-xs font-semibold transition-colors cursor-pointer"
                             >
                                 {t('common.cancel')}
                             </button>
@@ -722,7 +723,7 @@ const WelcomeView: React.FC = () => {
                                     setPendingBookmarklet(null);
                                     void processContent(payload);
                                 }}
-                                className="flex-1 min-h-[44px] px-4 rounded-control bg-brand-action hover:bg-brand-action-hover text-brand-on-action text-xs font-bold transition-colors cursor-pointer"
+                                className="flex-1 min-h-[44px] px-4 rounded-control bg-brand-action hover:bg-brand-action-hover text-brand-on-action text-xs font-semibold transition-colors cursor-pointer"
                             >
                                 {t('mobileImport.confirmOriginAction', 'Xác nhận cập nhật lịch')}
                             </button>
@@ -737,18 +738,18 @@ const WelcomeView: React.FC = () => {
                         onRequestManualPaste={() => setShowPaste(true)}
                         isProcessing={isProcessing || isConsumingShare || isConsumingHash || isAwaitingBookmarklet}
                         highlightClipboard={true}
-                        className="mb-4"
+                        className="mb-3.5"
                     />
                 )}
 
                 {/* Error */}
                 {error && (
-                    <div className="w-full mb-4 p-3 bg-danger-subtle border border-border text-danger rounded-control text-sm">
+                    <div className="w-full mb-3.5 p-3 bg-danger-subtle border border-border text-danger rounded-control text-xs font-medium">
                         {error}
                     </div>
                 )}
 
-                {/* Upload Zone or Paste Input */}
+                {/* Primary Unified Import Surface (File Drop + 1-Tap Clipboard) or Manual Paste */}
                 {showPaste ? (
                     <PasteInput
                         onCancel={() => setShowPaste(false)}
@@ -756,72 +757,81 @@ const WelcomeView: React.FC = () => {
                         isProcessing={isProcessing}
                     />
                 ) : (
-                    <label
-                        htmlFor="file-input"
-                        onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
-                        onDragLeave={() => setIsDragging(false)}
-                        onDrop={handleDrop}
-                        className={`w-full border-2 border-dashed rounded-container p-8 md:p-12 text-center transition-colors cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus ${isDragging
-                            ? 'border-brand bg-brand-subtle'
-                            : 'border-border-strong bg-surface hover:border-brand hover:bg-surface-subtle'
+                    <div
+                        className={`w-full rounded-container border overflow-hidden transition-colors ${
+                            isDragging ? 'border-brand bg-brand-subtle' : 'border-border bg-surface'
+                        }`}
+                    >
+                        <label
+                            htmlFor="file-input"
+                            onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                            onDragLeave={() => setIsDragging(false)}
+                            onDrop={handleDrop}
+                            className={`block w-full px-5 py-6 sm:py-7 text-center transition-colors cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-focus ${
+                                isDragging
+                                    ? 'bg-brand-subtle'
+                                    : 'bg-surface hover:bg-surface-subtle'
                             }`}
-                    >
-                        <Upload size={40} className="mx-auto text-brand mb-4" />
-                        <p className="text-sm font-semibold text-text-primary">
-                            {t('app.uploadTitle')}
-                        </p>
-                        <p className="hidden md:block text-xs text-text-secondary mt-1">
-                            {t('app.uploadDesc')}
-                        </p>
-                        <input
-                            id="file-input"
-                            type="file"
-                            accept=".html,.json"
-                            onChange={handleFileChange}
-                            className="sr-only"
-                        />
-                    </label>
-                )}
+                        >
+                            <div className="w-10 h-10 rounded-control bg-brand-subtle text-brand flex items-center justify-center mx-auto mb-2.5">
+                                <Upload size={20} strokeWidth={2} />
+                            </div>
+                            <p className="text-sm font-semibold text-text-primary">
+                                {t('app.uploadTitle')}
+                            </p>
+                            <p className="text-xs text-text-muted mt-0.5">
+                                {t('app.uploadDesc')}
+                            </p>
+                            <input
+                                id="file-input"
+                                type="file"
+                                accept=".html,.json"
+                                onChange={handleFileChange}
+                                className="sr-only"
+                            />
+                        </label>
 
-                {/* Unified Paste HTML from Clipboard CTA (hidden when highlighted at top via ?import=clipboard) */}
-                {!showPaste && importTrigger !== 'clipboard' && (
-                    <button
-                        type="button"
-                        onClick={() => void handleClipboardPasteClick()}
-                        disabled={isProcessing || isReadingClipboard}
-                        className="mt-3 min-h-[44px] px-4 py-2 rounded-control text-xs text-brand hover:bg-brand-subtle disabled:opacity-50 flex items-center gap-1.5 font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                    >
-                        {isReadingClipboard ? (
-                            <RefreshCw size={14} className="animate-spin" />
-                        ) : (
-                            <ClipboardPaste size={14} />
+                        {/* Unified Paste HTML from Clipboard Row (hidden when highlighted at top via ?import=clipboard) */}
+                        {importTrigger !== 'clipboard' && (
+                            <button
+                                type="button"
+                                onClick={() => void handleClipboardPasteClick()}
+                                disabled={isProcessing || isReadingClipboard}
+                                className="w-full min-h-[48px] px-4 py-3 border-t border-border bg-surface hover:bg-surface-subtle disabled:opacity-50 text-brand text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+                            >
+                                {isReadingClipboard ? (
+                                    <RefreshCw size={15} className="animate-spin" />
+                                ) : (
+                                    <ClipboardPaste size={15} />
+                                )}
+                                <span>
+                                    {isReadingClipboard
+                                        ? t('mobileImport.readingClipboard', 'Đang đọc lịch từ Clipboard...')
+                                        : t('app.pasteTitle', 'Dán mã HTML từ Clipboard')}
+                                </span>
+                            </button>
                         )}
-                        <span>
-                            {isReadingClipboard
-                                ? t('mobileImport.readingClipboard', 'Đang đọc lịch từ Clipboard...')
-                                : t('app.pasteTitle', 'Dán mã HTML từ Clipboard')}
-                        </span>
-                    </button>
+                    </div>
                 )}
 
-                {/* Mobile Quick Import (Bookmarklet & Apple Shortcuts — clipboard button unified above) */}
+                {/* Direct UMS Import (Desktop Drag-and-Drop Bookmarklet, Mobile Copy & iOS Shortcuts) */}
                 {importTrigger !== 'clipboard' && !showPaste && (
                     <MobileQuickImportCard
                         onImportContent={processContent}
                         onRequestManualPaste={() => setShowPaste(true)}
                         isProcessing={isProcessing || isConsumingShare || isConsumingHash || isAwaitingBookmarklet}
                         hideClipboardButton={true}
-                        className="mt-5"
+                        className="mt-3.5"
                     />
                 )}
 
                 {/* History */}
                 {historyList.length > 0 && !showPaste && (
-                    <div className="w-full mt-8">
-                        <h2 className="text-xs font-bold text-text-secondary uppercase tracking-wider flex items-center gap-2 mb-3 px-1">
+                    <div className="w-full mt-5">
+                        <h2 className="text-xs font-semibold text-text-secondary flex items-center gap-1.5 mb-2.5 px-0.5">
                             <History size={14} className="text-brand" /> {t('app.recentHistory')}
                         </h2>
-                        <div className="space-y-2.5">
+                        <div className="space-y-2">
                             {sortedHistory.map((item) => {
                                 const isActive = data?.metadata?.teacher === item.data.metadata.teacher &&
                                     data?.metadata?.semester === item.data.metadata.semester;
@@ -840,7 +850,7 @@ const WelcomeView: React.FC = () => {
                 )}
 
                 {/* Footer */}
-                <div className="pt-8 pb-4 text-center text-text-muted text-[11px]">
+                <div className="mt-auto pt-6 pb-4 text-center text-text-muted text-[11px]">
                     {t('common.copyright')}
                 </div>
             </main>
