@@ -174,7 +174,7 @@ export function generateA11yReports() {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>TdyTime Accessibility Audit Report (axe-core)</title>
   <style>
-    :root { --brand: #113377; --bg: #F8FAFC; --surface: #FFFFFF; --border: #E2E8F0; --text: #0F172A; --muted: #475569; }
+    :root { --brand: #0A3EC9; --bg: #F8FAFC; --surface: #FFFFFF; --border: #CBD5E1; --text: #0F172A; --muted: #334155; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 24px; line-height: 1.5; }
     main { max-width: 1200px; margin: 0 auto; }
@@ -185,8 +185,8 @@ export function generateA11yReports() {
     .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
     .kpi-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
     .kpi-val { font-size: 26px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
-    .kpi-val.ok { color: #166534; }
-    .kpi-val.err { color: #B91C1C; }
+    .kpi-val.ok { color: #047857; }
+    .kpi-val.err { color: #DC2626; }
     section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 20px; overflow-x: auto; }
     h2 { margin: 0 0 12px; font-size: 16px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -197,8 +197,8 @@ export function generateA11yReports() {
     .impact-critical, .impact-serious { background: #FEE2E2; color: #991B1B; }
     .impact-moderate { background: #FEF3C7; color: #92400E; }
     .impact-minor, .impact-unknown { background: #E2E8F0; color: #334155; }
-    .pass { color: #166534; font-weight: 600; }
-    .fail { color: #B91C1C; font-weight: 700; }
+    .pass { color: #047857; font-weight: 600; }
+    .fail { color: #DC2626; font-weight: 700; }
     .empty { text-align: center; color: var(--muted); padding: 16px; }
   </style>
 </head>

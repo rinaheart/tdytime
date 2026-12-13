@@ -1,61 +1,153 @@
-# TdyTime Design & Architecture Entry Point
-
-Tài liệu này là **cổng điều hướng gốc (Root Entry Point)** cho nhà phát triển và AI coding agents làm việc trên **TdyTime** (`v2026.12.11` — **Design System vNext**).
-
-Để đảm bảo không trùng lặp quy chuẩn giữa các tài liệu, hệ thống tài liệu của TdyTime được phân quyền thành **2 nguồn chuẩn (Canonical Sources)** độc lập và kiểm chứng trực tiếp bằng CI:
-
-1. **Canonical Design System Index (`docs/design-system/README.md`)**: Nguồn chuẩn duy nhất (SSOT) cho **Design DNA (`Minimal Academic Utility`)**, Design Tokens (`#113377` Sapphire Ink), Component Specifications, Layout/Responsive, Accessibility, Screen Specifications và Migration Guide.
-2. **Technical Architecture (`ARCHITECTURE.md`)**: Nguồn chuẩn duy nhất cho kiến trúc kỹ thuật, Offline-First Service Worker, Enforced Atomic Zustand Stores, Bundle Splitting và Performance Guardrails.
-
+---
+name: 'TdyTime — Cobalt Contrast'
+description: 'High-contrast Royal Cobalt palette on crisp flat light surfaces with Be Vietnam Pro Vietnamese legibility, Montserrat headings, JetBrains Mono tabular figures, and 100% Lucide icons.'
+title: 'TdyTime — Cobalt Contrast'
+version: 2.0.0
+colors:
+  primary: '#0A3EC9'
+  on-primary: '#FFFFFF'
+  primary-hover: '#0832A8'
+  primary-subtle: '#EFF6FF'
+  primary-border: '#BFDBFE'
+  accent: '#1D4ED8'
+  secondary: '#334155'
+  background: '#F8FAFC'
+  surface: '#FFFFFF'
+  surface-subtle: '#F1F5F9'
+  text-primary: '#0F172A'
+  text-secondary: '#334155'
+  text-muted: '#64748B'
+  border: '#CBD5E1'
+  border-subtle: '#F1F5F9'
+  warning: '#B45309'
+  warning-bg: '#FFFBEB'
+  warning-border: '#FDE68A'
+  error: '#DC2626'
+  error-bg: '#FEF2F2'
+  error-border: '#FECACA'
+  success: '#047857'
+  success-bg: '#F0FDF4'
+  success-border: '#BBF7D0'
+typography:
+  display-lg:
+    fontFamily: 'Montserrat'
+    fontSize: 32px
+    fontWeight: 700
+    lineHeight: 1.25
+  headline-md:
+    fontFamily: 'Montserrat'
+    fontSize: 22px
+    fontWeight: 700
+    lineHeight: 1.3
+  title-lg:
+    fontFamily: 'Montserrat'
+    fontSize: 18px
+    fontWeight: 600
+    lineHeight: 1.35
+  body-md:
+    fontFamily: 'Be Vietnam Pro'
+    fontSize: 15px
+    fontWeight: 500
+    lineHeight: 1.45
+  body-sm:
+    fontFamily: 'Be Vietnam Pro'
+    fontSize: 14px
+    fontWeight: 400
+    lineHeight: 1.5
+  label-sm:
+    fontFamily: 'Be Vietnam Pro'
+    fontSize: 12px
+    fontWeight: 500
+    lineHeight: 1.4
+  nav-xs:
+    fontFamily: 'Be Vietnam Pro'
+    fontSize: 11px
+    fontWeight: 600
+    lineHeight: 1.25
+  mono-sm:
+    fontFamily: 'JetBrains Mono'
+    fontSize: 12px
+    fontWeight: 600
+    lineHeight: 1.4
+rounded:
+  badge: 6px
+  control: 8px
+  container: 10px
+  full: 9999px
+spacing:
+  unit: 8px
+  xs: 4px
+  sm: 8px
+  md: 16px
+  lg: 24px
+  xl: 32px
+elevation:
+  cards: 'none'
+  headers: 'none'
+  nav: 'none'
+motion:
+  fast:
+    duration: 150ms
+    timingFunction: ease-out
+  standard:
+    duration: 250ms
+    timingFunction: ease-in-out
 ---
 
-## 🎯 Định danh Thiết kế: Minimal Academic Utility (Design System vNext)
+# Design System: TdyTime — Cobalt Contrast (vNext 2.0)
 
-TdyTime mang bản sắc **Minimal Academic Utility** — giao diện công cụ lịch giảng dạy và coi thi học thuật tinh gọn, phẳng, đơn sắc có chủ đích, tối ưu tốc độ quét thông tin:
+## 1. Visual Theme & Philosophy
+**Minimal Academic Utility — Cobalt Contrast**: A crisp, flat, high-contrast academic scheduling PWA optimized for 360px–390px mobile viewports in bright lecture halls and outdoor campus lighting. Information hierarchy prioritizes instant scannability (`Time → Course → Room → Class`). Surfaces are strictly flat (`box-shadow: none`, zero gradients) and separated by high-legibility `1px #CBD5E1` borders.
 
-- **Information-first**: Ưu tiên hiển thị tức thì *Tiết học → Thời gian → Phòng học → Môn học → Giảng viên*.
-- **Single Brand Identity — TdyTime Sapphire Ink (`#113377`)**:
-  - **Light Mode (Mặc định)**: Nút hành động chính (`bg-brand-action`: `#113377`, hover `#0B2457`), chữ/icon active (`text-brand`: `#113377`), thanh tiến độ & biểu đồ (`bg-brand-chart`: `#2B529E`), vòng tiêu điểm (`ring-focus`: `#113377`).
-  - **Dark Mode (`.dark`)**: Nút hành động chính (`bg-brand-action`: `#2B529E`, hover `#113377`), chữ/icon active & biểu đồ (`text-brand` / `bg-brand-chart`: `#7A9CE0`), vòng tiêu điểm (`ring-focus`: `#7A9CE0`). Tuyệt đối không dùng `#113377` trực tiếp cho chữ/icon trên nền tối.
-- **Two Appearance Modes Only (Light & Dark)**:
-  - **Light Mode**: `background: #F8FAFC`, `surface: #FFFFFF`, `surface-subtle: #F1F5F9`, `border: #E2E8F0`.
-  - **Dark Mode**: `background: #0B1220`, `surface: #111C2E`, `surface-subtle: #162235`, `border: #29364A`.
-  - Loại bỏ hoàn toàn 7 accent themes (`ThemePicker`, `[data-accent]`, `THEME_PALETTES`) nhưng bảo toàn 100% tương thích ngược với `localStorage` và file JSON backup cũ.
-- **Flat-First & Structured Surfaces**: Bề mặt phẳng tách lớp bằng đường viền mảnh `1px solid var(--border)` (`--tdy-shadow-card: none`), bo góc chức năng (`--tdy-radius-badge: 6px`, `--tdy-radius-control: 8px`, `--tdy-radius-container: 10px`, `--tdy-radius-dialog: 12px` đấu nối qua `@theme inline`).
-- **Academic Restraint**: Loại bỏ hệ màu ca học Sáng/Chiều/Tối (`Cyan`/`Orange`/`Indigo`); ẩn nhãn `LT` mặc định và hiển thị nhãn mảnh không khung `· TH` cho ca Thực hành; hỗ trợ `line-clamp-2` + tên viết tắt + `title` tooltip cho tên học phần dài trên màn hình di động `360px`.
-- **Clear Typographic Hierarchy**: `Be Vietnam Pro` (`--font-body`) cho văn bản tiếng Việt + `Montserrat` (`--font-heading`, `--font-num` kèm `tabular-nums`) cho tiêu đề và toàn bộ con số thời gian/thống kê.
+## 2. Color Palette & WCAG 2.1 Contrast (Light Mode Default)
 
-> **Nguyên tắc nền tảng**: *Design System phải phản ánh chính xác sản phẩm đang vận hành, không phải một hình mẫu lý tưởng được mô tả trong tài liệu. Không duy trì token, component, pattern hoặc quy tắc nếu chúng không có giá trị sử dụng thực tế. Mọi quy chuẩn bắt buộc phải có bằng chứng triển khai hoặc cơ chế kiểm chứng tương ứng.*
+| Role | Token | Hex | Contrast on `#FFFFFF` | Usage |
+| :--- | :--- | :--- | :---: | :--- |
+| Primary Brand | `colors.primary` | `#0A3EC9` | **8.25:1 (AAA)** | Primary buttons, active nav indicators, Live left border (`3px`), current week/today badges |
+| On-Primary | `colors.on-primary` | `#FFFFFF` | — | Text and icons on `#0A3EC9` surfaces |
+| Primary Hover | `colors.primary-hover` | `#0832A8` | **10.17:1 (AAA)** | Hover/pressed states for primary interactive controls |
+| Primary Subtle | `colors.primary-subtle` | `#EFF6FF` | — | Soft tint for active badges, icon boxes, exam header pill (`border: #BFDBFE`) |
+| Accent / Chart | `colors.accent` | `#1D4ED8` | **6.70:1 (AA+)** | Monochromatic progress bars, charts, focus accents |
+| Canvas Background | `colors.background` | `#F8FAFC` | — | Main viewport background (`bg-background` / `bg-surface-dim`) |
+| Card Surface | `colors.surface` | `#FFFFFF` | — | Cards, top header, bottom navigation bar |
+| Subtle Surface | `colors.surface-subtle` | `#F1F5F9` | — | Completed session cards, segmented tab track, inactive day headers |
+| Primary Text | `colors.text-primary` | `#0F172A` | **17.85:1 (AAA)** | Page titles, course names, time ranges, room numbers |
+| Secondary Text | `colors.text-secondary` | `#334155` | **10.35:1 (AAA)** | Class codes, subtitles, inactive toolbar labels |
+| Muted Text | `colors.text-muted` | `#64748B` | **4.76:1 (AA)** | Timestamps, metadata dots (`·`), inactive nav labels, completed sessions |
+| Hairline Border | `colors.border` | `#CBD5E1` | **1.48:1** | 1px card borders, header/nav dividers, internal card separators |
+| Warning / Practice | `colors.warning` | `#B45309` | **5.02:1 (AA)** | Unboxed inline `· TH` marker; ending-soon banner (`bg: #FFFBEB`, `border: #FDE68A`). Theory (`LT`) is hidden |
+| Error / Live | `colors.error` | `#DC2626` | **4.83:1 (AA)** | Destructive actions, Live status dot, conflict alerts (`bg: #FEF2F2`, `border: #FECACA`) |
+| Success | `colors.success` | `#047857` | **5.48:1 (AA)** | PWA installed status, positive confirmation (`bg: #F0FDF4`, `border: #BBF7D0`, badge text `#047857`) |
 
----
+## 3. Typography Rules
+- **Headings & KPI Figures**: `Montserrat` (600/700) with `font-variant-numeric: tabular-nums`.
+- **Vietnamese UI & Body**: `Be Vietnam Pro` (400/500/600) — mandatory for crisp Vietnamese diacritics at `11px–15px` (course titles, class groups, bottom nav labels). Do **not** substitute `Plus Jakarta Sans` or `Public Sans`.
+- **Monospace / Codes / Timestamps**: `JetBrains Mono` (500/600) with `tabular-nums` for exam time columns, version badges (`v2026.12.11`), and JSON/code snippets.
 
-## 📚 Bản đồ 9 Tài liệu Chuẩn (`docs/design-system/`)
+| Level | Font Family | Size | Weight | Line Height | Usage |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| Page Title | Montserrat | 20px–22px | 700 | 1.25 | `Thứ Hai, 14/12/2026`, `TUẦN 14`, `HỌC KỲ 1` |
+| Course Title | Be Vietnam Pro | 15px | 600 | 1.35 | 2-line clamp (`line-clamp-2`) inside session cards |
+| Time Range | Montserrat / JetBrains Mono | 13px–14px | 700 | 1.2 | `08:50 - 11:20`, `07:30` (`tabular-nums`) |
+| Body / Class Meta | Be Vietnam Pro | 12px–14px | 400–500 | 1.45 | `Phòng B204 · CĐ.XN24B · TH` |
+| Bottom Nav Label | Be Vietnam Pro | 11px | 500–600 | 1.25 | 5 equal-width mobile tabs |
 
-| Tài liệu | Vai trò trong SSOT |
-| :--- | :--- |
-| **[`docs/design-system/README.md`](./docs/design-system/README.md)** | **Canonical Design System Index** — Cổng điều hướng chính thức của Design System vNext. |
-| **[`docs/design-system/DESIGN_DNA.md`](./docs/design-system/DESIGN_DNA.md)** | Bản sắc **Minimal Academic Utility** và các nguyên tắc thiết kế thị giác bắt buộc. |
-| **[`docs/design-system/DESIGN_TOKENS.md`](./docs/design-system/DESIGN_TOKENS.md)** | Giá trị thiết kế chuẩn: Bảng màu Sapphire Ink (`#113377`), Light/Dark neutral & semantic tokens, WCAG 2.2 AA contrast, typography, radii, shadows. |
-| **[`docs/design-system/COMPONENT_GUIDELINES.md`](./docs/design-system/COMPONENT_GUIDELINES.md)** | Đặc tả chính xác theo code cho `Button`, `Card`, `Badge`, `TypeBadge`, `Skeleton`, `ConfirmModal`, `SessionCard`, `ScheduleDiffModal` & DO/DON'T. |
-| **[`docs/design-system/LAYOUT_AND_RESPONSIVE.md`](./docs/design-system/LAYOUT_AND_RESPONSIVE.md)** | Cấu trúc App Shell phẳng, thích ứng theo tác vụ (`WeekTableLayout` ↔ `WeekCardLayout`), và quy chuẩn `360px` mobile. |
-| **[`docs/design-system/INTERACTION_AND_ACCESSIBILITY.md`](./docs/design-system/INTERACTION_AND_ACCESSIBILITY.md)** | Trạng thái tương tác, motion budget, xác nhận 2 bước, điều hướng bàn phím và kiểm chứng WCAG 2.2 AA / SC 1.4.11. |
-| **[`docs/design-system/SCREEN_SPECIFICATIONS.md`](./docs/design-system/SCREEN_SPECIFICATIONS.md)** | Đặc tả chi tiết từng màn hình chính (`Welcome`, `Today`, `Weekly`, `Semester`, `Statistics`, `Exam`, `Settings`, `Diff`). |
-| **[`docs/design-system/DESIGN_AUDIT_REPORT.md`](./docs/design-system/DESIGN_AUDIT_REPORT.md)** | Báo cáo kiểm toán tính toàn vẹn, biên bản triển khai 5 Phase vNext và danh mục `27/27` `SEMANTIC_COLOR_EXCEPTIONS`. |
-| **[`docs/design-system/MIGRATION_GUIDE.md`](./docs/design-system/MIGRATION_GUIDE.md)** | Hướng dẫn chuyển đổi từ 7 Accent Themes sang vNext Sapphire Ink (`#113377`) kèm bảng ánh xạ token và đảm bảo tương thích ngược. |
-| **[`ARCHITECTURE.md`](./ARCHITECTURE.md)** | Kiến trúc kỹ thuật: Offline-First PWA, Native IndexedDB (`idb.ts`), Atomic Zustand Stores, No-Barrel Startup Guardrails. |
+## 4. Iconography (Strict Lucide Standard)
+- Use **only** `lucide-react` (or inline SVG matching Lucide 24×24 viewBox, `stroke="currentColor"`, `stroke-width: 1.75–2.25`, `fill="none"`). Never use `Material Symbols`.
+- **Mobile BottomNav (5 exact tabs)**:
+  1. `Hôm nay` → `Zap`
+  2. `Tuần` → `CalendarDays`
+  3. `Học kỳ` → `LayoutGrid`
+  4. `Thống kê` → `BarChart3`
+  5. `Cài đặt` → `Settings`
+- Active tab indicator: `2px` horizontal top bar (`top-0 left-3 right-3 h-0.5 rounded-full bg-[#0A3EC9]`) + `#0A3EC9` icon and semibold label. On sub-routes (`/exam`), no bottom tab is highlighted.
 
----
+## 5. Geometry, Elevation & Layout
+- **Strict Flat Surfaces**: `box-shadow: none` on all cards, headers, and bottom navigation bars. Zero gradients.
+- **Border Radius**: `10px` (`rounded-container`) for cards/panels, `8px` (`rounded-control`) for buttons/inputs (minimum `44px` touch height on mobile), `6px` (`rounded-badge`) for inline pills, `9999px` for avatars and week number circles.
+- **Spacing**: `8px` base grid (`12px` mobile page padding, `16px` card padding, `64px` fixed bottom nav height with `pb-20` content clearance).
 
-## 🛡️ Kiểm chứng Tự động (CI Quality Gate)
-
-Mọi thay đổi đối với token, component hoặc tài liệu phải vượt qua bộ kiểm tra toàn vẹn được tích hợp trong GitHub Actions (`.github/workflows/ci.yml`) và `npm run build`:
-
-```bash
-npm run check:design-system
-node scripts/check-i18n-parity.mjs
-npm test
-npm run build
-npm run test:a11y:smoke
-```
-
-*Cập nhật lần cuối: 11/12/2026 (`Design System vNext — Minimal Academic Utility`)*
+## 6. Do's and Don'ts
+- **Do**: Keep `1px solid #CBD5E1` borders on flat `#FFFFFF` cards over `#F8FAFC` canvas.
+- **Do**: Keep `LT` (Theory) hidden and render `· TH` (Practice) as unboxed bold uppercase `#B45309`.
+- **Don't**: Add drop shadows (`shadow-sm/md/lg/xl`), gradients, legacy S/C/T shift colors, `#94A3B8` low-contrast muted text, or `Plus Jakarta Sans` / `Public Sans` fonts.

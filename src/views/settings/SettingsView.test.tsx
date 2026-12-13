@@ -210,4 +210,75 @@ describe('SettingsView — Segmented Bento Hub & Clear Cache Verification', () =
         expect(toast?.type).toBe('success');
         expect(toast?.message).toMatch(/phân loại mặc định|course types to default/i);
     });
+
+    it('6. Simplifies Settings header (no Management/subtitle), omits duplicated Appearance & Upload cards, and keeps Schedule Diff trigger when present', async () => {
+        const i18nModule = await import('@/i18n/config');
+        await i18nModule.loadLanguage('en');
+        expect(i18nModule.default.t('settings.title', { lng: 'vi' })).toBe('Cài đặt');
+        expect(i18nModule.default.t('settings.title', { lng: 'en' })).toBe('Settings');
+
+        useScheduleStore.setState({
+            lastScheduleDiff: {
+                id: 'diff-1',
+                comparedAt: Date.now(),
+                teacher: 'TS. Nguyễn Văn A',
+                semester: '1',
+                academicYear: '2026-2027',
+                previousExtractedDate: '2026-12-01',
+                nextExtractedDate: '2026-12-13',
+                periodDelta: 2,
+                entries: [
+                    {
+                        id: 'e1',
+                        kind: 'added',
+                        changedFields: [],
+                        before: null,
+                        sortTs: Date.now(),
+                        effectiveTs: Date.now(),
+                        after: {
+                            dateStr: '15/12/2026',
+                            dayOfWeek: 'Thứ 3',
+                            weekIdx: 0,
+                            weekRange: '14/12/2026 - 20/12/2026',
+                            shift: 'morning',
+                            timeSlot: '1-2',
+                            timeRangeStr: '07:00 - 08:30',
+                            periodCount: 2,
+                            courseCode: 'KTYH101',
+                            courseName: 'Hóa sinh lâm sàng nâng cao',
+                            className: 'Y4A',
+                            group: 'N1',
+                            room: 'P.201',
+                            teacher: 'TS. Nguyễn Văn A',
+                            type: CourseType.LT,
+                            startTs: Date.now(),
+                            endTs: Date.now() + 5400000,
+                            isMainTeacher: true,
+                        },
+                    },
+                ],
+            },
+        });
+
+        render(
+            <MemoryRouter>
+                <SettingsView />
+            </MemoryRouter>
+        );
+
+        const heading = screen.getByRole('heading', { level: 1 });
+        expect(heading.textContent?.trim()).toMatch(/^(Cài đặt|Settings)$/);
+
+        // Subtitle and duplicated header controls must not be present
+        expect(screen.queryByText(/Tùy chỉnh học phần|Customize courses/i)).toBeNull();
+        expect(screen.queryByRole('group', { name: /Giao diện|Appearance/i })).toBeNull();
+        expect(screen.queryByRole('button', { name: /Nạp dữ liệu|Load Data/i })).toBeNull();
+
+        // Schedule Diff review trigger remains accessible when a diff exists
+        const diffBtn = screen.getByRole('button', { name: /Thay đổi lịch gần nhất|Recent schedule changes/i });
+        expect(diffBtn).toBeDefined();
+        fireEvent.click(diffBtn);
+        expect(useScheduleStore.getState().isDiffReviewOpen).toBe(true);
+    });
 });
+

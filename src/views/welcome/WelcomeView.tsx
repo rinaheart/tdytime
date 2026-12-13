@@ -11,6 +11,7 @@ import { Upload, ClipboardPaste, RefreshCw, History, Trash2, ArrowRight, ArrowLe
 import { useScheduleStore } from '@/core/stores/schedule.store';
 import type { HistoryItem } from '@/core/schedule/history.service';
 import { APP_VERSION } from '@/core/constants';
+import { BrandMark } from '@/ui/primitives/BrandMark';
 import { changeLanguage, loadLanguage } from '@/i18n/config';
 import { useExamStore } from '@/core/stores/exam.store';
 import { useUIStore } from '@/core/stores/ui.store';
@@ -596,9 +597,24 @@ const WelcomeView: React.FC = () => {
                                 <ArrowLeft size={18} /> <span className="hidden sm:inline">{t('common.back')}</span>
                             </button>
                         ) : (
-                            <div className="text-sm font-bold text-text-primary font-display">
-                                TdyTime
-                            </div>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    if (data) {
+                                        navigate('/today');
+                                    } else {
+                                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                                    }
+                                }}
+                                className="flex items-center gap-2 min-h-[44px] md:min-h-[36px] -ml-1.5 px-1.5 rounded-control cursor-pointer hover:bg-surface-subtle transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                                aria-label={t('nav.homeToday', { defaultValue: 'TdyTime — Hôm nay' })}
+                                title={t('nav.homeToday', { defaultValue: 'TdyTime — Hôm nay' })}
+                            >
+                                <BrandMark size={22} />
+                                <span className="text-sm font-bold text-text-primary font-heading tracking-tight">
+                                    TdyTime
+                                </span>
+                            </button>
                         )}
                     </div>
 
@@ -639,15 +655,15 @@ const WelcomeView: React.FC = () => {
                         xmlns="http://www.w3.org/2000/svg"
                         className="w-16 h-16 mb-4"
                     >
-                        <rect x="96" y="108" width="320" height="308" rx="48" fill="#fff" stroke="#113377" strokeWidth="24" />
-                        <path d="M96 168h320M190 96v25m132-25v25" stroke="#113377" strokeWidth="24" strokeLinecap="round" />
-                        <path d="M203 246h106m-53 0v100" stroke="#113377" strokeWidth="40" strokeLinecap="round" strokeLinejoin="round" />
+                        <rect x="96" y="108" width="320" height="308" rx="48" fill="#fff" stroke="#0A3EC9" strokeWidth="24" />
+                        <path d="M96 168h320M190 96v25m132-25v25" stroke="#0A3EC9" strokeWidth="24" strokeLinecap="round" />
+                        <path d="M203 246h106m-53 0v100" stroke="#0A3EC9" strokeWidth="40" strokeLinecap="round" strokeLinejoin="round" />
                         <rect x="294" y="326" width="40" height="40" rx="10" fill="#ba1a1a" />
                     </svg>
 
                     <h1 className="text-xl font-bold text-text-primary tracking-tight flex items-baseline gap-1.5 font-display">
                         TdyTime 
-                        <span className="text-text-muted font-num text-[11px] font-medium select-none">
+                        <span className="text-text-muted font-mono text-[11px] font-medium select-none">
                             v{APP_VERSION}
                         </span>
                     </h1>

@@ -104,7 +104,7 @@ describe('PWA & Lighthouse CI Audit Verification (Zero-Dependency TdyTripZ Archi
         expect(existsSync(svgPath)).toBe(true);
         const svgContent = readFileSync(svgPath, 'utf-8');
         expect(svgContent).toContain('<svg');
-        expect(svgContent).toContain('#113377');
+        expect(svgContent).toContain('#0A3EC9');
 
         // PNG Icon Suite
         const iconSpecs = [

@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2026.12.13] - 2026-12-13
+
+### Added
+- **Logo TdyTime & Điều hướng Nhanh trên Header Di động (`src/ui/primitives/BrandMark.tsx`, `src/app/layout/AppLayout.tsx`, `src/views/welcome/WelcomeView.tsx`):**
+  - Bổ sung component `BrandMark` (icon logo Royal Cobalt `#0A3EC9` kích thước nhỏ) đặt trước tên **TdyTime** ở thanh Header di động (vùng chạm `>= 44px`).
+  - Bấm vào logo hoặc tên **TdyTime** sẽ chuyển nhanh về `TodayView` (`/today`) thông qua React Router tương tự thao tác chọn thẻ Hôm nay, không tải lại toàn trang (không F5/reload Web App & PWA).
+- **Typography `JetBrains Mono` (`index.html`, `src/styles/tokens.css`, `src/styles/global.css`):**
+  - Tích hợp `JetBrains Mono` (tải bất đồng bộ không chặn render) nối vào `--tdy-font-mono` và tiện ích `.font-mono` cho nhãn phiên bản, mã học phần và khung giờ; giữ nguyên `Be Vietnam Pro` + `Montserrat`.
+
+### Changed
+- **Nâng cấp Hệ thống Thiết kế lên Cobalt Contrast v2.0.0 (`DESIGN.md`, `src/styles/tokens.css`, `src/core/config/constants.ts`, `public/favicon.svg`, `public/manifest.webmanifest`, `docs/design-system/*`, `scripts/check-design-system.mjs`):**
+  - Chuyển sang bảng màu thương hiệu **Royal Cobalt (`#0A3EC9`)** làm nguồn chân lý duy nhất (SSOT), tinh chỉnh độ tương phản đường viền Light (`#CBD5E1`), văn bản phụ (`#334155`), màu trạng thái Success (`#047857`) / Danger (`#DC2626`), và tối ưu nhấn sáng Dark Mode (`#60A5FA` / `#1D4ED8`).
+  - Nâng sàn cỡ chữ nhỏ nhất từ `10px` lên `11px` tại `Badge`, `TypeBadge` và `AppLayout` BottomNav; xóa bỏ `DESIGN-OLD.md` và cập nhật toàn bộ 9 tài liệu chuẩn kèm CI gate kiểm tra đồng bộ với `DESIGN.md`.
+- **Tối giản Quy trình & Giao diện Màn hình Cài đặt (`src/views/settings/SettingsView.tsx`, `src/i18n/locales/vi.json`, `src/i18n/locales/en.json`):**
+  - Rút gọn tiêu đề thành **Cài đặt** / **Settings**, gỡ dòng phụ đề thừa và cân chỉnh tỷ lệ 3 tab (`Dữ liệu & PWA`, `Môn học`, `Thông tin`) để hiển thị trọn chữ không bị cắt dấu `...` ở độ rộng `360px`.
+  - Lược bỏ các thẻ trùng lặp đã có sẵn nút thao tác nhanh trên Header toàn cục (chuyển đổi Sáng/Tối và Tải tệp lịch), giữ nguyên nút mở nhanh **Thay đổi lịch gần nhất** khi có bản ghi diff và mở rộng thẻ **Sao lưu & Khôi phục** toàn chiều rộng.
+
 ## [2026.12.11] - 2026-12-11
 
 ### Added

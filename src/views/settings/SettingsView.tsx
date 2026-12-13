@@ -1,7 +1,7 @@
 /**
  * Settings View — TdyTime vNext
  * Clean 3-tab mobile-first Settings layout:
- * 1. Dữ liệu & PWA (Giao diện Sáng/Tối, Tải lịch mới, Sao lưu & Khôi phục, PWA & Cache, Xóa dữ liệu)
+ * 1. Dữ liệu & PWA (Thay đổi lịch gần nhất, Sao lưu & Khôi phục, PWA & Cache, Xóa dữ liệu)
  * 2. Môn học (Nhãn "Còn X buổi", Tên viết tắt, Phân loại LT / TH)
  * 3. Thông tin (Khung giờ tiết học, Lịch sử cập nhật, Liên hệ & Bản quyền)
  */
@@ -16,7 +16,6 @@ import {
     Tag,
     CheckCircle2,
     X,
-    UploadCloud,
     Download,
     RefreshCw,
     Mail,
@@ -29,8 +28,6 @@ import {
     Smartphone,
     ChevronRight,
     GitCompareArrows,
-    Sun,
-    Moon,
 } from 'lucide-react';
 import { useScheduleStore } from '@/core/stores/schedule.store';
 import { useUIStore } from '@/core/stores/ui.store';
@@ -61,8 +58,6 @@ const SettingsView: React.FC = () => {
     const lastScheduleDiff = useScheduleStore((s) => s.lastScheduleDiff);
     const openDiffReview = useScheduleStore((s) => s.openDiffReview);
 
-    const darkMode = useUIStore((s) => s.darkMode);
-    const setDarkMode = useUIStore((s) => s.setDarkMode);
     const setToast = useUIStore((s) => s.setToast);
 
     const [activeTab, setActiveTab] = useState<SettingsTab>('data');
@@ -224,15 +219,10 @@ const SettingsView: React.FC = () => {
             {/* Compact Header + Segmented Navigation Tabs */}
             <div className="pt-1 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                    <div>
-                        <h1 className="text-lg md:text-2xl font-bold text-text-primary tracking-tight flex items-center gap-2">
-                            <Settings className="text-brand shrink-0" size={20} />
-                            {t('settings.title')}
-                        </h1>
-                        <p className="text-xs text-text-secondary mt-0.5">
-                            {t('settings.subtitle')}
-                        </p>
-                    </div>
+                    <h1 className="text-lg md:text-2xl font-bold text-text-primary tracking-tight flex items-center gap-2">
+                        <Settings className="text-brand shrink-0" size={20} />
+                        {t('settings.title')}
+                    </h1>
                     <Badge variant="pending" className="font-mono text-[11px] shrink-0">
                         v{APP_VERSION}
                     </Badge>
@@ -242,7 +232,7 @@ const SettingsView: React.FC = () => {
                 <div
                     role="tablist"
                     aria-label={t('settings.title')}
-                    className="grid grid-cols-3 gap-1 p-1 bg-surface-subtle rounded-container border border-border"
+                    className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)] sm:grid-cols-3 gap-1 p-1 bg-surface-subtle rounded-container border border-border"
                 >
                     {tabs.map((tab, idx) => {
                         const Icon = tab.icon;
@@ -258,13 +248,13 @@ const SettingsView: React.FC = () => {
                                 aria-controls={`settings-panel-${tab.id}`}
                                 onClick={() => setActiveTab(tab.id)}
                                 onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                                className={`min-h-[40px] px-2 py-2 rounded-control text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+                                className={`min-h-[40px] px-1.5 sm:px-2 py-2 rounded-control text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1 sm:gap-1.5 transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
                                     isActive
                                         ? 'bg-surface text-brand border border-border'
                                         : 'text-text-secondary hover:text-text-primary'
                                 }`}
                             >
-                                <Icon size={15} className="shrink-0" />
+                                <Icon size={14} className="shrink-0" />
                                 <span className="truncate">{tab.label}</span>
                             </button>
                         );
@@ -273,7 +263,7 @@ const SettingsView: React.FC = () => {
             </div>
 
             {/* =========================================================
-                TAB 1: DATA & PWA (Appearance, Upload, Backup/Restore, PWA, Danger Zone)
+                TAB 1: DATA & PWA (Schedule Diff, Backup/Restore, PWA, Danger Zone)
                ========================================================= */}
             {activeTab === 'data' && (
                 <div
@@ -282,132 +272,28 @@ const SettingsView: React.FC = () => {
                     aria-labelledby="settings-tab-data"
                     className="space-y-4 animate-in fade-in duration-150"
                 >
-                    {/* Appearance Switch (Light / Dark mode only — vNext Minimal Academic Utility) */}
-                    <Card className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-10 h-10 rounded-control bg-brand-subtle flex items-center justify-center text-brand shrink-0">
-                                {darkMode ? <Moon size={18} /> : <Sun size={18} />}
-                            </div>
-                            <div className="min-w-0">
-                                <h2 className="text-sm font-bold text-text-primary">
-                                    {t('nav.appearance', 'Giao diện')}
-                                </h2>
-                                <p className="text-xs text-text-secondary mt-0.5 leading-relaxed">
-                                    {t('settings.appearanceDesc', 'Chọn chế độ Sáng hoặc Tối phù hợp với môi trường làm việc.')}
-                                </p>
-                            </div>
-                        </div>
-
-                        <div
-                            role="group"
-                            aria-label={t('nav.appearance', 'Giao diện')}
-                            className="grid grid-cols-2 gap-1 p-1 bg-surface-subtle border border-border rounded-control shrink-0"
+                    {/* Recent Schedule Diff Review (shown only when a diff exists) */}
+                    {lastScheduleDiff && lastScheduleDiff.entries.length > 0 && (
+                        <button
+                            type="button"
+                            onClick={openDiffReview}
+                            className="w-full min-h-[44px] px-4 py-3 bg-surface hover:bg-brand-subtle border border-border rounded-container text-xs font-semibold text-brand flex items-center justify-between gap-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                         >
-                            <button
-                                type="button"
-                                aria-pressed={!darkMode}
-                                onClick={() => setDarkMode(false)}
-                                className={`min-h-[36px] px-3 rounded-[8px] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
-                                    !darkMode
-                                        ? 'bg-surface text-brand border border-border'
-                                        : 'text-text-secondary hover:text-text-primary'
-                                }`}
-                            >
-                                <Sun size={14} />
-                                <span>{t('common.lightMode', 'Sáng')}</span>
-                            </button>
-                            <button
-                                type="button"
-                                aria-pressed={darkMode}
-                                onClick={() => setDarkMode(true)}
-                                className={`min-h-[36px] px-3 rounded-[8px] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
-                                    darkMode
-                                        ? 'bg-surface text-brand border border-border'
-                                        : 'text-text-secondary hover:text-text-primary'
-                                }`}
-                            >
-                                <Moon size={14} />
-                                <span>{t('common.darkMode', 'Tối')}</span>
-                            </button>
-                        </div>
-                    </Card>
+                            <span className="flex items-center gap-2 truncate">
+                                <GitCompareArrows size={16} className="shrink-0" />
+                                <span className="truncate">
+                                    {t('scheduleDiff.settingsCardTitle', 'Thay đổi lịch gần nhất')} ({lastScheduleDiff.entries.length})
+                                </span>
+                            </span>
+                            <ChevronRight size={15} className="shrink-0" />
+                        </button>
+                    )}
 
-                    {/* Primary Action: Upload New Schedule + Backup/Restore */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-                        {/* Upload New Schedule Card */}
-                        <Card className="flex flex-col justify-between gap-4">
-                            <div className="space-y-3">
-                                <div className="flex items-start gap-3">
-                                    <div className="w-10 h-10 rounded-control bg-brand-subtle flex items-center justify-center text-brand shrink-0">
-                                        <UploadCloud size={20} />
-                                    </div>
-                                    <div className="min-w-0">
-                                        <h2 className="text-sm font-bold text-text-primary">
-                                            {t('app.uploadTitle', 'Tải tệp lịch')}
-                                        </h2>
-                                        <p className="text-xs text-text-secondary mt-0.5 leading-relaxed">
-                                            {t('upload.description')}
-                                        </p>
-                                    </div>
-                                </div>
-
-                                {/* Current active schedule summary pill */}
-                                {data?.metadata && (
-                                    <div className="p-3 rounded-control bg-surface-subtle border border-border text-xs space-y-1">
-                                        <div className="flex items-center justify-between gap-2">
-                                            <span className="text-text-secondary font-medium">
-                                                {t('report.teacher', 'Giảng viên')}:
-                                            </span>
-                                            <span className="font-bold text-text-primary truncate">
-                                                {data.metadata.teacher}
-                                            </span>
-                                        </div>
-                                        <div className="flex items-center justify-between gap-2">
-                                            <span className="text-text-secondary font-medium">
-                                                {t('nav.semester', 'Học kỳ')}:
-                                            </span>
-                                            <span className="font-semibold text-text-secondary font-mono text-[11px]">
-                                                {data.metadata.semester} ({data.metadata.academicYear})
-                                            </span>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="space-y-2">
-                                {lastScheduleDiff && lastScheduleDiff.entries.length > 0 && (
-                                    <button
-                                        type="button"
-                                        onClick={openDiffReview}
-                                        className="w-full min-h-[40px] px-3.5 py-2 bg-surface-subtle hover:bg-brand-subtle border border-border rounded-control text-xs font-semibold text-brand flex items-center justify-between gap-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                                    >
-                                        <span className="flex items-center gap-1.5 truncate">
-                                            <GitCompareArrows size={15} className="shrink-0" />
-                                            <span className="truncate">
-                                                {t('scheduleDiff.settingsCardTitle', 'Thay đổi lịch gần nhất')} ({lastScheduleDiff.entries.length})
-                                            </span>
-                                        </span>
-                                        <ChevronRight size={14} className="shrink-0" />
-                                    </button>
-                                )}
-
-                                <button
-                                    type="button"
-                                    onClick={() => navigate('/', { state: { forceUpload: true } })}
-                                    className="w-full min-h-[42px] px-4 py-2.5 bg-brand-action hover:bg-brand-action-hover text-brand-on-action text-xs font-bold rounded-control transition-colors flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                                >
-                                    <UploadCloud size={16} />
-                                    {t('nav.loadData', 'Nạp dữ liệu')}
-                                </button>
-                            </div>
-                        </Card>
-
-                        {/* Backup & Restore Card */}
-                        <BackupRestoreCard
-                            onSuccess={(msg) => setToast(msg, 'success')}
-                            onError={(msg) => setToast(msg, 'error')}
-                        />
-                    </div>
+                    {/* Backup & Restore Card */}
+                    <BackupRestoreCard
+                        onSuccess={(msg) => setToast(msg, 'success')}
+                        onError={(msg) => setToast(msg, 'error')}
+                    />
 
                     {/* PWA & Offline Cache Status Card */}
                     <Card>

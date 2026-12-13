@@ -56,10 +56,10 @@ function renderFatalBootstrapFallback() {
     if (!container) return;
     container.innerHTML = `
       <div style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;color:#0f172a;">
-        <div style="max-width:360px;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:24px;box-shadow:0 4px 20px rgba(15,23,42,0.06);">
+        <div style="max-width:360px;background:#ffffff;border:1px solid #cbd5e1;border-radius:10px;padding:24px;">
           <h2 style="margin:0 0 8px;font-size:16px;font-weight:800;">Đang đồng bộ phiên bản mới</h2>
-          <p style="margin:0 0 16px;font-size:13px;color:#475569;line-height:1.5;">Ứng dụng vừa được cập nhật. Nhấn nút bên dưới để làm mới bộ nhớ đệm (lịch giảng dạy của bạn được giữ nguyên 100%).</p>
-          <button id="tdy-recover-btn" type="button" style="width:100%;height:42px;border:none;border-radius:12px;background:#113377;color:#ffffff;font-size:13px;font-weight:700;cursor:pointer;">Tải lại ứng dụng</button>
+          <p style="margin:0 0 16px;font-size:13px;color:#334155;line-height:1.5;">Ứng dụng vừa được cập nhật. Nhấn nút bên dưới để làm mới bộ nhớ đệm (lịch giảng dạy của bạn được giữ nguyên 100%).</p>
+          <button id="tdy-recover-btn" type="button" style="width:100%;height:44px;border:none;border-radius:8px;background:#0A3EC9;color:#ffffff;font-size:13px;font-weight:700;cursor:pointer;">Tải lại ứng dụng</button>
         </div>
       </div>
     `;

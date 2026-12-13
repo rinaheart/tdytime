@@ -6,10 +6,10 @@
  * 2. Zero external project branding (`TdyTripZ`) in active code, CSS, docs, or i18n locales.
  * 3. Complete removal of legacy 7-accent-theme architecture (`ThemePicker`, `theme.registry.ts`,
  *    `[data-accent]`, `THEME_PALETTES`, `THEME_IDS`, `accentTheme` UI state).
- * 4. Single Source of Truth Brand (#113377 Sapphire Ink) & Light/Dark Neutral Parity:
- *    parses `BRAND_PALETTE` and `NEUTRAL_PALETTE` from `src/core/config/constants.ts`
+ * 4. Single Source of Truth Brand (#0A3EC9 Royal Cobalt — Cobalt Contrast v2.0.0) & Light/Dark Neutral Parity:
+ *    parses root `DESIGN.md` frontmatter plus `BRAND_PALETTE` and `NEUTRAL_PALETTE` from `src/core/config/constants.ts`
  *    and verifies 100% 1:1 parity with `:root` (Light) and `.dark` (Dark) in `src/styles/tokens.css`,
- *    plus brand alignment in `public/favicon.svg`, `public/manifest.webmanifest`, and `index.html`.
+ *    plus brand alignment in `public/favicon.svg`, `public/manifest.webmanifest`, `WelcomeView.tsx`, and `index.html`.
  * 5. Fail-closed RGB validation & WCAG 2.2 (0.04045 relative luminance threshold) contrast verification:
  *    - Light & Dark primary actions (`--brand-action-bg`, `--brand-action-hover`) vs `--brand-on-action` >= 4.5:1.
  *    - Light & Dark `--brand` emphasis vs `--surface` and `--background` (and Dark `--brand-subtle`) >= 4.5:1.
@@ -34,7 +34,7 @@ const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 
 export const TAILWIND_VERSION = '4.3.5';
-export const BRAND_HEX = '#113377';
+export const BRAND_HEX = '#0A3EC9';
 
 export const TAILWIND_COLOR_FAMILIES = [
     'slate',
@@ -871,7 +871,7 @@ export const SEMANTIC_COLOR_EXCEPTIONS = [
 ];
 
 /**
- * Parse a 3-channel "R G B" string (e.g. "17 51 119"). Returns null if malformed or out of [0, 255].
+ * Parse a 3-channel "R G B" string (e.g. "10 62 201"). Returns null if malformed or out of [0, 255].
  */
 export function parseRgbChannels(rgbStr) {
     if (typeof rgbStr !== 'string') return null;
@@ -1322,6 +1322,34 @@ function parseCssVars(blockText) {
     return vars;
 }
 
+function hexToRgbChannels(hexStr) {
+    if (typeof hexStr !== 'string') return null;
+    const match = hexStr.trim().match(/^#([0-9a-fA-F]{6})$/);
+    if (!match) return null;
+    const n = parseInt(match[1], 16);
+    return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
+}
+
+function parseDesignMdColors(designMdContent, errors) {
+    const fmMatch = designMdContent.match(/^---\s*\n([\s\S]*?)\n---/);
+    if (!fmMatch) {
+        errors.push('Root DESIGN.md is missing YAML frontmatter required for Single Source of Truth token parity.');
+        return {};
+    }
+    const colorsMatch = fmMatch[1].match(/^colors:[ \t]*\r?\n((?:[ \t]+[a-zA-Z0-9-]+:[ \t]*['"]?#[0-9a-fA-F]{6}['"]?[ \t]*(?:\r?\n|$))+)/m);
+    if (!colorsMatch) {
+        errors.push('Root DESIGN.md frontmatter is missing a valid colors: map.');
+        return {};
+    }
+    const colors = {};
+    const lineRegex = /^[ \t]+([a-zA-Z0-9-]+):[ \t]*['"]?(#[0-9a-fA-F]{6})['"]?/gm;
+    let m;
+    while ((m = lineRegex.exec(colorsMatch[1])) !== null) {
+        colors[m[1]] = m[2].toUpperCase();
+    }
+    return colors;
+}
+
 function resolveCssRgb(tokenName, varMap, depth = 0) {
     if (depth > 5) return null;
     const raw = varMap[tokenName];
@@ -1402,14 +1430,30 @@ export async function runDesignSystemAudit() {
         }
     }
 
-    // 4. Verify brand identity assets (#113377 Sapphire Ink)
+    // 4. Verify brand identity assets (#0A3EC9 Royal Cobalt — Cobalt Contrast v2.0.0) & root DESIGN.md SSOT
+    const designMd = readFileSafe('DESIGN.md');
+    const designMdColors = designMd ? parseDesignMdColors(designMd, errors) : {};
+    if (designMd && designMdColors.primary && designMdColors.primary !== BRAND_HEX) {
+        errors.push(`Root DESIGN.md colors.primary must be "${BRAND_HEX}", found "${designMdColors.primary}".`);
+    }
+
     const faviconSvg = readFileSafe('public/favicon.svg');
     if (faviconSvg) {
-        if (!faviconSvg.toLowerCase().includes('#113377')) {
-            errors.push('public/favicon.svg must use TdyTime Sapphire Ink (#113377).');
+        if (!faviconSvg.toLowerCase().includes(BRAND_HEX.toLowerCase())) {
+            errors.push(`public/favicon.svg must use TdyTime Royal Cobalt (${BRAND_HEX}).`);
         }
-        if (faviconSvg.toLowerCase().includes('#0358d5')) {
-            errors.push('public/favicon.svg still references legacy #0358d5 color.');
+        if (faviconSvg.toLowerCase().includes('#0358d5') || faviconSvg.toLowerCase().includes('#113377')) {
+            errors.push('public/favicon.svg still references retired brand hex (#0358d5 / #113377).');
+        }
+    }
+
+    const welcomeViewTsx = readFileSafe('src/views/welcome/WelcomeView.tsx');
+    if (welcomeViewTsx) {
+        if (!welcomeViewTsx.includes(BRAND_HEX)) {
+            errors.push(`src/views/welcome/WelcomeView.tsx inline SVG logo must use ${BRAND_HEX}.`);
+        }
+        if (welcomeViewTsx.includes('#113377')) {
+            errors.push('src/views/welcome/WelcomeView.tsx still references retired #113377 stroke.');
         }
     }
 
@@ -1430,8 +1474,17 @@ export async function runDesignSystemAudit() {
 
     const indexHtml = readFileSafe('index.html');
     if (indexHtml) {
-        if (!indexHtml.includes('#113377')) {
-            errors.push('index.html initial loader must use Sapphire Ink (#113377).');
+        if (!indexHtml.includes(BRAND_HEX)) {
+            errors.push(`index.html initial loader must use Royal Cobalt (${BRAND_HEX}).`);
+        }
+        if (indexHtml.includes('#113377')) {
+            errors.push('index.html still references retired #113377 color.');
+        }
+        if (!indexHtml.includes('JetBrains+Mono')) {
+            errors.push('index.html must load JetBrains Mono non-render-blocking alongside Be Vietnam Pro and Montserrat.');
+        }
+        if (indexHtml.includes('Plus+Jakarta+Sans') || indexHtml.includes('Public+Sans')) {
+            errors.push('index.html must not substitute Plus Jakarta Sans or Public Sans for Be Vietnam Pro.');
         }
         if (
             !indexHtml.includes('meta name="theme-color"') ||
@@ -1490,6 +1543,7 @@ export async function runDesignSystemAudit() {
                 '--font-heading',
                 '--font-body',
                 '--font-num',
+                '--tdy-font-mono',
                 '--brand',
                 '--brand-hover',
                 '--brand-subtle',
@@ -1555,6 +1609,41 @@ export async function runDesignSystemAudit() {
                 if (darkVars[cssVar] !== neutralPalette.dark[key]) {
                     errors.push(
                         `Dark neutral parity mismatch for ${cssVar}: tokens.css has "${darkVars[cssVar]}" vs NEUTRAL_PALETTE.dark.${key} "${neutralPalette.dark[key]}".`
+                    );
+                }
+            }
+
+            // 5b-2. Root DESIGN.md YAML Frontmatter 1:1 Parity with tokens.css Light Mode
+            const designMdTokenPairs = [
+                ['primary', '--brand-600'],
+                ['on-primary', '--brand-on-action'],
+                ['primary-hover', '--brand-700'],
+                ['primary-subtle', '--brand-50'],
+                ['primary-border', '--brand-200'],
+                ['accent', '--brand-500'],
+                ['background', '--background'],
+                ['surface', '--surface'],
+                ['surface-subtle', '--surface-subtle'],
+                ['text-primary', '--text-primary'],
+                ['text-secondary', '--text-secondary'],
+                ['text-muted', '--text-muted'],
+                ['border', '--border'],
+                ['warning', '--status-warning'],
+                ['error', '--status-danger'],
+                ['success', '--status-success'],
+            ];
+            for (const [designKey, cssVar] of designMdTokenPairs) {
+                const hex = designMdColors[designKey];
+                if (!hex) {
+                    errors.push(`Root DESIGN.md colors.${designKey} is missing.`);
+                    continue;
+                }
+                const expectedRgbStr = hexToRgbChannels(hex);
+                const actualRgb = resolveCssRgb(cssVar, rootVars);
+                const actualRgbStr = actualRgb ? actualRgb.join(' ') : null;
+                if (actualRgbStr !== expectedRgbStr) {
+                    errors.push(
+                        `Root DESIGN.md parity mismatch for colors.${designKey} (${hex} -> "${expectedRgbStr}") vs tokens.css ${cssVar} ("${actualRgbStr}").`
                     );
                 }
             }
@@ -1658,6 +1747,7 @@ export async function runDesignSystemAudit() {
             '--color-warning: rgb(var(--status-warning));',
             '--color-danger: rgb(var(--status-danger));',
             '--color-info: rgb(var(--status-info));',
+            '--font-mono: var(--tdy-font-mono);',
             '--radius-badge: var(--tdy-radius-badge);',
             '--radius-control: var(--tdy-radius-control);',
             '--radius-container: var(--tdy-radius-container);',
@@ -1669,6 +1759,7 @@ export async function runDesignSystemAudit() {
             'font-family: var(--font-body);',
             'font-family: var(--font-heading);',
             'font-family: var(--font-num);',
+            'font-family: var(--tdy-font-mono);',
         ];
         for (const snippet of requiredGlobalWiring) {
             if (!globalCss.includes(snippet)) {
@@ -1776,6 +1867,14 @@ export async function runDesignSystemAudit() {
         if (badgeTsx.includes('linear-gradient')) {
             errors.push('src/ui/primitives/Badge.tsx must use flat currentColor dots instead of linear-gradient.');
         }
+        if (badgeTsx.includes('text-[10px]')) {
+            errors.push('src/ui/primitives/Badge.tsx must enforce >= 11px typography floor (no text-[10px]).');
+        }
+    }
+
+    const typeBadgeTsx = readFileSafe('src/ui/composites/TypeBadge.tsx');
+    if (typeBadgeTsx && typeBadgeTsx.includes('text-[10px]')) {
+        errors.push('src/ui/composites/TypeBadge.tsx must enforce >= 11px typography floor (no text-[10px]).');
     }
 
     const confirmModalTsx = readFileSafe('src/ui/primitives/ConfirmModal.tsx');
@@ -1786,10 +1885,19 @@ export async function runDesignSystemAudit() {
     const appLayoutTsx = readFileSafe('src/app/layout/AppLayout.tsx');
     if (appLayoutTsx) {
         if (!appLayoutTsx.includes('bg-background') || !appLayoutTsx.includes('bg-surface') || !appLayoutTsx.includes('border-border') || !appLayoutTsx.includes('text-brand')) {
-            errors.push('src/app/layout/AppLayout.tsx must use flat vNext tokens (bg-background, bg-surface, border-border, text-brand).');
+            errors.push('src/app/layout/AppLayout.tsx must use flat tokens (bg-background, bg-surface, border-border, text-brand).');
         }
         if (appLayoutTsx.includes('shadow-sm') || appLayoutTsx.includes('shadow-[0_-4px_12px')) {
             errors.push('src/app/layout/AppLayout.tsx header/bottom nav must not use decorative drop shadows.');
+        }
+        if (appLayoutTsx.includes('text-[10px]')) {
+            errors.push('src/app/layout/AppLayout.tsx must enforce >= 11px typography floor (no text-[10px]).');
+        }
+        if (!appLayoutTsx.includes('<BrandMark') || !appLayoutTsx.includes("navigate('/today')")) {
+            errors.push("src/app/layout/AppLayout.tsx mobile header must render BrandMark before TdyTime and navigate to '/today'.");
+        }
+        if (!appLayoutTsx.includes('toggleDarkMode') || !appLayoutTsx.includes('toggleLanguage')) {
+            errors.push('src/app/layout/AppLayout.tsx header must provide global Language and Light/Dark mode toggles.');
         }
     }
 
@@ -1874,8 +1982,14 @@ export async function runDesignSystemAudit() {
 
     const settingsViewTsx = readFileSafe('src/views/settings/SettingsView.tsx');
     if (settingsViewTsx) {
-        if (!settingsViewTsx.includes('setDarkMode(false)') || !settingsViewTsx.includes('setDarkMode(true)')) {
-            errors.push('src/views/settings/SettingsView.tsx must provide the 2-state Light / Dark appearance switch.');
+        if (settingsViewTsx.includes('setDarkMode(')) {
+            errors.push('src/views/settings/SettingsView.tsx must not duplicate the Header Dark Mode toggle.');
+        }
+        if (settingsViewTsx.includes('UploadCloud')) {
+            errors.push('src/views/settings/SettingsView.tsx must not duplicate the Header Upload Schedule action.');
+        }
+        if (settingsViewTsx.includes('settings.subtitle')) {
+            errors.push('src/views/settings/SettingsView.tsx must omit the redundant header subtitle.');
         }
         if (settingsViewTsx.includes('ThemePicker')) {
             errors.push('src/views/settings/SettingsView.tsx must not reference retired ThemePicker.');
@@ -1959,7 +2073,7 @@ if (isCliEntry) {
         process.exit(1);
     } else {
         console.log(
-            `✅ Design System vNext Check Passed: ${CANONICAL_DOCS.length} canonical docs, 1 brand palette (${BRAND_HEX} Sapphire Ink) + Light/Dark neutral & semantic tokens, WCAG 2.2 AA & SC 1.4.11 verified, ${TAILWIND_COLOR_FAMILIES.length} Tailwind v${TAILWIND_VERSION} families (286 OKLCH->sRGB shades), ${discoveredExceptions.length}/${SEMANTIC_COLOR_EXCEPTIONS.length} manifest-verified exceptions, compiled PostCSS rules, and zero 7-theme remnants.`
+            `✅ Design System Cobalt Contrast (v2.0.0) Check Passed: root DESIGN.md + ${CANONICAL_DOCS.length} canonical docs, 1 brand palette (${BRAND_HEX} Royal Cobalt) + Light/Dark neutral & semantic tokens, JetBrains Mono wired, WCAG 2.2 AA & SC 1.4.11 verified, ${TAILWIND_COLOR_FAMILIES.length} Tailwind v${TAILWIND_VERSION} families (286 OKLCH->sRGB shades), ${discoveredExceptions.length}/${SEMANTIC_COLOR_EXCEPTIONS.length} manifest-verified semantic overrides, compiled PostCSS rules, and zero 7-theme remnants.`
         );
     }
 }

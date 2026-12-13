@@ -10,7 +10,7 @@
 
 declare const __APP_VERSION__: string;
 
-export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2026.12.11';
+export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2026.12.13';
 
 /** Public static & service-worker endpoints */
 export const API_ENDPOINTS = {
@@ -155,30 +155,30 @@ export interface BrandPalette {
 }
 
 /**
- * Single Source of Truth for TdyTime Sapphire Ink (#113377) Brand Palette & WCAG 2.2 tokens.
- * Synchronized 1:1 with `src/styles/tokens.css` and verified automatically by `scripts/check-design-system.mjs`.
+ * Single Source of Truth for TdyTime Cobalt Contrast (#0A3EC9) Brand Palette & WCAG 2.2 tokens.
+ * Synchronized 1:1 with `DESIGN.md` and `src/styles/tokens.css`, verified automatically by `scripts/check-design-system.mjs`.
  */
-export const BRAND_HEX = '#113377' as const;
+export const BRAND_HEX = '#0A3EC9' as const;
 
 export const BRAND_PALETTE: BrandPalette = {
-    '50': '240 244 250',
-    '100': '220 229 245',
-    '200': '188 206 235',
-    '300': '153 182 229',
-    '400': '122 156 224',
-    '500': '43 82 158',
-    '600': '17 51 119',
-    '700': '11 36 87',
-    '800': '8 27 66',
-    '900': '5 18 46',
-    '950': '3 10 28',
-    lightActionBg: '17 51 119',
-    lightActionHover: '11 36 87',
-    darkActionBg: '43 82 158',
-    darkActionHover: '17 51 119',
+    '50': '239 246 255',
+    '100': '219 234 254',
+    '200': '191 219 254',
+    '300': '147 197 253',
+    '400': '96 165 250',
+    '500': '29 78 216',
+    '600': '10 62 201',
+    '700': '8 50 168',
+    '800': '6 39 132',
+    '900': '5 27 94',
+    '950': '3 16 58',
+    lightActionBg: '10 62 201',
+    lightActionHover: '8 50 168',
+    darkActionBg: '29 78 216',
+    darkActionHover: '10 62 201',
     onAction: '255 255 255',
-    focusLight: '17 51 119',
-    focusDark: '122 156 224',
+    focusLight: '10 62 201',
+    focusDark: '96 165 250',
 };
 
 export interface NeutralModePalette {
@@ -204,10 +204,10 @@ export const NEUTRAL_PALETTE: Record<'light' | 'dark', NeutralModePalette> = {
         surface: '255 255 255',
         surfaceSubtle: '241 245 249',
         surfaceMuted: '226 232 240',
-        border: '226 232 240',
-        borderStrong: '203 213 225',
+        border: '203 213 225',
+        borderStrong: '148 163 184',
         textPrimary: '15 23 42',
-        textSecondary: '71 85 105',
+        textSecondary: '51 65 85',
         textMuted: '100 116 139',
         textDisabled: '148 163 184',
     },

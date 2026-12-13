@@ -52,7 +52,7 @@ TdyTime bắt đầu từ một câu hỏi quen thuộc: “Hôm nay dạy gì, 
 - 🔔 **Cảnh báo lớp học phần sắp kết thúc**: Tùy chỉnh ngưỡng cảnh báo (`Tắt / 1 / 2 / 3` buổi), hiển thị nhãn `Buổi cuối` / `Còn X buổi` theo ngữ cảnh buổi dạy, banner nhắc nhanh tại màn hình Hôm nay và theo dõi số buổi còn lại kèm ngày buổi cuối trong Thống kê.
 - 📊 **Dashboard thống kê trực quan**: Theo dõi tiến độ theo tiết và theo buổi của từng lớp học phần, phân bổ LT/TH, lịch coi thi và đồng giảng viên.
 - 🏷️ **Tự động nhận diện & Tùy chỉnh**: Phân loại LT/TH thông minh, từ điển viết tắt tên môn và Sao lưu/Khôi phục dữ liệu JSON toàn vẹn.
-- 🌐 **Đa ngôn ngữ & Chủ đề**: Hỗ trợ Tiếng Việt / English, Light/Dark Mode với bản sắc đơn nhất **Sapphire Ink (`#113377`)** đạt chuẩn tương phản WCAG 2.2 AA.
+- 🌐 **Đa ngôn ngữ & Chủ đề**: Hỗ trợ Tiếng Việt / English, Light/Dark Mode với bản sắc đơn nhất **Royal Cobalt (`#0A3EC9`)** đạt chuẩn tương phản WCAG 2.2 AA.
 
 ---
 

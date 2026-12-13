@@ -25,8 +25,10 @@ describe('Centralized Configuration Constants (src/core/config/constants.ts)', (
         expect(PWA_BUILD_CONFIG.tierACoreEntryPrefixes).toContain('index-');
         expect(PWA_BUILD_CONFIG.tierACoreEntryPrefixes).toContain('constants-');
         expect(STORAGE_KEYS.activeSchedule).toBe('last_schedule_data');
-        expect(BRAND_HEX).toBe('#113377');
-        expect(BRAND_PALETTE['600']).toBe('17 51 119');
+        expect(BRAND_HEX).toBe('#0A3EC9');
+        expect(BRAND_PALETTE['600']).toBe('10 62 201');
+        expect(NEUTRAL_PALETTE.light.border).toBe('203 213 225');
+        expect(NEUTRAL_PALETTE.light.textSecondary).toBe('51 65 85');
         expect(NEUTRAL_PALETTE.light.surface).toBe('255 255 255');
         expect(NEUTRAL_PALETTE.dark.surface).toBe('17 28 46');
         expect(getPeriodTimes('LT')[1].end).toEqual([7, 45]);

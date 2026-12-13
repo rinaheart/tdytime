@@ -39,7 +39,7 @@ export const TypeBadge: React.FC<TypeBadgeProps> = ({ type, compact }) => {
 
     const config = TYPE_CONFIG[normalizedType] || FALLBACK_CONFIG;
 
-    const sizeClass = compact ? 'text-[10px] px-1.5 py-0.5' : 'text-xs px-2 py-0.5';
+    const sizeClass = compact ? 'text-[11px] px-1.5 py-0.5' : 'text-xs px-2 py-0.5';
     const iconSize = compact ? 10 : 13;
     const gapClass = compact ? 'gap-0.5' : 'gap-1';
 

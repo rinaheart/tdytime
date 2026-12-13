@@ -94,7 +94,8 @@
         "settings": "Settings",
         "loadData": "Load Data",
         "language": "Language",
-        "appearance": "Appearance"
+        "appearance": "Appearance",
+        "homeToday": "TdyTime — Today"
     },
     "upload": {
         "title": "Teaching Schedule Analysis",
@@ -331,8 +332,7 @@
         }
     },
     "settings": {
-        "title": "Settings & Management",
-        "subtitle": "Customize courses, manage Offline PWA cache, and backup schedule data.",
+        "title": "Settings",
         "tabs": {
             "courses": "Courses",
             "data": "Data & PWA",
@@ -468,6 +468,15 @@
         "updateAvailable": "Update to v1.0.1 Now",
         "changelog": "Changelog",
         "history": [
+            {
+                "version": "v2026.12.13",
+                "date": "2026-12-13",
+                "changes": [
+                    "Cobalt Contrast v2.0.0 Design System (#0A3EC9): Migrated to Royal Cobalt (#0A3EC9) as the single source of truth (DESIGN.md), refined Light/Dark neutral and status contrast, integrated JetBrains Mono for codes/versions, and raised the minimum micro-label floor to 11px.",
+                    "Mobile Header Brand Mark & Instant Today Navigation: Added the compact TdyTime logo before the app name in the mobile header; tapping the logo or TdyTime navigates straight to TodayView via SPA routing without reloading the app/PWA.",
+                    "Streamlined Settings & Deduplicated Controls: Simplified the heading to Settings, removed the redundant subtitle, eliminated duplicate Dark Mode and Upload Schedule cards already present in the persistent header, preserved the Recent Schedule Changes shortcut, and balanced the 3-tab bar with zero truncation at 360px."
+                ]
+            },
             {
                 "version": "v2026.12.11",
                 "date": "2026-12-11",

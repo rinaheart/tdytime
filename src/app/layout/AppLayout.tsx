@@ -18,6 +18,7 @@ import { APP_VERSION } from '@/core/constants';
 import { formatSemester } from '@/core/schedule/schedule.utils';
 import { changeLanguage } from '@/i18n/config';
 import { useAnalytics } from '@/core/hooks/useAnalytics';
+import { BrandMark } from '@/ui/primitives/BrandMark';
 
 // Navigation items for both Desktop Sidebar and Mobile BottomNav
 const NAV_ITEMS = [
@@ -78,6 +79,11 @@ const AppLayout: React.FC = () => {
         changeLanguage(next);
     }, [i18n, trackInteraction]);
 
+    const handleBrandHome = useCallback(() => {
+        trackInteraction('brand_home_today');
+        navigate('/today');
+    }, [navigate, trackInteraction]);
+
     return (
         <div className="min-h-dvh transition-colors duration-200 bg-background text-text-primary selection:bg-brand-100 dark:selection:bg-brand-800/40">
             {/* Header — Flat surface separated by 1px border hairline */}
@@ -95,9 +101,20 @@ const AppLayout: React.FC = () => {
                         >
                             <Menu size={20} />
                         </button>
-                        <div className="text-sm font-semibold text-text-primary truncate max-w-[200px] md:max-w-none">
-                            <span className="md:hidden font-heading tracking-tight">TdyTime</span>
-                            <span className="hidden md:inline">{metadata?.teacher || 'TdyTime'}</span>
+                        <button
+                            type="button"
+                            onClick={handleBrandHome}
+                            className="md:hidden flex items-center gap-2 min-h-[44px] -ml-1.5 px-1.5 rounded-control cursor-pointer hover:bg-surface-subtle transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                            aria-label={t('nav.homeToday', { defaultValue: 'TdyTime — Hôm nay' })}
+                            title={t('nav.homeToday', { defaultValue: 'TdyTime — Hôm nay' })}
+                        >
+                            <BrandMark size={22} />
+                            <span className="text-sm font-bold text-text-primary font-heading tracking-tight">
+                                TdyTime
+                            </span>
+                        </button>
+                        <div className="hidden md:block text-sm font-semibold text-text-primary truncate">
+                            {metadata?.teacher || 'TdyTime'}
                         </div>
                         {metadata && (
                             <span className="hidden md:inline text-xs text-text-muted font-num shrink-0">
@@ -183,7 +200,7 @@ const AppLayout: React.FC = () => {
                     {/* Version */}
                     <div className="mt-auto pl-5 pb-6">
                         <div className="w-10 flex items-center justify-center shrink-0">
-                            <span className="text-[10px] text-text-muted uppercase font-semibold tracking-wider font-num select-none">
+                            <span className="text-[11px] text-text-muted uppercase font-semibold tracking-wider font-mono select-none">
                                 v{APP_VERSION}
                             </span>
                         </div>

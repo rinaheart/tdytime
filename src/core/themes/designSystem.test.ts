@@ -48,13 +48,15 @@ function parseRgb(rgbStr: string): [number, number, number] {
 }
 
 describe('Design System vNext Brand Palette, WCAG 2.2 Contrast & Compiled CSS Runtime Integrity', () => {
-    it('enforces single Sapphire Ink (#113377) brand identity, 9 canonical docs, and complete removal of legacy 7-accent-theme files', () => {
-        expect(BRAND_HEX).toBe('#113377');
-        expect(BRAND_PALETTE['600']).toBe('17 51 119');
-        expect(BRAND_PALETTE['500']).toBe('43 82 158');
-        expect(BRAND_PALETTE['400']).toBe('122 156 224');
+    it('enforces single Cobalt Contrast (#0A3EC9) brand identity, 9 canonical docs, and complete removal of legacy 7-accent-theme files', () => {
+        expect(BRAND_HEX).toBe('#0A3EC9');
+        expect(BRAND_PALETTE['600']).toBe('10 62 201');
+        expect(BRAND_PALETTE['500']).toBe('29 78 216');
+        expect(BRAND_PALETTE['400']).toBe('96 165 250');
         expect(NEUTRAL_PALETTE.light.background).toBe('248 250 252');
         expect(NEUTRAL_PALETTE.light.surface).toBe('255 255 255');
+        expect(NEUTRAL_PALETTE.light.border).toBe('203 213 225');
+        expect(NEUTRAL_PALETTE.light.textSecondary).toBe('51 65 85');
         expect(NEUTRAL_PALETTE.dark.background).toBe('11 18 32');
         expect(NEUTRAL_PALETTE.dark.surface).toBe('17 28 46');
 
@@ -374,8 +376,8 @@ describe('Design System vNext Brand Palette, WCAG 2.2 Contrast & Compiled CSS Ru
         const globalCssPath = path.resolve(process.cwd(), 'src/styles/global.css');
         const rawCss = fs.readFileSync(globalCssPath, 'utf8');
 
-        // Test-only @source inline verifies that vNext utility classes compile cleanly even before Phase 2-5 view migration
-        const testCss = `${rawCss}\n@source inline("bg-background bg-surface bg-brand-action hover:bg-brand-action-hover text-brand-on-action focus-visible:ring-focus rounded-container shadow-dropdown");\n`;
+        // Test-only @source inline verifies that Cobalt Contrast utility classes compile cleanly
+        const testCss = `${rawCss}\n@source inline("bg-background bg-surface bg-brand-action hover:bg-brand-action-hover text-brand-on-action focus-visible:ring-focus rounded-container shadow-dropdown font-mono");\n`;
         const result = await postcss([tailwindcssPostcss()]).process(testCss, {
             from: globalCssPath,
         });
@@ -398,6 +400,7 @@ describe('Design System vNext Brand Palette, WCAG 2.2 Contrast & Compiled CSS Ru
         expect(compiled).toMatch(/\.hover\\:bg-brand-action-hover:hover(?:\s*,[^{]*)?\s*\{[^}]*background-color:\s*rgb\(var\(--brand-action-hover\)\)/);
         expect(compiled).toMatch(/\.text-brand-on-action(?:\s*,[^{]*)?\s*\{[^}]*color:\s*rgb\(var\(--brand-on-action\)\)/);
         expect(compiled).toMatch(/\.focus-visible\\:ring-focus:focus-visible(?:\s*,[^{]*)?\s*\{[^}]*--tw-ring-color:\s*rgb\(var\(--focus\)\)/);
+        expect(compiled).toMatch(/\.font-mono(?:\s*,[^{]*)?\s*\{[^}]*font-family:\s*var\(--tdy-font-mono\)/);
     });
 
     it('supports explicit showDot={false} and dot={false} on Badge to suppress automatic semantic dots', () => {

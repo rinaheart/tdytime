@@ -1,7 +1,8 @@
 /* ============================================
- * TdyTime Design System vNext — Minimal Academic Utility
- * Single Source of Truth for Brand (#113377 Sapphire Ink),
+ * TdyTime Design System — Cobalt Contrast (v2.0.0)
+ * Single Source of Truth for Brand (#0A3EC9 Royal Cobalt),
  * Light/Dark Neutral Surfaces, Semantic Status, Typography, Radius & Elevation.
+ * Synchronized 1:1 with root DESIGN.md and src/core/config/constants.ts.
  * ============================================ */
 
 :root {
@@ -9,53 +10,54 @@
   --font-heading: 'Montserrat', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-body: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-num: 'Montserrat', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --tdy-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* ── 2. Primitive Brand Scale — Sapphire Ink (#113377) (RGB channels) ── */
-  --brand-50: 240 244 250;   /* #F0F4FA — Very subtle blue surface */
-  --brand-100: 220 229 245;  /* #DCE5F5 — Selected background */
-  --brand-200: 188 206 235;  /* #BCCEEB — Subtle emphasis / light border */
-  --brand-300: 153 182 229;  /* #99B6E5 — Supporting accent */
-  --brand-400: 122 156 224;  /* #7A9CE0 — Dark-mode emphasis & focus ring */
-  --brand-500: 43 82 158;    /* #2B529E — Progress bars, charts, dark primary action */
-  --brand-600: 17 51 119;    /* #113377 — Main brand identity & Light primary action */
-  --brand-700: 11 36 87;     /* #0B2457 — Light primary action hover */
-  --brand-800: 8 27 66;      /* #081B42 — Deep emphasis */
-  --brand-900: 5 18 46;      /* #05122E — Deepest brand surface */
-  --brand-950: 3 10 28;      /* #030A1C — Extreme dark ink */
+  /* ── 2. Primitive Brand Scale — Royal Cobalt (#0A3EC9) (RGB channels) ── */
+  --brand-50: 239 246 255;   /* #EFF6FF — Primary subtle surface */
+  --brand-100: 219 234 254;  /* #DBEAFE — Selected background / heatmap step 1 */
+  --brand-200: 191 219 254;  /* #BFDBFE — Primary subtle border */
+  --brand-300: 147 197 253;  /* #93C5FD — Dark-mode hover & heatmap step 2 */
+  --brand-400: 96 165 250;   /* #60A5FA — Dark-mode emphasis, charts & focus ring */
+  --brand-500: 29 78 216;    /* #1D4ED8 — Light accent/charts & Dark primary action */
+  --brand-600: 10 62 201;    /* #0A3EC9 — Main brand identity & Light primary action */
+  --brand-700: 8 50 168;     /* #0832A8 — Light primary action hover */
+  --brand-800: 6 39 132;     /* #062784 — Deep cobalt emphasis */
+  --brand-900: 5 27 94;      /* #051B5E — Deepest cobalt surface */
+  --brand-950: 3 16 58;      /* #03103A — Extreme dark cobalt ink */
 
   /* ── 3. Semantic Neutral Tokens — Light Mode (Explicit Default) ── */
   --background: 248 250 252;      /* #F8FAFC — Application canvas */
   --surface: 255 255 255;         /* #FFFFFF — Primary card & container */
   --surface-subtle: 241 245 249;  /* #F1F5F9 — Secondary surface / segmented track */
   --surface-muted: 226 232 240;   /* #E2E8F0 — Muted track / pressed neutral */
-  --border: 226 232 240;          /* #E2E8F0 — Hairline 1px separator */
-  --border-strong: 203 213 225;   /* #CBD5E1 — Interactive / emphasized border */
-  --text-primary: 15 23 42;       /* #0F172A — Headings, body, static KPIs */
-  --text-secondary: 71 85 105;    /* #475569 — Secondary labels, section headers */
-  --text-muted: 100 116 139;      /* #64748B — Metadata, timestamps, hints */
+  --border: 203 213 225;          /* #CBD5E1 — High-legibility hairline 1px separator */
+  --border-strong: 148 163 184;   /* #94A3B8 — Interactive / emphasized border */
+  --text-primary: 15 23 42;       /* #0F172A — Headings, body, static KPIs (17.85:1) */
+  --text-secondary: 51 65 85;     /* #334155 — Secondary labels, class codes (10.35:1) */
+  --text-muted: 100 116 139;      /* #64748B — Metadata, timestamps, hints (4.76:1) */
   --text-disabled: 148 163 184;   /* #94A3B8 — Disabled controls */
 
   /* ── 4. Semantic Brand & Focus Tokens — Light Mode ── */
-  --brand: var(--brand-600);           /* #113377 (12.40:1 vs #FFFFFF) */
-  --brand-hover: var(--brand-700);     /* #0B2457 (15.46:1 vs #FFFFFF) */
-  --brand-subtle: var(--brand-50);     /* #F0F4FA */
-  --brand-action-bg: var(--brand-600); /* #113377 (12.40:1 vs #FFFFFF) */
-  --brand-action-hover: var(--brand-700); /* #0B2457 (15.46:1 vs #FFFFFF) */
-  --brand-on-action: 255 255 255;      /* #FFFFFF */
-  --brand-chart: var(--brand-500);     /* #2B529E — Progress bars & charts */
-  --focus: var(--brand-600);           /* #113377 (12.40:1 vs #FFFFFF, 11.83:1 vs #F8FAFC) */
+  --brand: var(--brand-600);              /* #0A3EC9 (8.25:1 vs #FFFFFF, 7.87:1 vs #F8FAFC) */
+  --brand-hover: var(--brand-700);        /* #0832A8 (10.17:1 vs #FFFFFF) */
+  --brand-subtle: var(--brand-50);        /* #EFF6FF */
+  --brand-action-bg: var(--brand-600);    /* #0A3EC9 (8.25:1 vs #FFFFFF) */
+  --brand-action-hover: var(--brand-700); /* #0832A8 (10.17:1 vs #FFFFFF) */
+  --brand-on-action: 255 255 255;         /* #FFFFFF */
+  --brand-chart: var(--brand-500);        /* #1D4ED8 (6.70:1) — Progress bars & charts */
+  --focus: var(--brand-600);              /* #0A3EC9 (8.25:1 vs #FFFFFF, 7.87:1 vs #F8FAFC) */
 
   /* ── 5. Semantic Status Tokens — Light Mode ── */
-  --status-success: 21 128 61;         /* #15803D */
+  --status-success: 4 120 87;          /* #047857 (5.48:1 vs #FFFFFF) */
   --status-success-bg: #F0FDF4;
   --status-success-border: #BBF7D0;
-  --status-warning: 180 83 9;          /* #B45309 */
+  --status-warning: 180 83 9;          /* #B45309 (5.02:1 vs #FFFFFF) */
   --status-warning-bg: #FFFBEB;
   --status-warning-border: #FDE68A;
-  --status-danger: 185 28 28;          /* #B91C1C */
+  --status-danger: 220 38 38;          /* #DC2626 (4.83:1 vs #FFFFFF) */
   --status-danger-bg: #FEF2F2;
   --status-danger-border: #FECACA;
-  --status-info: 29 78 216;            /* #1D4ED8 */
+  --status-info: 29 78 216;            /* #1D4ED8 (6.70:1 vs #FFFFFF) */
   --status-info-bg: #EFF6FF;
   --status-info-border: #BFDBFE;
 
@@ -98,15 +100,15 @@
   --text-muted: 148 163 184;       /* #94A3B8 — Metadata & hints */
   --text-disabled: 100 116 139;    /* #64748B — Disabled controls */
 
-  /* Brand & Focus (Never use #113377 directly for text/icons on Dark surfaces) */
-  --brand: var(--brand-400);              /* #7A9CE0 (6.36:1 vs #111C2E, 6.89:1 vs #0B1220) */
-  --brand-hover: var(--brand-300);        /* #99B6E5 */
-  --brand-subtle: 22 39 68;               /* #162744 — Restrained navy tint (5.66:1 with #7A9CE0) */
-  --brand-action-bg: var(--brand-500);    /* #2B529E (7.50:1 vs #FFFFFF) */
-  --brand-action-hover: var(--brand-600); /* #113377 (12.40:1 vs #FFFFFF) */
+  /* Brand & Focus (Never use #0A3EC9 directly for text/icons on Dark surfaces) */
+  --brand: var(--brand-400);              /* #60A5FA (6.70:1 vs #111C2E, 7.41:1 vs #0B1220) */
+  --brand-hover: var(--brand-300);        /* #93C5FD */
+  --brand-subtle: 22 39 68;               /* #162744 — Restrained cobalt tint (5.81:1 with #60A5FA) */
+  --brand-action-bg: var(--brand-500);    /* #1D4ED8 (6.70:1 vs #FFFFFF) */
+  --brand-action-hover: var(--brand-600); /* #0A3EC9 (8.25:1 vs #FFFFFF) */
   --brand-on-action: 255 255 255;         /* #FFFFFF */
-  --brand-chart: var(--brand-400);        /* #7A9CE0 — High-legibility dark charts & bars */
-  --focus: var(--brand-400);              /* #7A9CE0 (6.36:1 vs #111C2E, 6.89:1 vs #0B1220) */
+  --brand-chart: var(--brand-400);        /* #60A5FA — High-legibility dark charts & bars */
+  --focus: var(--brand-400);              /* #60A5FA (6.70:1 vs #111C2E, 7.41:1 vs #0B1220) */
 
   /* Semantic Status — Dark Mode */
   --status-success: 74 222 128;    /* #4ADE80 */
@@ -118,9 +120,9 @@
   --status-danger: 248 113 113;    /* #F87171 */
   --status-danger-bg: rgba(239, 68, 68, 0.12);
   --status-danger-border: rgba(239, 68, 68, 0.28);
-  --status-info: 122 156 224;      /* #7A9CE0 */
-  --status-info-bg: rgba(122, 156, 224, 0.14);
-  --status-info-border: rgba(122, 156, 224, 0.28);
+  --status-info: 96 165 250;       /* #60A5FA */
+  --status-info-bg: rgba(96, 165, 250, 0.14);
+  --status-info-border: rgba(96, 165, 250, 0.28);
 
   /* Elevation — Dark Mode */
   --tdy-shadow-dropdown: 0 4px 16px rgba(3, 10, 28, 0.45);

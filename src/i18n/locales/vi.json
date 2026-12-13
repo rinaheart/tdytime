@@ -94,7 +94,8 @@
         "settings": "Cài đặt",
         "loadData": "Nạp dữ liệu",
         "language": "Ngôn ngữ",
-        "appearance": "Giao diện"
+        "appearance": "Giao diện",
+        "homeToday": "TdyTime — Hôm nay"
     },
     "upload": {
         "title": "Phân Tích Lịch Giảng Dạy",
@@ -330,8 +331,7 @@
         }
     },
     "settings": {
-        "title": "Cài đặt & Quản trị",
-        "subtitle": "Tùy chỉnh học phần, quản lý bộ nhớ đệm PWA Offline và sao lưu dữ liệu.",
+        "title": "Cài đặt",
         "tabs": {
             "courses": "Môn học",
             "data": "Dữ liệu & PWA",
@@ -467,6 +467,15 @@
         "updateAvailable": "Cập nhật ngay v1.0.1",
         "changelog": "Changelog",
         "history": [
+            {
+                "version": "v2026.12.13",
+                "date": "2026-12-13",
+                "changes": [
+                    "Hệ thống Thiết kế Cobalt Contrast v2.0.0 (#0A3EC9): Chuyển sang màu thương hiệu Royal Cobalt (#0A3EC9) làm nguồn chuẩn duy nhất (DESIGN.md), nâng độ tương phản viền/chữ trung tính và màu trạng thái, bổ sung font JetBrains Mono và nâng cỡ chữ nhỏ nhất lên 11px.",
+                    "Logo TdyTime & Điều hướng Nhanh trên Header Di động: Thêm icon logo nhỏ trước tên TdyTime ở thanh tiêu đề di động; bấm vào logo hoặc tên TdyTime sẽ chuyển thẳng về màn hình Hôm nay (TodayView) mượt mà không cần tải lại trang.",
+                    "Tối giản Màn hình Cài đặt & Loại bỏ Thao tác Trùng lặp: Rút gọn tiêu đề thành Cài đặt, bỏ dòng phụ đề thừa, lược bỏ thẻ Chuyển Sáng/Tối và Tải tệp lịch đã có sẵn trên Header, giữ nguyên lối tắt xem Thay đổi lịch gần nhất và cân chỉnh 3 tab không cắt chữ ở 360px."
+                ]
+            },
             {
                 "version": "v2026.12.11",
                 "date": "2026-12-11",

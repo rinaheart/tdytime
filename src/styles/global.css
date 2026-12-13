@@ -3,9 +3,9 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Register Design System vNext brand, neutral, status, radius, and shadow tokens via @theme inline */
+/* Register Design System Cobalt Contrast (v2.0.0) brand, neutral, status, typography, radius, and shadow tokens via @theme inline */
 @theme inline {
-  /* Primitive Brand Scale — Sapphire Ink (#113377) */
+  /* Primitive Brand Scale — Royal Cobalt (#0A3EC9) */
   --color-brand-50: rgb(var(--brand-50));
   --color-brand-100: rgb(var(--brand-100));
   --color-brand-200: rgb(var(--brand-200));
@@ -46,6 +46,9 @@
   --color-danger: rgb(var(--status-danger));
   --color-info: rgb(var(--status-info));
 
+  /* Monospace Typography (wired to tokens.css --tdy-font-mono — JetBrains Mono) */
+  --font-mono: var(--tdy-font-mono);
+
   /* Functional Radius Utilities (wired to tokens.css --tdy-radius-*) */
   --radius-badge: var(--tdy-radius-badge);
   --radius-control: var(--tdy-radius-control);
@@ -66,7 +69,7 @@
   --shadow-modal: var(--tdy-shadow-modal);
 }
 
-/* Design Typography Optimization (Wired to tokens.css --font-body, --font-heading, --font-num) */
+/* Design Typography Optimization (Wired to tokens.css --font-body, --font-heading, --font-num, --tdy-font-mono) */
 
 body {
     font-family: var(--font-body);
@@ -99,6 +102,12 @@ h4,
 /* Numeric alignment — Montserrat + tabular-nums for all numeric displays */
 .font-num {
     font-family: var(--font-num);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Monospace alignment — JetBrains Mono + tabular-nums for version badges, codes & timestamps */
+.font-mono {
+    font-family: var(--tdy-font-mono);
     font-variant-numeric: tabular-nums;
 }
 
