@@ -147,22 +147,22 @@ describe('MobileQuickImportCard & WelcomeView mobile import triggers', () => {
         expect(onImportContent).not.toHaveBeenCalled();
     });
 
-    it('toggles unified Bookmarklet & iOS Shortcut guide tabs and copies the Apple Shortcuts JS snippet', async () => {
+    it('toggles unified Bookmarklet & iOS Shortcut guide tabs and copies the upgraded Apple Shortcuts JS snippet', async () => {
         const writeText = vi.fn().mockResolvedValue(undefined);
         Object.defineProperty(navigator, 'clipboard', {
             value: { writeText },
             configurable: true,
         });
 
-        render(<MobileQuickImportCard onImportContent={vi.fn()} />);
+        render(<MobileQuickImportCard onImportContent={vi.fn()} iosShortcutManifest={null} />);
 
         fireEvent.click(
             screen.getByRole('button', { name: /Hướng dẫn cài đặt Bookmarklet|Bookmarklet & iOS Shortcut Setup Guide/i })
         );
-        // Bookmarklet tab is active by default
+        // Bookmarklet tab is active by default on desktop
         expect(screen.getByText(/Chrome Android/i)).toBeDefined();
 
-        // Switch to iOS Apple Shortcuts tab
+        // Switch to iOS Apple Shortcuts tab (manual disclosure auto-opens in pending-sign mode)
         fireEvent.click(screen.getByRole('tab', { name: /iOS \(Apple Shortcuts\)/i }));
         expect(screen.getByText(IOS_SHORTCUT_JS_SNIPPET)).toBeDefined();
 
@@ -170,6 +170,65 @@ describe('MobileQuickImportCard & WelcomeView mobile import triggers', () => {
         await waitFor(() => {
             expect(writeText).toHaveBeenCalledWith(IOS_SHORTCUT_JS_SNIPPET);
         });
+    });
+
+    it('renders 1-tap iCloud primary CTA with signed .shortcut secondary download and collapsed manual steps when hybrid distribution is active', () => {
+        const icloudUrl = 'https://www.icloud.com/shortcuts/0123456789abcdef0123456789abcdef';
+        render(
+            <MobileQuickImportCard
+                onImportContent={vi.fn()}
+                defaultGuideOpen={true}
+                iosShortcutManifest={{
+                    version: '2.0.0',
+                    name: 'TdyTime UMS',
+                    fileName: 'TdyTime-UMS.shortcut',
+                    downloadPath: '/shortcuts/TdyTime-UMS.shortcut',
+                    signed: true,
+                    icloudUrl,
+                    sha256: 'deadbeef',
+                    updatedAt: '2026-12-13T00:00:00.000Z',
+                }}
+            />
+        );
+
+        fireEvent.click(screen.getByRole('tab', { name: /iOS \(Apple Shortcuts\)/i }));
+
+        const icloudLink = screen.getByRole('link', { name: /Nhận phím tắt 1 chạm \(iCloud\)|Get 1-Tap Shortcut \(iCloud\)/i });
+        expect(icloudLink.getAttribute('href')).toBe(icloudUrl);
+
+        const signedFallback = screen.getByRole('link', { name: /Hoặc tải file \.shortcut đã ký trực tiếp|Or download signed \.shortcut file directly/i });
+        expect(signedFallback.getAttribute('href')).toBe('/shortcuts/TdyTime-UMS.shortcut');
+
+        // Manual setup starts collapsed when 1-tap install is available, and expands on click
+        expect(screen.queryByText(IOS_SHORTCUT_JS_SNIPPET)).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: /Cài thủ công|Manual setup/i }));
+        expect(screen.getByText(IOS_SHORTCUT_JS_SNIPPET)).toBeDefined();
+    });
+
+    it('renders direct signed .shortcut download CTA when signed file is available without an iCloud URL', () => {
+        render(
+            <MobileQuickImportCard
+                onImportContent={vi.fn()}
+                defaultGuideOpen={true}
+                iosShortcutManifest={{
+                    version: '2.0.0',
+                    name: 'TdyTime UMS',
+                    fileName: 'TdyTime-UMS.shortcut',
+                    downloadPath: '/shortcuts/TdyTime-UMS.shortcut',
+                    signed: true,
+                    icloudUrl: '',
+                    sha256: 'deadbeef',
+                    updatedAt: '2026-12-13T00:00:00.000Z',
+                }}
+                iosShortcutIcloudUrl=""
+            />
+        );
+
+        fireEvent.click(screen.getByRole('tab', { name: /iOS \(Apple Shortcuts\)/i }));
+
+        const downloadLink = screen.getByRole('link', { name: /Tải phím tắt TdyTime-UMS\.shortcut|Download TdyTime-UMS\.shortcut/i });
+        expect(downloadLink.getAttribute('href')).toBe('/shortcuts/TdyTime-UMS.shortcut');
+        expect(downloadLink.getAttribute('download')).toBe('TdyTime-UMS.shortcut');
     });
 
     it('keeps WelcomeView mounted on ?import=clipboard even when schedule data already exists', () => {

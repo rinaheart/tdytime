@@ -8,13 +8,12 @@
  * 3. 1-tap Clipboard Paste & Update CTA for instant import on any device.
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     Bookmark,
     ClipboardPaste,
     Smartphone,
-    Copy,
     Check,
     ChevronDown,
     ChevronUp,
@@ -23,12 +22,18 @@ import {
     RefreshCw,
 } from 'lucide-react';
 import {
-    IOS_SHORTCUT_JS_SNIPPET,
     buildBookmarkletCode,
     buildIosShortcutImportUrl,
     copyTextToClipboard,
+    detectMobilePlatform,
     readClipboardScheduleText,
 } from '@/core/pwa/shareTarget.service';
+import {
+    fetchIosShortcutManifest,
+    resolveIosShortcutDistribution,
+    type IosShortcutManifest,
+} from '@/core/pwa/iosShortcut.service';
+import IosShortcutInstallPanel from './IosShortcutInstallPanel';
 
 export interface MobileQuickImportCardProps {
     onImportContent: (content: string) => Promise<unknown> | void;
@@ -37,6 +42,8 @@ export interface MobileQuickImportCardProps {
     highlightClipboard?: boolean;
     hideClipboardButton?: boolean;
     defaultGuideOpen?: boolean;
+    iosShortcutManifest?: IosShortcutManifest | null;
+    iosShortcutIcloudUrl?: string;
     className?: string;
 }
 
@@ -49,17 +56,40 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
     highlightClipboard = false,
     hideClipboardButton = false,
     defaultGuideOpen = false,
+    iosShortcutManifest,
+    iosShortcutIcloudUrl,
     className = '',
 }) => {
     const { t } = useTranslation();
     const bookmarkletCode = useMemo(() => buildBookmarkletCode(), []);
     const shortcutImportUrl = useMemo(() => buildIosShortcutImportUrl(), []);
+    const isIosDevice = useMemo(() => detectMobilePlatform() === 'ios', []);
 
-    const [activeGuideTab, setActiveGuideTab] = useState<GuideTab>('bookmarklet');
+    const [activeGuideTab, setActiveGuideTab] = useState<GuideTab>(() =>
+        isIosDevice ? 'ios-shortcut' : 'bookmarklet'
+    );
     const [isGuideOpen, setIsGuideOpen] = useState<boolean>(defaultGuideOpen);
+    const [fetchedManifest, setFetchedManifest] = useState<IosShortcutManifest | null>(null);
     const [isReadingClipboard, setIsReadingClipboard] = useState(false);
     const [inlineNotice, setInlineNotice] = useState<{ type: 'error' | 'info'; message: string } | null>(null);
     const [copiedTarget, setCopiedTarget] = useState<'bookmarklet' | 'js' | 'url' | null>(null);
+
+    useEffect(() => {
+        if (iosShortcutManifest !== undefined) return;
+        const controller = new AbortController();
+        void fetchIosShortcutManifest(controller.signal).then((loaded) => {
+            if (loaded && !controller.signal.aborted) {
+                setFetchedManifest(loaded);
+            }
+        });
+        return () => controller.abort();
+    }, [iosShortcutManifest]);
+
+    const shortcutDistribution = useMemo(() => {
+        const activeManifest = iosShortcutManifest !== undefined ? iosShortcutManifest : fetchedManifest;
+        const envIcloud = iosShortcutIcloudUrl ?? import.meta.env.VITE_IOS_SHORTCUT_ICLOUD_URL;
+        return resolveIosShortcutDistribution(activeManifest, envIcloud);
+    }, [iosShortcutManifest, fetchedManifest, iosShortcutIcloudUrl]);
 
     const handleClipboardImport = async () => {
         if (isProcessing || isReadingClipboard) return;
@@ -230,7 +260,7 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                     onClick={() => setIsGuideOpen((prev) => !prev)}
                     aria-expanded={isGuideOpen}
                     aria-controls="mobile-import-setup-guide"
-                    className="mt-2.5 w-full min-h-[40px] px-3 rounded-control border border-border hover:bg-surface-subtle text-text-secondary hover:text-text-primary text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                    className="mt-2.5 w-full min-h-[44px] py-2 px-3 rounded-control border border-border hover:bg-surface-subtle text-text-secondary hover:text-text-primary text-xs font-semibold flex items-center justify-between gap-2 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 >
                     <span>{t('mobileImport.guideToggle', 'Hướng dẫn cài đặt Bookmarklet & iOS Shortcut')}</span>
                     {isGuideOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
@@ -367,103 +397,12 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                             </div>
                         </div>
                     ) : (
-                        <div className="space-y-3 text-xs text-text-secondary">
-                            <ol className="space-y-2 list-decimal list-inside leading-relaxed">
-                                <li>
-                                    {t(
-                                        'mobileImport.iosSteps.step1',
-                                        'Mở ứng dụng Phím tắt (Shortcuts) → tạo mới → chạm biểu tượng (i) bật "Hiển thị trong Bảng chia sẻ", chỉ chọn nhận "Trang web Safari".'
-                                    )}
-                                </li>
-                                <li>
-                                    {t(
-                                        'mobileImport.iosSteps.step2',
-                                        'Thêm tác vụ "Chạy JavaScript trên trang web" (Run JavaScript on Web Page) và dán đoạn mã bên dưới:'
-                                    )}
-                                </li>
-                            </ol>
-
-                            {/* Copyable JS snippet */}
-                            <div className="p-2.5 rounded-control bg-surface-subtle border border-border flex items-center justify-between gap-2">
-                                <code className="text-[11px] font-mono text-text-primary break-all">
-                                    {IOS_SHORTCUT_JS_SNIPPET}
-                                </code>
-                                <button
-                                    type="button"
-                                    onClick={() => handleCopySnippet('js', IOS_SHORTCUT_JS_SNIPPET)}
-                                    className="shrink-0 min-h-[36px] px-2.5 rounded-[8px] bg-surface border border-border text-text-primary hover:border-brand text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                                >
-                                    {copiedTarget === 'js' ? <Check size={13} /> : <Copy size={13} />}
-                                    <span>
-                                        {copiedTarget === 'js'
-                                            ? t('mobileImport.copied', 'Đã chép')
-                                            : t('mobileImport.copyJs', 'Chép mã')}
-                                    </span>
-                                </button>
-                            </div>
-
-                            <ol start={3} className="space-y-2 list-decimal list-inside leading-relaxed">
-                                <li>
-                                    {t(
-                                        'mobileImport.iosSteps.step3',
-                                        'Thêm tác vụ "Sao chép vào Bảng nhớ tạm" (Copy to Clipboard) nhận đầu ra từ bước 2.'
-                                    )}
-                                </li>
-                                <li>
-                                    {t(
-                                        'mobileImport.iosSteps.step4',
-                                        'Nếu dùng TdyTime trên Safari: thêm tác vụ "Mở URL" với liên kết dưới đây. Nếu dùng TdyTime cài ở Màn hình chính (PWA): thêm "Hiển thị thông báo" rồi mở TdyTime và bấm "Dán mã HTML từ Clipboard".'
-                                    )}
-                                </li>
-                            </ol>
-
-                            {/* Copyable Deep Link URL */}
-                            <div className="p-2.5 rounded-control bg-surface-subtle border border-border flex items-center justify-between gap-2">
-                                <code className="text-[11px] font-mono text-text-primary break-all">
-                                    {shortcutImportUrl}
-                                </code>
-                                <button
-                                    type="button"
-                                    onClick={() => handleCopySnippet('url', shortcutImportUrl)}
-                                    className="shrink-0 min-h-[36px] px-2.5 rounded-[8px] bg-surface border border-border text-text-primary hover:border-brand text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                                >
-                                    {copiedTarget === 'url' ? <Check size={13} /> : <Copy size={13} />}
-                                    <span>
-                                        {copiedTarget === 'url'
-                                            ? t('mobileImport.copied', 'Đã chép')
-                                            : t('mobileImport.copyUrl', 'Chép URL')}
-                                    </span>
-                                </button>
-                            </div>
-
-                            {/* Critical iOS Notes */}
-                            <div className="p-3 rounded-control bg-warning-subtle border border-border space-y-1.5">
-                                <div className="flex items-center gap-1.5 font-bold text-warning">
-                                    <AlertTriangle size={14} className="shrink-0" />
-                                    <span>{t('mobileImport.iosNotesTitle', 'Lưu ý quan trọng trên iOS')}</span>
-                                </div>
-                                <ul className="space-y-1 text-[11px] text-text-primary list-disc list-inside leading-relaxed">
-                                    <li>
-                                        {t(
-                                            'mobileImport.iosNotes.allowScripts',
-                                            'Bật 1 lần duy nhất: Cài đặt iOS → Phím tắt → Nâng cao → Cho phép chạy tập lệnh (Allow Running Scripts).'
-                                        )}
-                                    </li>
-                                    <li>
-                                        {t(
-                                            'mobileImport.iosNotes.storageSandbox',
-                                            'iOS tách biệt dữ liệu giữa Safari và PWA Màn hình chính: nếu bạn dùng biểu tượng PWA trên Màn hình chính, không dùng bước "Mở URL" (vì sẽ mở Safari) mà hãy chuyển tay về PWA rồi bấm "Dán mã HTML từ Clipboard".'
-                                        )}
-                                    </li>
-                                    <li>
-                                        {t(
-                                            'mobileImport.iosNotes.semester',
-                                            'Trên trang lịch UMS, hãy chọn đúng học kỳ cần lấy trước khi bấm Chia sẻ.'
-                                        )}
-                                    </li>
-                                </ul>
-                            </div>
-                        </div>
+                        <IosShortcutInstallPanel
+                            distribution={shortcutDistribution}
+                            shortcutImportUrl={shortcutImportUrl}
+                            copiedTarget={copiedTarget}
+                            onCopySnippet={handleCopySnippet}
+                        />
                     )}
                 </div>
             )}

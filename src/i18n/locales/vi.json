@@ -1081,6 +1081,25 @@
             "popupFallback": "Nếu trình duyệt chặn cửa sổ bật lên (pop-up), Bookmarklet sẽ tự động sao chép lịch UMS vào Clipboard — bạn chỉ cần mở TdyTime và chạm \"Dán mã HTML từ Clipboard\".",
             "iosPwa": "Nếu bạn dùng TdyTime cài ở Màn hình chính (PWA) trên iOS, ưu tiên chuyển sang tab \"iOS (Apple Shortcuts)\" để cập nhật thẳng vào bộ nhớ của PWA."
         },
+        "iosQuickInstall": {
+            "title": "Cài nhanh phím tắt TdyTime UMS",
+            "meta": "v{{version}} · Safari & PWA · Hỗ trợ iframe",
+            "desc": "Chỉ cần cài 1 phím tắt duy nhất: tự trích xuất gọn bảng lịch UMS (kể cả iframe), kiểm tra hết phiên đăng nhập và hỏi mở trên Safari hay dùng PWA Màn hình chính.",
+            "icloudCta": "Nhận phím tắt 1 chạm (iCloud)",
+            "signedDownloadCta": "Tải phím tắt TdyTime-UMS.shortcut",
+            "signedSecondaryCta": "Hoặc tải file .shortcut đã ký trực tiếp",
+            "icloudHint": "Chạm nút trên → bấm \"Nhận phím tắt\" → chọn \"Thêm phím tắt\" trên iPhone/iPad.",
+            "signedStepsTitle": "Sau khi chạm tải về trên iPhone/iPad:",
+            "signedStep1": "Chạm \"Tải về\" trên Safari, rồi mở tệp TdyTime-UMS.shortcut trong mục Tải về (biểu tượng mũi tên xuống trên thanh địa chỉ).",
+            "signedStep2": "Màn hình Phím tắt mở ra → chạm \"Thêm phím tắt\" (Add Shortcut) để hoàn tất.",
+            "pendingTitle": "Bản cài nhanh đang chờ ký số macOS",
+            "pendingDesc": "Apple iOS 15+ chỉ cho phép nhập tệp .shortcut đã ký mật mã trên macOS. Bạn có thể tải bản đã ký từ trang phát hành GitHub hoặc dùng mục cài thủ công nâng cấp ngay bên dưới.",
+            "releasesCta": "Mở bản phát hành GitHub",
+            "dailyUseTitle": "Cách dùng mỗi khi lịch thay đổi:",
+            "dailyStep1": "Mở trang Lịch trình giảng dạy UMS trên Safari → chạm nút Chia sẻ (Share) → chọn \"TdyTime UMS\".",
+            "dailyStep2": "Chọn \"Mở TdyTime trên Safari\" hoặc \"Dùng PWA Màn hình chính\" (mở biểu tượng TdyTime rồi bấm \"Dán mã HTML từ Clipboard\").",
+            "manualToggle": "Cài thủ công (nâng cao — tự tạo 4 bước)"
+        },
         "iosSteps": {
             "step1": "Mở ứng dụng Phím tắt (Shortcuts) → tạo mới → chạm biểu tượng (i) bật \"Hiển thị trong Bảng chia sẻ\", chỉ chọn nhận \"Trang web Safari\".",
             "step2": "Thêm tác vụ \"Chạy JavaScript trên trang web\" (Run JavaScript on Web Page) và dán đoạn mã bên dưới:",

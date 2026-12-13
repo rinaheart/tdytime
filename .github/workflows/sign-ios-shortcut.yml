@@ -1,0 +1,81 @@
+name: Sign iOS Apple Shortcut
+
+on:
+  workflow_dispatch:
+    inputs:
+      icloud_url:
+        description: 'Optional official iCloud Shortcut URL (https://www.icloud.com/shortcuts/...)'
+        required: false
+        default: ''
+      commit_to_repo:
+        description: 'Commit signed public/shortcuts/TdyTime-UMS.shortcut & manifest.json back to branch'
+        required: false
+        type: boolean
+        default: true
+  push:
+    branches: [ "main", "master" ]
+    paths:
+      - 'src/core/pwa/iosShortcut.service.ts'
+      - 'scripts/build-ios-shortcut.mjs'
+      - '.github/workflows/sign-ios-shortcut.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-sign-shortcut:
+    name: Compile & Cryptographically Sign TdyTime-UMS.shortcut (macOS)
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Node.js (LTS)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '26'
+          cache: 'npm'
+
+      - name: Compile unsigned Apple Shortcut XML plist
+        run: |
+          node scripts/build-ios-shortcut.mjs --out dist-shortcuts/TdyTime-UMS.xml.shortcut --origin https://time.tdy.io.vn
+
+      - name: Convert XML plist to binary plist and sign with Apple Shortcuts CLI
+        run: |
+          plutil -lint dist-shortcuts/TdyTime-UMS.xml.shortcut
+          plutil -convert binary1 dist-shortcuts/TdyTime-UMS.xml.shortcut -o dist-shortcuts/TdyTime-UMS.bin.shortcut
+          mkdir -p public/shortcuts
+          shortcuts sign --mode anyone --input dist-shortcuts/TdyTime-UMS.bin.shortcut --output public/shortcuts/TdyTime-UMS.shortcut
+
+      - name: Verify Apple AEA1 cryptographic signature and update manifest
+        env:
+          INPUT_ICLOUD_URL: ${{ github.event.inputs.icloud_url }}
+        run: |
+          if [ -n "$INPUT_ICLOUD_URL" ]; then
+            node scripts/build-ios-shortcut.mjs --finalize-signed public/shortcuts/TdyTime-UMS.shortcut --icloud-url "$INPUT_ICLOUD_URL"
+          else
+            node scripts/build-ios-shortcut.mjs --finalize-signed public/shortcuts/TdyTime-UMS.shortcut
+          fi
+
+      - name: Upload signed TdyTime-UMS.shortcut artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: TdyTime-UMS-signed-shortcut-${{ github.sha }}
+          path: |
+            public/shortcuts/TdyTime-UMS.shortcut
+            public/shortcuts/manifest.json
+          retention-days: 90
+
+      - name: Commit signed shortcut & manifest to repository
+        if: ${{ github.event_name == 'push' || github.event.inputs.commit_to_repo != 'false' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/shortcuts/TdyTime-UMS.shortcut public/shortcuts/manifest.json
+          if git diff --cached --quiet; then
+            echo "No shortcut binary or manifest changes to commit."
+          else
+            git commit -m "chore(ios): sign TdyTime-UMS.shortcut via macOS shortcuts CLI [skip ci]"
+            git push
+          fi

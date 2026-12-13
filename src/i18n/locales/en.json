@@ -1082,6 +1082,25 @@
             "popupFallback": "If your browser blocks pop-ups, the Bookmarklet automatically copies the UMS schedule to your Clipboard — just open TdyTime and tap \"Paste HTML from Clipboard\".",
             "iosPwa": "If you use TdyTime installed on the iOS Home Screen (PWA), prefer the \"iOS (Apple Shortcuts)\" tab to update directly inside the PWA sandbox."
         },
+        "iosQuickInstall": {
+            "title": "Quick-Install TdyTime UMS Shortcut",
+            "meta": "v{{version}} · Safari & PWA · Iframe-aware",
+            "desc": "One unified shortcut: cleanly extracts the UMS timetable (including iframes), checks login expiry, copies to Clipboard, and asks whether to open Safari or your Home Screen PWA.",
+            "icloudCta": "Get 1-Tap Shortcut (iCloud)",
+            "signedDownloadCta": "Download TdyTime-UMS.shortcut",
+            "signedSecondaryCta": "Or download signed .shortcut file directly",
+            "icloudHint": "Tap above → tap \"Get Shortcut\" → tap \"Add Shortcut\" on your iPhone/iPad.",
+            "signedStepsTitle": "After tapping Download on iPhone/iPad:",
+            "signedStep1": "Tap \"Download\" in Safari, then open TdyTime-UMS.shortcut from Safari Downloads (down-arrow icon in the address bar).",
+            "signedStep2": "When Shortcuts opens the preview sheet, tap \"Add Shortcut\" to finish.",
+            "pendingTitle": "Signed Shortcut awaiting macOS signing run",
+            "pendingDesc": "iOS 15+ requires Apple cryptographic signing on macOS. You can grab a signed build from GitHub Releases or use the upgraded manual steps below.",
+            "releasesCta": "Open GitHub Releases",
+            "dailyUseTitle": "Whenever your schedule changes:",
+            "dailyStep1": "Open the UMS Timetable page in Safari → tap Share → choose \"TdyTime UMS\".",
+            "dailyStep2": "Choose \"Open TdyTime in Safari\" or \"Home Screen PWA\" (then open TdyTime and tap \"Paste HTML from Clipboard\").",
+            "manualToggle": "Manual setup (advanced — build 4 actions)"
+        },
         "iosSteps": {
             "step1": "Open the Shortcuts app → create a new shortcut → tap (i) and enable \"Show in Share Sheet\", accepting only \"Safari web pages\".",
             "step2": "Add the \"Run JavaScript on Web Page\" action and paste the snippet below:",

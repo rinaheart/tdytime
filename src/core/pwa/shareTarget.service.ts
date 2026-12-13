@@ -14,7 +14,7 @@ export const SHARE_TARGET_KEY = '/__share-target-payload';
 export const MAX_SHARE_IMPORT_BYTES = 2 * 1024 * 1024; // 2MB hard cap
 export const SHARE_PAYLOAD_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
-export const IOS_SHORTCUT_JS_SNIPPET = 'completion(document.documentElement.outerHTML);';
+export { IOS_SHORTCUT_JS_SNIPPET } from './iosShortcut.service';
 
 export const BOOKMARKLET_READY_TYPE = 'TDYTIME_IMPORT_READY';
 export const BOOKMARKLET_PAYLOAD_TYPE = 'TDYTIME_IMPORT_PAYLOAD';
