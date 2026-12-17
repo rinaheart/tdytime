@@ -3,6 +3,11 @@ import { useTranslation } from 'react-i18next';
 import SessionCard from '@/views/shared/SessionCard';
 import { DAYS_OF_WEEK } from '@/core/constants';
 import { getDayDateString, isDayToday as checkIsDayToday } from '@/core/schedule/schedule.utils';
+import {
+    getHolidayForDate,
+    getLocalizedHolidayName,
+    getLocalizedHolidayShort,
+} from '@/core/calendar';
 import type { FlatSession } from '@/core/schedule/schedule.index';
 import type { ShiftType } from '@/views/weekly/useWeeklyData';
 
@@ -19,7 +24,7 @@ export interface WeekTableLayoutProps {
 const WeekTableLayout: React.FC<WeekTableLayoutProps> = ({ 
     grouped, weekRange, now, abbreviations, showTeacher, isCurrent = true, fullBleed = false 
 }) => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
 
     const isDayToday = (dayIdx: number) => {
         if (!weekRange) return false;
@@ -76,6 +81,8 @@ const WeekTableLayout: React.FC<WeekTableLayoutProps> = ({
                                 {DAYS_OF_WEEK.map((day, idx) => {
                                     const isToday = isDayToday(idx);
                                     const colStyle = getColStyle(idx);
+                                    const dayDateStr = weekRange ? getDayDateString(weekRange, idx) : '';
+                                    const holiday = dayDateStr ? getHolidayForDate(dayDateStr) : null;
 
                                     return (
                                         <th
@@ -86,7 +93,7 @@ const WeekTableLayout: React.FC<WeekTableLayoutProps> = ({
                                                 isToday ? 'bg-brand-action text-brand-on-action' : ''
                                             }`}
                                         >
-                                            <div className="flex flex-col items-center gap-0.5">
+                                            <div className="flex flex-col items-center gap-0.5 min-w-0">
                                                 {isToday && (
                                                     <span className="text-[11px] font-semibold text-brand-on-action/90 uppercase tracking-wide">
                                                         {t('weekly.today')}
@@ -104,8 +111,20 @@ const WeekTableLayout: React.FC<WeekTableLayoutProps> = ({
                                                         isToday ? 'text-brand-on-action' : 'text-text-secondary'
                                                     }`}
                                                 >
-                                                    {weekRange ? getDayDateString(weekRange, idx) : '—'}
+                                                    {dayDateStr || '—'}
                                                 </p>
+                                                {holiday && (
+                                                    <span
+                                                        title={getLocalizedHolidayName(holiday, i18n.language)}
+                                                        className={`text-[11px] font-semibold max-w-full truncate px-1.5 py-0.5 rounded-badge ${
+                                                            isToday
+                                                                ? 'text-brand-on-action'
+                                                                : 'bg-[var(--status-warning-bg)] text-warning border border-[var(--status-warning-border)]'
+                                                        }`}
+                                                    >
+                                                        {getLocalizedHolidayShort(holiday, i18n.language)}
+                                                    </span>
+                                                )}
                                             </div>
                                         </th>
                                     );

@@ -6,8 +6,16 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, ChevronRight, PartyPopper } from 'lucide-react';
+import { AlertTriangle, CalendarDays, ChevronRight, PartyPopper } from 'lucide-react';
 import { useScheduleStore, useUIStore } from '@/core/stores';
+import {
+    getHolidayForDate,
+    getMilestonesForDate,
+    getLocalizedHolidayName,
+    getLocalizedMilestoneTitle,
+} from '@/core/calendar';
+import { isSessionCancelled } from '@/core/schedule/schedule.index';
+import type { CourseSession } from '@/core/schedule/schedule.types';
 import { calculateScheduleProgress } from '@/views/statistics/stats.utils';
 import { useTodayData } from './useTodayData';
 import TodayHeader from './TodayHeader';
@@ -16,7 +24,7 @@ import { EmptyState } from '@/ui';
 import NextTeachingSection from './NextTeachingSection';
 
 const TodayView: React.FC = () => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const navigate = useNavigate();
     const data = useScheduleStore((s) => s.data);
     const sessionsIndex = useScheduleStore((s) => s.sessionsIndex);
@@ -29,6 +37,24 @@ const TodayView: React.FC = () => {
 
     const isFinished = todaySessions.length > 0 && todaySessions.every((s) => s.status === 'COMPLETED');
     const teacherName = data?.metadata?.teacher || '';
+
+    const todayHoliday = useMemo(() => getHolidayForDate(now), [now]);
+    const todayTetMilestone = useMemo(
+        () => getMilestonesForDate(now).find((m) => m.type === 'tet') ?? null,
+        [now],
+    );
+    const hasActiveHolidaySession = useMemo(() => {
+        if (!todayHoliday || displayState !== 'HAS_SESSIONS') return false;
+        return todaySessions.some(
+            (s) => !isSessionCancelled(s as unknown as Partial<CourseSession> & Record<string, unknown>),
+        );
+    }, [todayHoliday, displayState, todaySessions]);
+
+    const todayCalendarLabel = todayHoliday
+        ? getLocalizedHolidayName(todayHoliday, i18n.language)
+        : todayTetMilestone
+          ? getLocalizedMilestoneTitle(todayTetMilestone, i18n.language)
+          : '';
 
     const endingSoonGroups = useMemo(() => {
         if (
@@ -92,6 +118,35 @@ const TodayView: React.FC = () => {
                         </button>
                     </div>
                 </div>
+
+                {(todayHoliday || todayTetMilestone) && (
+                    <div className="px-2 mb-4" data-testid="today-academic-calendar-strip">
+                        <div
+                            className={`rounded-container border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 ${
+                                hasActiveHolidaySession
+                                    ? 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-warning'
+                                    : 'border-[var(--status-info-border)] bg-[var(--status-info-bg)] text-info'
+                            }`}
+                        >
+                            <div className="flex items-center gap-2 min-w-0">
+                                <CalendarDays size={15} strokeWidth={2} className="shrink-0" aria-hidden="true" />
+                                <span className="text-xs font-semibold leading-snug">
+                                    {todayCalendarLabel}
+                                </span>
+                            </div>
+                            {hasActiveHolidaySession ? (
+                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold shrink-0">
+                                    <AlertTriangle size={13} strokeWidth={2} aria-hidden="true" />
+                                    {t('academicCalendar.holidaySessionWarning')}
+                                </span>
+                            ) : todayHoliday?.isCompensatory ? (
+                                <span className="text-[11px] font-semibold shrink-0">
+                                    {t('academicCalendar.compensatoryBadge')}
+                                </span>
+                            ) : null}
+                        </div>
+                    </div>
+                )}
 
                 {displayState === 'HAS_SESSIONS' ? (
                     <SessionList sessions={todaySessions} />

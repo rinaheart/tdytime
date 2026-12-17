@@ -8,6 +8,12 @@ import { ChevronLeft, ChevronRight, Zap, Columns, LayoutTemplate, Search } from 
 import { useScheduleStore } from '@/core/stores';
 import { isCurrentWeek, getCurrentWeekRange, parseDateFromRange } from '@/core/schedule/schedule.utils';
 import { getDisplayWeekNumber, resolveKhdtWeekNumber } from '@/core/schedule/khdt';
+import {
+    getHolidaysInWeek,
+    getMilestonesForWeek,
+    getLocalizedMilestoneTitle,
+    formatWeekHolidaysSummary,
+} from '@/core/calendar';
 import { isArrowWeekNavigationBlocked } from '@/core/utils/keyboard';
 import { useDayClock } from '@/core/hooks/useCalculatedTime';
 
@@ -22,7 +28,7 @@ interface WeekNavigationProps {
 }
 
 const WeekNavigation: React.FC<WeekNavigationProps> = ({ viewMode, onToggleViewMode, isFilterOpen, onToggleFilter, hasActiveFilters }) => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const data = useScheduleStore((s) => s.data);
     const currentWeekIndex = useScheduleStore((s) => s.currentWeekIndex);
     const setCurrentWeekIndex = useScheduleStore((s) => s.setCurrentWeekIndex);
@@ -130,10 +136,16 @@ const WeekNavigation: React.FC<WeekNavigationProps> = ({ viewMode, onToggleViewM
         return range;
     };
 
+    const khdtWeekNumber = useMemo(() => resolveKhdtWeekNumber(weekDateRange), [weekDateRange]);
+    const weekMilestones = useMemo(() => getMilestonesForWeek(khdtWeekNumber), [khdtWeekNumber]);
+    const weekHolidays = useMemo(() => getHolidaysInWeek(khdtWeekNumber), [khdtWeekNumber]);
+    const hasCalendarContext = weekMilestones.length > 0 || weekHolidays.length > 0;
+
     if (!week && currentWeekIndex !== -1) return null;
 
     return (
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pt-1">
+        <div className="mb-6 pt-1">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>
                 <div className="flex items-center gap-2 mb-1">
                     <h1 className="text-xl font-bold text-text-primary tracking-tight uppercase">
@@ -221,6 +233,37 @@ const WeekNavigation: React.FC<WeekNavigationProps> = ({ viewMode, onToggleViewM
                     </button>
                 </div>
             </div>
+            </div>
+
+            {hasCalendarContext && (
+                <div
+                    data-testid="weekly-academic-calendar-strip"
+                    className="mt-3 px-3 py-2 rounded-container bg-surface border border-border flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
+                >
+                    {weekMilestones.length > 0 && (
+                        <span className="inline-flex items-center gap-1.5 min-w-0 text-text-secondary">
+                            <span className="font-semibold text-brand shrink-0">
+                                {t('academicCalendar.khdtLabel')}:
+                            </span>
+                            <span className="font-medium text-text-primary">
+                                {weekMilestones
+                                    .map((milestone) => getLocalizedMilestoneTitle(milestone, i18n.language))
+                                    .join(' · ')}
+                            </span>
+                        </span>
+                    )}
+                    {weekHolidays.length > 0 && (
+                        <span className="inline-flex items-center gap-1.5 min-w-0 text-text-secondary">
+                            <span className="font-semibold text-warning shrink-0">
+                                {t('academicCalendar.holidayLabel')}:
+                            </span>
+                            <span className="font-medium text-text-primary">
+                                {formatWeekHolidaysSummary(weekHolidays, i18n.language)}
+                            </span>
+                        </span>
+                    )}
+                </div>
+            )}
         </div>
     );
 };

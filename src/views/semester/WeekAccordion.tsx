@@ -6,6 +6,12 @@ import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown } from 'lucide-react';
 import { isCurrentWeek, isPastWeek } from '@/core/schedule/schedule.utils';
+import { resolveKhdtWeekNumber } from '@/core/schedule/khdt';
+import {
+    getMilestonesForWeek,
+    getLocalizedMilestoneShort,
+    getLocalizedMilestoneTitle,
+} from '@/core/calendar';
 import WeekTableLayout from '../shared/WeekTableLayout';
 import WeekCardLayout from '../shared/WeekCardLayout';
 import type { FlatSession } from '@/core/schedule/schedule.index';
@@ -45,9 +51,24 @@ const WeekAccordion: React.FC<WeekAccordionProps> = ({
     now,
     abbreviations,
 }) => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const isCurrent = weekRange ? isCurrentWeek(weekRange, now) : false;
     const isPast = weekRange ? isPastWeek(weekRange, now) : false;
+
+    const milestoneChips = useMemo(() => {
+        const khdtWeek = resolveKhdtWeekNumber(weekRange);
+        const milestones = getMilestonesForWeek(khdtWeek);
+        const seenLabels = new Set<string>();
+        const unique: typeof milestones = [];
+        for (const milestone of milestones) {
+            const label = getLocalizedMilestoneShort(milestone, i18n.language);
+            if (seenLabels.has(label)) continue;
+            seenLabels.add(label);
+            unique.push(milestone);
+            if (unique.length === 2) break;
+        }
+        return unique;
+    }, [weekRange, i18n.language]);
 
     const grouped = useMemo(() => {
         return weekSessions.reduce((acc, session) => {
@@ -94,7 +115,7 @@ const WeekAccordion: React.FC<WeekAccordionProps> = ({
                 } ${viewMode === 'vertical' ? 'p-3 md:p-4' : 'pr-3 md:pr-4'}`}
             >
                 <div
-                    className={`flex items-center w-full ${
+                    className={`flex items-center w-full min-w-0 ${
                         viewMode === 'vertical' ? 'gap-4 pl-6 md:pl-8' : ''
                     }`}
                 >
@@ -122,8 +143,8 @@ const WeekAccordion: React.FC<WeekAccordionProps> = ({
                             {weekNumber}
                         </div>
                     )}
-                    <div className={viewMode === 'horizontal' ? 'pl-2 py-3 md:py-4' : ''}>
-                        <div className="flex items-center gap-2 mb-0.5">
+                    <div className={`min-w-0 ${viewMode === 'horizontal' ? 'pl-2 py-3 md:py-4' : ''}`}>
+                        <div className="flex items-center flex-wrap gap-1.5 mb-0.5">
                             <h2
                                 className={`font-bold uppercase tracking-tight leading-none ${
                                     viewMode === 'vertical' ? 'text-base md:text-lg' : 'text-sm'
@@ -132,10 +153,23 @@ const WeekAccordion: React.FC<WeekAccordionProps> = ({
                                 {t('weekly.week', { number: weekNumber })}
                             </h2>
                             {isCurrent && (
-                                <span className="px-2 py-0.5 rounded-badge bg-brand-subtle text-brand border border-brand-200 dark:border-brand-800 text-[11px] font-semibold uppercase tracking-wide">
+                                <span className="px-2 py-0.5 rounded-badge bg-brand-subtle text-brand border border-brand-200 dark:border-brand-800 text-[11px] font-semibold uppercase tracking-wide whitespace-nowrap">
                                     {t('common.current')}
                                 </span>
                             )}
+                            {milestoneChips.map((milestone) => (
+                                <span
+                                    key={milestone.id}
+                                    title={getLocalizedMilestoneTitle(milestone, i18n.language)}
+                                    className={`px-2 py-0.5 rounded-badge border text-[11px] font-semibold whitespace-nowrap ${
+                                        milestone.type === 'tet'
+                                            ? 'bg-[var(--status-warning-bg)] text-warning border-[var(--status-warning-border)]'
+                                            : 'bg-surface-subtle text-text-secondary border-border'
+                                    }`}
+                                >
+                                    {getLocalizedMilestoneShort(milestone, i18n.language)}
+                                </span>
+                            ))}
                         </div>
                         <p className="text-text-muted font-num tabular-nums font-medium tracking-tight text-xs">
                             {formatDateRange(weekRange)}

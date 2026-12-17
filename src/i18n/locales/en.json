@@ -1204,5 +1204,12 @@
         "lastSession": "Last session",
         "remainingSessions": "{{count}} sessions left",
         "bannerText": "{{count}} classes ≤ {{threshold}} sessions left"
+    },
+    "academicCalendar": {
+        "holidayLabel": "Holiday",
+        "khdtLabel": "KHDT",
+        "tetBreakLabel": "Tet Break",
+        "holidaySessionWarning": "Scheduled on holiday",
+        "compensatoryBadge": "Compensatory"
     }
 }

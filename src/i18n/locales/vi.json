@@ -1203,5 +1203,12 @@
         "lastSession": "Buổi cuối",
         "remainingSessions": "Còn {{count}} buổi",
         "bannerText": "{{count}} lớp còn ≤ {{threshold}} buổi"
+    },
+    "academicCalendar": {
+        "holidayLabel": "Nghỉ lễ",
+        "khdtLabel": "KHĐT",
+        "tetBreakLabel": "Lịch nghỉ Tết",
+        "holidaySessionWarning": "Trùng ngày nghỉ lễ",
+        "compensatoryBadge": "Nghỉ bù"
     }
 }
