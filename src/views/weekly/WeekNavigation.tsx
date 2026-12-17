@@ -2,11 +2,13 @@
  * WeekNavigation — Week prev/next/current controls + header.
  */
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, Zap, Columns, LayoutTemplate, Search } from 'lucide-react';
 import { useScheduleStore } from '@/core/stores';
 import { isCurrentWeek, getCurrentWeekRange, parseDateFromRange } from '@/core/schedule/schedule.utils';
+import { getDisplayWeekNumber, resolveKhdtWeekNumber } from '@/core/schedule/khdt';
+import { isArrowWeekNavigationBlocked } from '@/core/utils/keyboard';
 import { useDayClock } from '@/core/hooks/useCalculatedTime';
 
 const DATE_RANGE_REGEX = /\d{2}\/\d{2}\/\d{4}/g;
@@ -61,17 +63,66 @@ const WeekNavigation: React.FC<WeekNavigationProps> = ({ viewMode, onToggleViewM
     const canGoPrev = currentWeekIndex === -1 ? gapNeighbors.prevIdx !== -1 : currentWeekIndex > 0;
     const canGoNext = currentWeekIndex === -1 ? gapNeighbors.nextIdx !== -1 : currentWeekIndex < weeks.length - 1;
 
-    const isCurrent = currentWeekIndex === -1 || (week ? isCurrentWeek(week.dateRange, now) : false);
+    const goToPrevWeek = useCallback(() => {
+        if (!canGoPrev) return;
+        setCurrentWeekIndex((i) =>
+            i === -1
+                ? gapNeighbors.prevIdx !== -1
+                    ? gapNeighbors.prevIdx
+                    : 0
+                : Math.max(0, i - 1),
+        );
+    }, [canGoPrev, gapNeighbors.prevIdx, setCurrentWeekIndex]);
 
-    const weekLabel = useMemo(() => {
-        if (currentWeekIndex === -1) return t('common.current');
-        return t('weekly.week', { number: currentWeekIndex + 1 });
-    }, [currentWeekIndex, t]);
+    const goToNextWeek = useCallback(() => {
+        if (!canGoNext) return;
+        setCurrentWeekIndex((i) =>
+            i === -1
+                ? gapNeighbors.nextIdx !== -1
+                    ? gapNeighbors.nextIdx
+                    : weeks.length - 1
+                : Math.min(weeks.length - 1, i + 1),
+        );
+    }, [canGoNext, gapNeighbors.nextIdx, setCurrentWeekIndex, weeks.length]);
+
+    useEffect(() => {
+        if (!week && currentWeekIndex !== -1) return;
+
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+            if (isArrowWeekNavigationBlocked(e)) return;
+
+            if (e.key === 'ArrowLeft' && canGoPrev) {
+                e.preventDefault();
+                goToPrevWeek();
+            } else if (e.key === 'ArrowRight' && canGoNext) {
+                e.preventDefault();
+                goToNextWeek();
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [week, currentWeekIndex, canGoPrev, canGoNext, goToPrevWeek, goToNextWeek]);
+
+    const isCurrent = currentWeekIndex === -1 || (week ? isCurrentWeek(week.dateRange, now) : false);
 
     const weekDateRange = useMemo(() => {
         if (week) return week.dateRange;
         return getCurrentWeekRange(now);
     }, [week, now]);
+
+    const weekLabel = useMemo(() => {
+        if (currentWeekIndex === -1) {
+            const khdtWeek = resolveKhdtWeekNumber(weekDateRange);
+            return khdtWeek !== null ? t('weekly.week', { number: khdtWeek }) : t('common.current');
+        }
+        const displayWeekNumber = getDisplayWeekNumber(
+            week?.dateRange,
+            week?.weekNumber ?? currentWeekIndex + 1,
+        );
+        return t('weekly.week', { number: displayWeekNumber });
+    }, [currentWeekIndex, week?.dateRange, week?.weekNumber, weekDateRange, t]);
 
     const formatDateRange = (range: string) => {
         const dates = range.match(DATE_RANGE_REGEX);
@@ -150,34 +201,20 @@ const WeekNavigation: React.FC<WeekNavigationProps> = ({ viewMode, onToggleViewM
                 <div className="flex bg-surface rounded-control border border-border overflow-hidden h-11">
                     <button
                         type="button"
-                        onClick={() =>
-                            setCurrentWeekIndex((i) =>
-                                i === -1
-                                    ? gapNeighbors.prevIdx !== -1
-                                        ? gapNeighbors.prevIdx
-                                        : 0
-                                    : Math.max(0, i - 1),
-                            )
-                        }
+                        onClick={goToPrevWeek}
                         disabled={!canGoPrev}
                         aria-label="Previous Week"
+                        title={`${t('weekly.prevWeek')} (←)`}
                         className="px-4 h-full hover:bg-surface-subtle text-brand disabled:opacity-35 disabled:text-text-disabled border-r border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
                     >
                         <ChevronLeft size={20} aria-hidden="true" />
                     </button>
                     <button
                         type="button"
-                        onClick={() =>
-                            setCurrentWeekIndex((i) =>
-                                i === -1
-                                    ? gapNeighbors.nextIdx !== -1
-                                        ? gapNeighbors.nextIdx
-                                        : weeks.length - 1
-                                    : Math.min(weeks.length - 1, i + 1),
-                            )
-                        }
+                        onClick={goToNextWeek}
                         disabled={!canGoNext}
                         aria-label="Next Week"
+                        title={`${t('weekly.nextWeek')} (→)`}
                         className="px-4 h-full hover:bg-surface-subtle text-brand disabled:opacity-35 disabled:text-text-disabled transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
                     >
                         <ChevronRight size={20} aria-hidden="true" />

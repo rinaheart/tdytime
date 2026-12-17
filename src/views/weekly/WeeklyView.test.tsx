@@ -130,4 +130,80 @@ describe('WeeklyView & WeekNavigation — Gap Week Recovery (BUG-06)', () => {
 
         expect(screen.queryByRole('button', { name: 'Previous Week' })).toBeNull();
     });
+
+    it('displays official KHDT week numbers and switches weeks with ArrowRight / ArrowLeft unless blocked', () => {
+        vi.setSystemTime(new Date(2026, 8, 8, 9, 0, 0));
+
+        const data: ScheduleData = {
+            metadata: {
+                teacher: 'TS. Nguyễn Văn A',
+                semester: '1',
+                academicYear: '2026-2027',
+                extractedDate: '2026-09-01',
+            },
+            weeks: [
+                makeWeek(1, '07/09/2026 - 13/09/2026'), // KHDT Tuần 2
+                makeWeek(2, '14/12/2026 - 20/12/2026'), // KHDT Tuần 16
+                makeWeek(3, '22/02/2027 - 28/02/2027'), // KHDT Tuần 26
+            ],
+            allCourses: [],
+        };
+
+        const sessionsIndex = buildScheduleIndex(data);
+        useScheduleStore.setState({
+            data,
+            sessionsIndex,
+            semesterBounds: {
+                start: sessionsIndex[0].startTs,
+                end: sessionsIndex[sessionsIndex.length - 1].endTs,
+            },
+            currentWeekIndex: 0,
+            maxWeekIdx: 3,
+            abbreviations: {},
+            isMockEnabled: false,
+            mockState: null,
+        });
+
+        render(
+            <MemoryRouter>
+                <WeeklyView />
+                <input aria-label="Search test input" />
+            </MemoryRouter>,
+        );
+
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/2/);
+
+        fireEvent.keyDown(window, { key: 'ArrowRight' });
+        expect(useScheduleStore.getState().currentWeekIndex).toBe(1);
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/16/);
+
+        fireEvent.keyDown(window, { key: 'ArrowRight' });
+        expect(useScheduleStore.getState().currentWeekIndex).toBe(2);
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/26/);
+
+        // Blocked when modifier key is held
+        fireEvent.keyDown(window, { key: 'ArrowLeft', ctrlKey: true });
+        expect(useScheduleStore.getState().currentWeekIndex).toBe(2);
+
+        // Blocked when focus is inside an <input>
+        const input = screen.getByLabelText('Search test input');
+        input.focus();
+        fireEvent.keyDown(input, { key: 'ArrowLeft' });
+        expect(useScheduleStore.getState().currentWeekIndex).toBe(2);
+        input.blur();
+
+        // Works again once focus leaves input
+        fireEvent.keyDown(window, { key: 'ArrowLeft' });
+        expect(useScheduleStore.getState().currentWeekIndex).toBe(1);
+
+        // Blocked when an aria-modal dialog is open
+        const modal = document.createElement('div');
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        document.body.appendChild(modal);
+        fireEvent.keyDown(window, { key: 'ArrowLeft' });
+        expect(useScheduleStore.getState().currentWeekIndex).toBe(1);
+        modal.remove();
+    });
 });
+

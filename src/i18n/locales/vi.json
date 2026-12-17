@@ -136,6 +136,8 @@
         "week": "Tuần {{number}}",
         "dateRange": "Từ ngày: {{start}} đến ngày {{end}}",
         "currentWeek": "Tuần hiện tại",
+        "prevWeek": "Tuần trước",
+        "nextWeek": "Tuần sau",
         "morning": "Sáng",
         "afternoon": "Chiều",
         "evening": "Tối",
@@ -467,6 +469,15 @@
         "updateAvailable": "Cập nhật ngay v1.0.1",
         "changelog": "Changelog",
         "history": [
+            {
+                "version": "v2026.12.16",
+                "date": "2026-12-16",
+                "changes": [
+                    "Đồng bộ Số tuần theo Kế hoạch Đào tạo (KHDT 2026–2027): Quy đổi chính xác 52 tuần (31/08/2026 – 29/08/2027) tại Lịch tuần, Lịch học kỳ, Thống kê (Heatmap & Xu hướng tuần) và So sánh thay đổi lịch — tự động áp dụng cả với lịch đã lưu sẵn.",
+                    "Điều hướng Bàn phím (← / →) & Chuyển tuần Nhanh: Hỗ trợ phím mũi tên trái/phải chuyển tuần trước/sau tại Lịch tuần và Lịch học kỳ (tự khóa khi đang nhập liệu, dùng tablist hoặc mở modal), kèm cụm nút bước tuần trên thanh công cụ Học kỳ.",
+                    "Cài đặt Nhanh Apple Shortcuts (iPhone/iPad) & Bookmarklet 1 Giây: Hỗ trợ cài phím tắt TdyTime-UMS đã ký sẵn (hỗ trợ iframe, mở Safari hoặc PWA), nút kéo-thả Bookmarklet lên thanh dấu trang trên máy tính và tối giản màn hình Chào mừng theo giao diện phẳng."
+                ]
+            },
             {
                 "version": "v2026.12.13",
                 "date": "2026-12-13",

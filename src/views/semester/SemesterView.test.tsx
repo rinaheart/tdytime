@@ -124,4 +124,113 @@ describe('SemesterView — Offscreen Week LazyRender & Current Jump (BUG-05)', (
         expect(scrollSpy).toHaveBeenCalledTimes(1);
         expect(screen.getByText('Môn học tuần 11')).toBeDefined();
     });
+
+    it('renders KHDT week numbers and switches expanded week via Prev/Next buttons and ArrowLeft/ArrowRight', () => {
+        // Week 2 of KHDT (07/09/2026 - 13/09/2026)
+        vi.setSystemTime(new Date(2026, 8, 8, 9, 0, 0));
+
+        const makeWeeks = [
+            { dateRange: '07/09/2026 - 13/09/2026', courseName: 'Môn KHDT Tuần 2' },
+            { dateRange: '14/09/2026 - 20/09/2026', courseName: 'Môn KHDT Tuần 3' },
+            { dateRange: '22/02/2027 - 28/02/2027', courseName: 'Môn KHDT Tuần 26' },
+        ];
+
+        const weeks: WeekSchedule[] = makeWeeks.map((item, idx) => {
+            const days = createEmptyDays();
+            days['Monday'].morning.push({
+                id: `KHDT-${idx}`,
+                courseCode: `C${idx + 1}`,
+                courseName: item.courseName,
+                group: 'Nhóm 1',
+                className: 'CNTT1',
+                room: 'A101',
+                timeSlot: '1-3',
+                periodCount: 3,
+                teacher: 'TS. Nguyễn Văn A',
+                type: CourseType.LT,
+                dayOfWeek: 'Monday',
+                sessionTime: 'morning',
+            });
+            return {
+                weekNumber: idx + 1,
+                dateRange: item.dateRange,
+                days,
+            };
+        });
+
+        const data: ScheduleData = {
+            metadata: {
+                teacher: 'TS. Nguyễn Văn A',
+                semester: '1',
+                academicYear: '2026-2027',
+                extractedDate: '2026-09-01',
+            },
+            weeks,
+            allCourses: [],
+        };
+
+        const sessionsIndex = buildScheduleIndex(data);
+        useScheduleStore.setState({
+            data,
+            sessionsIndex,
+            semesterBounds: {
+                start: sessionsIndex[0].startTs,
+                end: sessionsIndex[sessionsIndex.length - 1].endTs,
+            },
+            abbreviations: {},
+            isMockEnabled: false,
+            mockState: null,
+        });
+
+        render(
+            <MemoryRouter>
+                <SemesterView />
+            </MemoryRouter>,
+        );
+
+        // KHDT week 2 is rendered initially because current week (idx 0) starts expanded
+        expect(screen.getByRole('heading', { level: 2, name: /^(Tuần|Week) 2$/ })).toBeDefined();
+        expect(screen.getByText('Môn KHDT Tuần 2')).toBeDefined();
+
+        const getToggleButtons = () => ({
+            w0: document.querySelector('#week-card-0 button') as HTMLButtonElement | null,
+            w1: document.querySelector('#week-card-1 button') as HTMLButtonElement | null,
+            w2: document.querySelector('#week-card-2 button') as HTMLButtonElement | null,
+        });
+
+        expect(getToggleButtons().w0?.getAttribute('aria-expanded')).toBe('true');
+
+        // ArrowRight steps to idx 1 (KHDT Tuần 3), collapsing idx 0 and expanding idx 1
+        fireEvent.keyDown(window, { key: 'ArrowRight' });
+        expect(screen.getByRole('heading', { level: 2, name: /^(Tuần|Week) 3$/ })).toBeDefined();
+        expect(screen.getByText('Môn KHDT Tuần 3')).toBeDefined();
+        expect(screen.queryByText('Môn KHDT Tuần 2')).toBeNull();
+        expect(getToggleButtons().w1?.getAttribute('aria-expanded')).toBe('true');
+
+        // Next button steps to idx 2 (KHDT Tuần 26)
+        const nextBtn = screen.getByRole('button', { name: /Tuần sau|Next Week/i });
+        fireEvent.click(nextBtn);
+        expect(screen.getByRole('heading', { level: 2, name: /^(Tuần|Week) 26$/ })).toBeDefined();
+        expect(screen.getByText('Môn KHDT Tuần 26')).toBeDefined();
+        expect(screen.queryByText('Môn KHDT Tuần 3')).toBeNull();
+        expect(getToggleButtons().w2?.getAttribute('aria-expanded')).toBe('true');
+
+        // Blocked when ctrlKey is held
+        fireEvent.keyDown(window, { key: 'ArrowLeft', ctrlKey: true });
+        expect(getToggleButtons().w2?.getAttribute('aria-expanded')).toBe('true');
+
+        // ArrowLeft steps back to idx 1 (KHDT Tuần 3)
+        fireEvent.keyDown(window, { key: 'ArrowLeft' });
+        expect(screen.getByText('Môn KHDT Tuần 3')).toBeDefined();
+        expect(screen.queryByText('Môn KHDT Tuần 26')).toBeNull();
+        expect(getToggleButtons().w1?.getAttribute('aria-expanded')).toBe('true');
+
+        // Prev button steps back to idx 0 (KHDT Tuần 2)
+        const prevBtn = screen.getByRole('button', { name: /Tuần trước|Previous Week/i });
+        fireEvent.click(prevBtn);
+        expect(screen.getByText('Môn KHDT Tuần 2')).toBeDefined();
+        expect(screen.queryByText('Môn KHDT Tuần 3')).toBeNull();
+        expect(getToggleButtons().w0?.getAttribute('aria-expanded')).toBe('true');
+    });
 });
+

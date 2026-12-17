@@ -20,6 +20,7 @@ import {
     Layers,
 } from 'lucide-react';
 import { useScheduleStore } from '@/core/stores';
+import { getDisplayWeekNumber } from '@/core/schedule/khdt';
 import {
     StatsHeader,
     ProgressCard,
@@ -91,9 +92,18 @@ const StatisticsView: React.FC = () => {
     const teacherName = data?.metadata.teacher || '';
 
     const weeklyData = useMemo(() => {
-        if (!metrics) return EMPTY_ARRAY;
-        return Object.entries(metrics.hoursByWeek).map(([w, h]) => ({ name: `T${w}`, value: h }));
-    }, [metrics]);
+        if (!metrics || !data) return EMPTY_ARRAY;
+        return data.weeks.map((w, idx) => {
+            const displayWeek = getDisplayWeekNumber(w.dateRange, w.weekNumber ?? idx + 1);
+            const hours = metrics.hoursByWeek[w.weekNumber] ?? 0;
+            return { name: `T${displayWeek}`, value: hours };
+        });
+    }, [metrics, data]);
+
+    const heatmapWeekNumbers = useMemo(() => {
+        if (!data) return EMPTY_ARRAY;
+        return data.weeks.map((w, idx) => getDisplayWeekNumber(w.dateRange, w.weekNumber ?? idx + 1));
+    }, [data]);
 
     const dailyData = useMemo(() => {
         if (!metrics) return EMPTY_ARRAY;
@@ -285,7 +295,7 @@ const StatisticsView: React.FC = () => {
                                     {t('stats.heatmapTitle')}
                                 </h2>
                                 <div className="flex-1 w-full min-w-0">
-                                    <HeatmapChart data={metrics.heatmapData} />
+                                    <HeatmapChart data={metrics.heatmapData} weekNumbers={heatmapWeekNumbers} />
                                 </div>
                             </div>
 

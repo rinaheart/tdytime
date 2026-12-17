@@ -136,6 +136,8 @@
         "week": "Week {{number}}",
         "dateRange": "From: {{start}} to {{end}}",
         "currentWeek": "Current Week",
+        "prevWeek": "Previous Week",
+        "nextWeek": "Next Week",
         "morning": "Morning",
         "afternoon": "Afternoon",
         "evening": "Evening",
@@ -468,6 +470,15 @@
         "updateAvailable": "Update to v1.0.1 Now",
         "changelog": "Changelog",
         "history": [
+            {
+                "version": "v2026.12.16",
+                "date": "2026-12-16",
+                "changes": [
+                    "Official 2026–2027 Academic Calendar (KHDT) Week Numbers: Mapped all 52 official weeks (Aug 31, 2026 – Aug 29, 2027) consistently across Weekly, Semester, Statistics (Heatmap & Weekly Trend), and Schedule Diff views — automatically applied to already-cached schedules.",
+                    "Keyboard Arrow Week Navigation (← / →): Added Left/Right Arrow key week switching in Weekly and Semester views (guarded against inputs, tablists, modifiers, and open dialogs) plus Prev/Next week stepper buttons in the Semester toolbar.",
+                    "1-Tap iOS Shortcut & Drag-and-Drop Bookmarklet: Added signed TdyTime-UMS Shortcut distribution (with iframe extraction and Safari/PWA handoff), 1-second desktop Bookmarklet drag-to-bookmarks button, and a flatter, minimalist Welcome screen."
+                ]
+            },
             {
                 "version": "v2026.12.13",
                 "date": "2026-12-13",

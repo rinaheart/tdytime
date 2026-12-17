@@ -23,6 +23,7 @@ import {
     filterDiffEntriesByScope,
     formatClassDisplay,
     formatSemester,
+    getDisplayWeekNumber,
     summarizeDiffEntries,
     type DiffSessionSnapshot,
     type DiffTimeScope,
@@ -103,9 +104,10 @@ const DiffEntryRow = React.memo(({ entry, lang }: DiffEntryRowProps) => {
     const showDateChanged = entry.kind === 'modified' && entry.changedFields.includes('date');
     const showTeacherChanged = entry.kind === 'modified' && entry.changedFields.includes('teacher');
 
+    const displayWeek = getDisplayWeekNumber(primary.weekRange, primary.weekIdx);
     const weekText = t('scheduleDiff.weekLabel', {
-        week: primary.weekIdx,
-        defaultValue: `Tuần ${primary.weekIdx}`,
+        week: displayWeek,
+        defaultValue: `Tuần ${displayWeek}`,
     });
 
     return (

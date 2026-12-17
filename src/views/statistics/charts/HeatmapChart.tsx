@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 
 interface HeatmapChartProps {
     data: number[][];
+    weekNumbers?: number[];
 }
 
 const HEATMAP_LEVEL_CLASSES = [
@@ -18,7 +19,7 @@ const HEATMAP_LEVEL_CLASSES = [
     'bg-brand-600 dark:bg-brand-400',
 ] as const;
 
-const HeatmapChart: React.FC<HeatmapChartProps> = ({ data }) => {
+const HeatmapChart: React.FC<HeatmapChartProps> = ({ data, weekNumbers }) => {
     const { t } = useTranslation();
     const weekCount = data.length;
     const dayLabels = Array.from({ length: 7 }, (_, i) => t(`daysShort.${i}`));
@@ -65,8 +66,8 @@ const HeatmapChart: React.FC<HeatmapChartProps> = ({ data }) => {
                         {/* Week Labels Row */}
                         <div className="flex gap-[3px] h-5 mb-1">
                             {Array.from({ length: weekCount }).map((_, i) => {
-                                const weekNum = i + 1;
-                                const showLabel = weekNum === 1 || weekNum % 5 === 0;
+                                const weekNum = weekNumbers?.[i] ?? i + 1;
+                                const showLabel = i === 0 || weekNum % 5 === 0;
                                 return (
                                     <div
                                         key={i}
@@ -83,7 +84,8 @@ const HeatmapChart: React.FC<HeatmapChartProps> = ({ data }) => {
                             <div key={dayIndex} className="flex gap-[3px]">
                                 {data.map((weekData, weekIndex) => {
                                     const count = weekData?.[dayIndex] ?? 0;
-                                    const label = `${t('common.week')} ${weekIndex + 1}, ${dayLabels[dayIndex]}: ${count} ${t('common.periods').toLowerCase()}`;
+                                    const weekNum = weekNumbers?.[weekIndex] ?? weekIndex + 1;
+                                    const label = `${t('common.week')} ${weekNum}, ${dayLabels[dayIndex]}: ${count} ${t('common.periods').toLowerCase()}`;
                                     return (
                                         <div
                                             key={`${weekIndex}-${dayIndex}`}

@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2026.12.16] - 2026-12-16
+
+### Added
+- **Điều hướng Bàn phím (`←` / `→`) & Nút chuyển tuần cho Lịch tuần và Lịch học kỳ (`src/core/utils/keyboard.ts`, `src/views/weekly/WeekNavigation.tsx`, `src/views/semester/SemesterView.tsx`):**
+  - Bổ sung phím mũi tên trái/phải (`ArrowLeft` / `ArrowRight`) chuyển tuần trước/sau tại cả **Lịch tuần** và **Lịch học kỳ**, kèm cụm nút bước tuần trước/sau trên thanh công cụ **Lịch học kỳ** (mở rộng và cuộn tự động tới thẻ tuần tương ứng).
+  - Thêm bộ bảo vệ ngữ cảnh nhập liệu (`isArrowWeekNavigationBlocked`) bỏ qua sự kiện phím mũi tên khi đang gõ trong `input`/`textarea`/`select`/`contenteditable`, đang giữ phím bổ trợ (`Ctrl`/`Cmd`/`Alt`/`Shift`), dùng tổ hợp điều khiển WAI-ARIA (`tablist`, `tab`, `slider`) hoặc khi đang mở hộp thoại `aria-modal="true"`.
+- **Cài đặt Nhanh Apple Shortcuts cho iPhone/iPad (`src/views/welcome/IosShortcutInstallPanel.tsx`, `src/core/pwa/iosShortcut.service.ts`, `scripts/build-ios-shortcut.mjs`, `.github/workflows/sign-ios-shortcut.yml`, `public/shortcuts/`):**
+  - Hỗ trợ phân phối tệp `TdyTime-UMS.shortcut` đã ký điện tử qua GitHub / link iCloud (kèm workflow tự động biên dịch và ký trên macOS runner) giúp cài đặt nhanh trên iOS/iPadOS.
+  - Nâng cấp mã JavaScript trong Shortcut trích xuất gọn bảng lịch UMS, hỗ trợ `iframe`, tự động sao chép dữ liệu và hiển thị lựa chọn mở Safari hoặc PWA.
+- **Nút Kéo-Thả Bookmarklet 1 Giây trên Máy tính (`src/views/welcome/MobileQuickImportCard.tsx`):**
+  - Bổ sung nút kéo-thả Bookmarklet trực tiếp lên thanh dấu trang trên trình duyệt máy tính (gán `href="javascript:..."` qua DOM ref an toàn tương thích React 19).
+
+### Changed
+- **Đồng bộ Số tuần theo Kế hoạch Đào tạo (KHDT 2026–2027) (`src/core/schedule/khdt.ts`, `WeekNavigation.tsx`, `SemesterView.tsx`, `StatisticsView.tsx`, `HeatmapChart.tsx`, `ScheduleDiffModal.tsx`):**
+  - Bổ sung bảng tra cứu 52 tuần chính thức của **Kế hoạch Đào tạo 2026–2027** (`31/08/2026` – `29/08/2027`) và quy đổi tại tầng hiển thị qua `getDisplayWeekNumber()`, áp dụng đồng nhất tại **Lịch tuần**, **Lịch học kỳ**, **Thống kê** (Heatmap & Biểu đồ xu hướng tuần) và **So sánh thay đổi lịch**.
+  - Tự động áp dụng cho cả dữ liệu lịch đã lưu sẵn trong trình duyệt (`localStorage` / `IndexedDB`) mà không cần nạp lại tệp lịch và giữ nguyên chỉ số nội bộ của parser/analyzer.
+- **Tối giản Giao diện Màn hình Chào mừng (`src/views/welcome/WelcomeView.tsx`, `src/views/welcome/MobileQuickImportCard.tsx`):**
+  - Thiết kế lại màn hình Welcome gọn nhẹ theo phong cách phẳng Cobalt Contrast; trên di động giữ khối **Tải tệp lịch** làm tâm điểm phẳng (không dùng nút đặc nặng nề cho thao tác sao chép một lần).
+
 ## [2026.12.13] - 2026-12-13
 
 ### Added
