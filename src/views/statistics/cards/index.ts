@@ -5,4 +5,6 @@ export type { GroupProgressItem } from './GroupProgressCard';
 export { default as InsightCard } from './InsightCard';
 export { default as TeachingStructureCard } from './TeachingStructureCard';
 export { default as TopSubjectsCard } from './TopSubjectsCard';
+export { default as RankingListCard } from './RankingListCard';
+export type { RankingItem } from './ranking.utils';
 export { default as CoTeachersTable } from './CoTeachersTable';

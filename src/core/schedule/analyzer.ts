@@ -181,10 +181,11 @@ export const calculateMetrics = (data: ScheduleData): Metrics => {
 
     const uniqueSubjects = new Set(Object.keys(subjectMetrics));
 
-    const topRooms = Object.entries(roomMetrics)
+    const roomDistribution = Object.entries(roomMetrics)
         .map(([room, periods]) => ({ room, periods }))
-        .sort((a, b) => b.periods - a.periods)
-        .slice(0, 10);
+        .sort((a, b) => b.periods - a.periods);
+
+    const topRooms = roomDistribution.slice(0, 10);
 
     const classDistribution = Object.entries(classMetrics)
         .map(([className, periods]) => ({ className, periods }))
@@ -294,6 +295,7 @@ export const calculateMetrics = (data: ScheduleData): Metrics => {
         typeDistribution,
         shiftStats,
         topRooms,
+        roomDistribution,
         classDistribution,
         subjectDistribution,
         coTeachers,

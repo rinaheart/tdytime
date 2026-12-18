@@ -331,6 +331,15 @@
             "high": "High",
             "medium": "Med",
             "low": "Low"
+        },
+        "ranking": {
+            "viewAll": "View full list",
+            "expandAria": "Expand full {{title}} list ({{count}} items)",
+            "searchPlaceholder": "Search list...",
+            "clearSearch": "Clear search",
+            "noResults": "No matching items found.",
+            "summary": "{{count}} items · {{total}} {{unit}}",
+            "filteredCount": "Showing {{shown}}/{{total}}"
         }
     },
     "settings": {

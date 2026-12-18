@@ -93,4 +93,36 @@ describe('analyzer.ts — Immutability, Conflict Pairs & Divide-by-Zero Safety',
         expect(metrics.totalConflicts).toBe(1);
         expect((days['Monday'].morning[0] as unknown as Record<string, unknown>).hasConflict).toBeUndefined();
     });
+
+    it('exposes complete roomDistribution (>10 rooms) while keeping topRooms capped at 10', () => {
+        const days = emptyWeekDays();
+        days['Monday'] = makeDay(
+            Array.from({ length: 13 }, (_, idx) =>
+                makeSession({
+                    id: `r-${idx + 1}`,
+                    courseCode: `CS${idx + 1}`,
+                    room: `P.${String(idx + 1).padStart(2, '0')}`,
+                    timeSlot: '1-2',
+                    periodCount: 20 - idx,
+                }),
+            ),
+        );
+
+        const metrics = calculateMetrics({
+            metadata: {
+                teacher: 'TS. Nguyễn Văn A',
+                semester: '1',
+                academicYear: '2026-2027',
+                extractedDate: '2026-09-01',
+            },
+            weeks: [{ weekNumber: 1, dateRange: '07/09/2026 - 13/09/2026', days }],
+            allCourses: [],
+        });
+
+        expect(metrics.totalRooms).toBe(13);
+        expect(metrics.topRooms).toHaveLength(10);
+        expect(metrics.roomDistribution).toHaveLength(13);
+        expect(metrics.roomDistribution?.[0]).toEqual({ room: 'P.01', periods: 20 });
+        expect(metrics.roomDistribution?.[12]).toEqual({ room: 'P.13', periods: 8 });
+    });
 });

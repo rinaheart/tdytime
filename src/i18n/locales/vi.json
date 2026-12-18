@@ -330,6 +330,15 @@
             "high": "Cao",
             "medium": "Trung bình",
             "low": "Thấp"
+        },
+        "ranking": {
+            "viewAll": "Xem toàn bộ danh sách",
+            "expandAria": "Mở rộng toàn bộ {{title}} ({{count}} mục)",
+            "searchPlaceholder": "Tìm kiếm trong danh sách...",
+            "clearSearch": "Xóa tìm kiếm",
+            "noResults": "Không tìm thấy mục phù hợp.",
+            "summary": "{{count}} mục · {{total}} {{unit}}",
+            "filteredCount": "Hiển thị {{shown}}/{{total}}"
         }
     },
     "settings": {

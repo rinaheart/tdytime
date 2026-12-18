@@ -28,7 +28,9 @@ import {
     InsightCard,
     TeachingStructureCard,
     TopSubjectsCard,
+    RankingListCard,
     CoTeachersTable,
+    type RankingItem,
 } from './cards';
 import { HeatmapChart, WeeklyTrendChart, DailyBarChart } from './charts';
 import {
@@ -141,6 +143,31 @@ const StatisticsView: React.FC = () => {
         [activeTab]
     );
 
+    const classRankingItems: RankingItem[] = useMemo(() => {
+        if (!metrics) return EMPTY_ARRAY;
+        return metrics.classDistribution.map((c, i) => {
+            const label = c.className?.trim() || t('common.unknown', 'Chưa rõ');
+            return {
+                key: `${label}-${i}`,
+                label,
+                value: c.periods,
+            };
+        });
+    }, [metrics, t]);
+
+    const roomRankingItems: RankingItem[] = useMemo(() => {
+        if (!metrics) return EMPTY_ARRAY;
+        const rooms = metrics.roomDistribution ?? metrics.topRooms;
+        return rooms.map((r, i) => {
+            const label = r.room?.trim() || t('common.unknown', 'Chưa rõ');
+            return {
+                key: `${label}-${i}`,
+                label,
+                value: r.periods,
+            };
+        });
+    }, [metrics, t]);
+
     if (!data || !metrics) {
         return <EmptyState type="NO_DATA" variant="today" />;
     }
@@ -167,9 +194,6 @@ const StatisticsView: React.FC = () => {
         ) : (
             '—'
         );
-
-    const maxClassPeriods = metrics.classDistribution[0]?.periods || 1;
-    const maxRoomPeriods = metrics.topRooms[0]?.periods || 1;
 
     const tabs: { id: StatsTab; label: string; icon: typeof LayoutGrid }[] = [
         { id: 'overview', label: t('stats.tabs.overview', 'Tổng quan'), icon: LayoutGrid },
@@ -319,97 +343,23 @@ const StatisticsView: React.FC = () => {
                             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-5 items-stretch">
                                 <TopSubjectsCard />
 
-                                {/* Top Student Classes — Flat Single-Elevation List */}
-                                <div className="bg-surface p-4 md:p-5 rounded-container border border-border flex flex-col h-full">
-                                    <h2 className="text-xs font-bold text-text-secondary uppercase tracking-wider mb-5 flex items-center gap-2">
-                                        <Users size={15} className="text-brand shrink-0" /> {t('stats.topClasses')}
-                                    </h2>
-                                    {metrics.classDistribution.length === 0 ? (
-                                        <p className="text-xs text-text-muted py-4 text-center">
-                                            {t('common.noData', 'Không có dữ liệu')}
-                                        </p>
-                                    ) : (
-                                        <div className="flex-1 flex flex-col justify-between divide-y divide-border">
-                                            {metrics.classDistribution.slice(0, 6).map((c, i) => {
-                                                const pct = Math.min(
-                                                    100,
-                                                    Math.max(0, Math.round((c.periods / maxClassPeriods) * 100))
-                                                );
-                                                return (
-                                                    <div
-                                                        key={`${c.className}-${i}`}
-                                                        className="py-2.5 first:pt-0 last:pb-0 space-y-1.5"
-                                                    >
-                                                        <div className="flex justify-between items-center gap-2 text-xs">
-                                                            <span
-                                                                className="font-semibold text-text-primary truncate min-w-0"
-                                                                title={c.className || t('common.unknown', 'Chưa rõ')}
-                                                            >
-                                                                {c.className || t('common.unknown', 'Chưa rõ')}
-                                                            </span>
-                                                            <span className="font-num tabular-nums font-bold text-text-primary shrink-0">
-                                                                {c.periods}
-                                                            </span>
-                                                        </div>
-                                                        <div className="h-1.5 w-full bg-surface-subtle rounded-full overflow-hidden">
-                                                            <div
-                                                                className="h-full bg-brand-chart rounded-full transition-all duration-500"
-                                                                style={{ width: `${pct}%` }}
-                                                            />
-                                                        </div>
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    )}
-                                </div>
+                                <RankingListCard
+                                    title={t('stats.topClasses')}
+                                    icon={Users}
+                                    items={classRankingItems}
+                                    defaultLimit={6}
+                                    totalValue={metrics.totalHours}
+                                    testId="ranking-card-classes"
+                                />
 
-                                {/* Top Classrooms — Flat Single-Elevation List */}
-                                <div className="bg-surface p-4 md:p-5 rounded-container border border-border flex flex-col h-full">
-                                    <h2 className="text-xs font-bold text-text-secondary uppercase tracking-wider mb-5 flex items-center gap-2">
-                                        <MapPin size={15} className="text-brand shrink-0" />{' '}
-                                        {t('stats.topClassrooms')}
-                                    </h2>
-                                    {metrics.topRooms.length === 0 ? (
-                                        <p className="text-xs text-text-muted py-4 text-center">
-                                            {t('common.noData', 'Không có dữ liệu')}
-                                        </p>
-                                    ) : (
-                                        <div className="flex-1 flex flex-col justify-between divide-y divide-border">
-                                            {metrics.topRooms.slice(0, 6).map((r, i) => {
-                                                const pct = Math.min(
-                                                    100,
-                                                    Math.max(0, Math.round((r.periods / maxRoomPeriods) * 100))
-                                                );
-                                                const roomLabel = r.room?.trim() || t('common.unknown', 'Chưa rõ');
-                                                return (
-                                                    <div
-                                                        key={`${roomLabel}-${i}`}
-                                                        className="py-2.5 first:pt-0 last:pb-0 space-y-1.5"
-                                                    >
-                                                        <div className="flex justify-between items-center gap-2 text-xs">
-                                                            <span
-                                                                className="font-semibold text-text-primary truncate min-w-0"
-                                                                title={roomLabel}
-                                                            >
-                                                                {roomLabel}
-                                                            </span>
-                                                            <span className="font-num tabular-nums font-bold text-text-primary shrink-0">
-                                                                {r.periods}
-                                                            </span>
-                                                        </div>
-                                                        <div className="h-1.5 w-full bg-surface-subtle rounded-full overflow-hidden">
-                                                            <div
-                                                                className="h-full bg-brand-chart rounded-full transition-all duration-500"
-                                                                style={{ width: `${pct}%` }}
-                                                            />
-                                                        </div>
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    )}
-                                </div>
+                                <RankingListCard
+                                    title={t('stats.topClassrooms')}
+                                    icon={MapPin}
+                                    items={roomRankingItems}
+                                    defaultLimit={6}
+                                    totalValue={metrics.totalHours}
+                                    testId="ranking-card-classrooms"
+                                />
                             </div>
 
                             {/* Co-teachers */}

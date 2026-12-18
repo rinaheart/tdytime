@@ -96,6 +96,7 @@ export interface Metrics {
         evening: { hours: number; sessions: number };
     };
     topRooms: { room: string; periods: number }[];
+    roomDistribution?: { room: string; periods: number }[];
     classDistribution: { className: string; periods: number }[];
     subjectDistribution: { name: string; periods: number }[];
     coTeachers: {
