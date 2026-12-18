@@ -334,11 +334,18 @@
         "ranking": {
             "viewAll": "Xem toàn bộ danh sách",
             "expandAria": "Mở rộng toàn bộ {{title}} ({{count}} mục)",
-            "searchPlaceholder": "Tìm kiếm trong danh sách...",
-            "clearSearch": "Xóa tìm kiếm",
-            "noResults": "Không tìm thấy mục phù hợp.",
             "summary": "{{count}} mục · {{total}} {{unit}}",
-            "filteredCount": "Hiển thị {{shown}}/{{total}}"
+            "columns": {
+                "item": "Tên mục",
+                "subject": "Môn học",
+                "class": "Lớp sinh viên",
+                "room": "Phòng học",
+                "metric": "Số tiết · %"
+            },
+            "sortByColumn": "Sắp xếp theo {{column}}",
+            "sortedByColumn": "Đang sắp xếp theo {{column}} ({{direction}}), bấm để đảo chiều",
+            "sortAsc": "tăng dần",
+            "sortDesc": "giảm dần"
         }
     },
     "settings": {

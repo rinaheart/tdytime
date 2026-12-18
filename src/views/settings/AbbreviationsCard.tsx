@@ -4,21 +4,13 @@ import { Type, RotateCcw, Save, Search, Wand2 } from 'lucide-react';
 import { Card } from '@/ui/primitives/Card';
 import { useUIStore } from '@/core/stores/ui.store';
 import type { AggregatedCourse } from '@/core/schedule/schedule.types';
+import { generateAutoAbbreviation } from './abbreviation.utils';
 
 interface AbbreviationsCardProps {
     courses: AggregatedCourse[];
     abbrevMap: Record<string, string>;
     onSave: (newMap: Record<string, string>) => void;
     onReset: () => void;
-}
-
-function generateAutoAbbreviation(courseName: string): string {
-    return courseName
-        .trim()
-        .split(/\s+/)
-        .filter(Boolean)
-        .map((word) => word[0].toUpperCase())
-        .join('');
 }
 
 const AbbreviationsCard: React.FC<AbbreviationsCardProps> = ({

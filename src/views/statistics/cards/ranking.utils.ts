@@ -1,6 +1,6 @@
 /**
  * Ranking List Utilities — TdyTime Statistics
- * Pure, testable helpers for ranking bars, share percentages, and diacritic-insensitive search.
+ * Pure, testable helpers for ranking bars, share percentages, and column-header sorting.
  */
 
 export interface RankingItem {
@@ -12,8 +12,8 @@ export interface RankingItem {
     readonly value: number;
 }
 
-export interface RankedSearchItem extends RankingItem {
-    /** 1-based rank in the original unfiltered list */
+export interface RankedItem extends RankingItem {
+    /** 1-based statistical rank by highest value */
     readonly rank: number;
     /** Percentage share of total periods (0..100) */
     readonly sharePercent: number;
@@ -21,18 +21,16 @@ export interface RankedSearchItem extends RankingItem {
     readonly barPercent: number;
 }
 
+export type RankingSortBy = 'label' | 'value';
+export type RankingSortDir = 'asc' | 'desc';
+
 /**
- * Normalize Vietnamese/Latin text for forgiving diacritic-insensitive search.
+ * Default sort direction when switching to a column:
+ * - label: ascending (A → Z, natural numeric order)
+ * - value: descending (highest metric first)
  */
-export const normalizeSearchText = (text: string): string => {
-    if (!text) return '';
-    return text
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/đ/g, 'd')
-        .trim();
-};
+export const getDefaultRankingSortDir = (sortBy: RankingSortBy): RankingSortDir =>
+    sortBy === 'label' ? 'asc' : 'desc';
 
 /**
  * Compute percentage share of a value relative to total (safe against 0 / negative).
@@ -63,37 +61,58 @@ export const computeBarPercent = (value: number, maxVal: number): number => {
     return Math.min(100, Math.max(0, Math.round((value / maxVal) * 100)));
 };
 
+const getSortableLabel = (item: RankingItem): string => (item.fullLabel || item.label).trim();
+
+const compareLabelsNaturalVi = (a: RankingItem, b: RankingItem): number =>
+    getSortableLabel(a).localeCompare(getSortableLabel(b), 'vi', {
+        numeric: true,
+        sensitivity: 'base',
+    });
+
 /**
- * Enrich items with true 1-based rank, share %, and relative bar %,
- * then filter by query (matching both compact label and fullLabel, diacritic-insensitive).
+ * Enrich items with true 1-based statistical rank, share %, and relative bar %,
+ * then sort by either the display label (Vietnamese natural collation) or the statistical value.
  */
-export const buildRankedSearchItems = (
+export const buildSortedRankingItems = (
     items: readonly RankingItem[],
     totalValue: number,
-    query: string,
-): RankedSearchItem[] => {
+    sortBy: RankingSortBy = 'value',
+    sortDir: RankingSortDir = 'desc',
+): RankedItem[] => {
     if (items.length === 0) return [];
 
     const effectiveTotal =
         totalValue > 0 ? totalValue : items.reduce((sum, item) => sum + Math.max(0, item.value), 0);
     const maxVal = items.reduce((max, item) => Math.max(max, item.value), 0) || 1;
-    const normalizedQuery = normalizeSearchText(query);
 
-    const enriched: RankedSearchItem[] = items.map((item, idx) => ({
+    // Assign true 1-based rank by value descending (preserving input order on ties)
+    const rankedByValue = items
+        .map((item, idx) => ({ item, idx }))
+        .sort((a, b) => b.item.value - a.item.value || a.idx - b.idx);
+
+    const rankByOriginalIndex = new Map<number, number>();
+    rankedByValue.forEach((entry, rankIdx) => {
+        rankByOriginalIndex.set(entry.idx, rankIdx + 1);
+    });
+
+    const enriched: RankedItem[] = items.map((item, idx) => ({
         ...item,
-        rank: idx + 1,
+        rank: rankByOriginalIndex.get(idx) ?? idx + 1,
         sharePercent: computeSharePercent(item.value, effectiveTotal),
         barPercent: computeBarPercent(item.value, maxVal),
     }));
 
-    if (!normalizedQuery) return enriched;
+    const dirMultiplier = sortDir === 'asc' ? 1 : -1;
 
-    return enriched.filter((item) => {
-        const haystack = normalizeSearchText(
-            item.fullLabel && item.fullLabel !== item.label
-                ? `${item.label} ${item.fullLabel}`
-                : item.label,
-        );
-        return haystack.includes(normalizedQuery);
+    return [...enriched].sort((a, b) => {
+        if (sortBy === 'label') {
+            const cmp = compareLabelsNaturalVi(a, b);
+            if (cmp !== 0) return cmp * dirMultiplier;
+            return b.value - a.value;
+        }
+
+        const diff = a.value - b.value;
+        if (diff !== 0) return diff * dirMultiplier;
+        return compareLabelsNaturalVi(a, b);
     });
 };

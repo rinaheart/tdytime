@@ -349,6 +349,7 @@ const StatisticsView: React.FC = () => {
                                     items={classRankingItems}
                                     defaultLimit={6}
                                     totalValue={metrics.totalHours}
+                                    labelColumnHeader={t('stats.ranking.columns.class', 'Lớp sinh viên')}
                                     testId="ranking-card-classes"
                                 />
 
@@ -358,6 +359,7 @@ const StatisticsView: React.FC = () => {
                                     items={roomRankingItems}
                                     defaultLimit={6}
                                     totalValue={metrics.totalHours}
+                                    labelColumnHeader={t('stats.ranking.columns.room', 'Phòng học')}
                                     testId="ranking-card-classrooms"
                                 />
                             </div>

@@ -335,11 +335,18 @@
         "ranking": {
             "viewAll": "View full list",
             "expandAria": "Expand full {{title}} list ({{count}} items)",
-            "searchPlaceholder": "Search list...",
-            "clearSearch": "Clear search",
-            "noResults": "No matching items found.",
             "summary": "{{count}} items · {{total}} {{unit}}",
-            "filteredCount": "Showing {{shown}}/{{total}}"
+            "columns": {
+                "item": "Item",
+                "subject": "Subject",
+                "class": "Class",
+                "room": "Room",
+                "metric": "Periods · %"
+            },
+            "sortByColumn": "Sort by {{column}}",
+            "sortedByColumn": "Sorted by {{column}} ({{direction}}), click to reverse",
+            "sortAsc": "ascending",
+            "sortDesc": "descending"
         }
     },
     "settings": {

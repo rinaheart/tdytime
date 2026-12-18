@@ -5,15 +5,16 @@ import i18n from '@/i18n/config';
 import RankingListCard from './RankingListCard';
 import type { RankingItem } from './ranking.utils';
 
-const makeItems = (count: number): RankingItem[] =>
-    Array.from({ length: count }, (_, idx) => ({
-        key: `item-${idx + 1}`,
-        label: `M${idx + 1}`,
-        fullLabel: idx === 7 ? 'Điều dưỡng ngoại khoa 8' : `Môn học đầy đủ ${idx + 1}`,
-        value: (count - idx) * 5,
-    }));
+const makeItems = (): RankingItem[] => [
+    { key: '1', label: 'QLHS', fullLabel: 'Quản lý Hộ sinh', value: 60 },
+    { key: '2', label: 'ĐDCB', fullLabel: 'Điều dưỡng cơ bản', value: 50 },
+    { key: '3', label: 'GPSL', fullLabel: 'Giải phẫu sinh lý', value: 40 },
+    { key: '4', label: 'VS', fullLabel: 'Vi sinh y học', value: 30 },
+    { key: '5', label: 'DL', fullLabel: 'Dược lý lâm sàng', value: 20 },
+    { key: '6', label: 'BM', fullLabel: 'Bệnh học nội khoa', value: 10 },
+];
 
-describe('RankingListCard — Unified Card + Expandable Full-List Modal', () => {
+describe('RankingListCard — Unified Card + Sortable Full-List Modal', () => {
     beforeEach(async () => {
         await i18n.changeLanguage('vi');
     });
@@ -23,66 +24,98 @@ describe('RankingListCard — Unified Card + Expandable Full-List Modal', () => 
             <RankingListCard
                 title="Top Môn Giảng Dạy"
                 icon={Layers}
-                items={makeItems(5)}
+                items={makeItems().slice(0, 5)}
                 defaultLimit={5}
-                totalValue={75}
+                totalValue={200}
+                labelColumnHeader="Môn học"
             />,
         );
 
         expect(screen.queryByRole('button')).toBeNull();
-        expect(screen.getByText('M1')).toBeInTheDocument();
-        expect(screen.getByText('M5')).toBeInTheDocument();
+        expect(screen.getByText('QLHS')).toBeInTheDocument();
+        expect(screen.getByText('DL')).toBeInTheDocument();
     });
 
-    it('shows compact default preview, opens full modal with share % and full names, searches diacritic-insensitively, and closes on Escape', () => {
-        const items = makeItems(12); // sum = 5*(12*13/2) = 390
+    it('opens full modal without search input, sorts by column headers (label & metric), resets on close, and closes on Escape', () => {
+        const items = makeItems(); // sum = 210
         render(
             <RankingListCard
                 title="Top Môn Giảng Dạy"
                 icon={Layers}
                 items={items}
                 defaultLimit={5}
-                totalValue={390}
+                totalValue={210}
+                labelColumnHeader="Môn học"
             />,
         );
 
         // Preview shows only first 5 items
-        expect(screen.getByText('M1')).toBeInTheDocument();
-        expect(screen.getByText('M5')).toBeInTheDocument();
-        expect(screen.queryByText('M6')).toBeNull();
+        expect(screen.getByText('QLHS')).toBeInTheDocument();
+        expect(screen.queryByText('BM')).toBeNull();
 
-        // Top-right expand button displays "5/12"
+        // Top-right expand button displays "5/6"
         const expandBtn = screen.getByRole('button', {
-            name: /Mở rộng toàn bộ Top Môn Giảng Dạy \(12 mục\)/i,
+            name: /Mở rộng toàn bộ Top Môn Giảng Dạy \(6 mục\)/i,
         });
-        expect(expandBtn).toHaveTextContent('5/12');
+        expect(expandBtn).toHaveTextContent('5/6');
 
         // Open modal
         fireEvent.click(expandBtn);
         const dialog = screen.getByRole('dialog');
         expect(dialog).toBeInTheDocument();
 
-        // Full list renders all 12 items with fullLabel and share %
-        expect(within(dialog).getByText('Môn học đầy đủ 1')).toBeInTheDocument();
-        expect(within(dialog).getByText('Môn học đầy đủ 12')).toBeInTheDocument();
-        expect(within(dialog).getByText('15.4%')).toBeInTheDocument(); // 60 / 390 = 15.38% -> 15.4%
+        // Search input is removed
+        expect(within(dialog).queryByRole('textbox')).toBeNull();
+        expect(within(dialog).queryByRole('searchbox')).toBeNull();
 
-        // Diacritic-insensitive search filters to item #8 while preserving its rank
-        const searchInput = within(dialog).getByPlaceholderText('Tìm kiếm trong danh sách...');
-        fireEvent.change(searchInput, { target: { value: 'dieu duong' } });
-        expect(within(dialog).getByText('Điều dưỡng ngoại khoa 8')).toBeInTheDocument();
-        expect(within(dialog).queryByText('Môn học đầy đủ 1')).toBeNull();
-        expect(within(dialog).getByText('Hiển thị 1/12')).toBeInTheDocument();
+        // Full list renders all 6 items with fullLabel and share %
+        expect(within(dialog).getByText('Quản lý Hộ sinh')).toBeInTheDocument();
+        expect(within(dialog).getByText('Bệnh học nội khoa')).toBeInTheDocument();
+        expect(within(dialog).getByText('28.6%')).toBeInTheDocument(); // 60/210 = 28.57%
 
-        // Non-matching search shows empty state with clear button
-        fireEvent.change(searchInput, { target: { value: 'khong ton tai xyz' } });
-        expect(within(dialog).getByText('Không tìm thấy mục phù hợp.')).toBeInTheDocument();
-        fireEvent.click(within(dialog).getByText('Xóa tìm kiếm'));
-        expect(within(dialog).getByText('Môn học đầy đủ 1')).toBeInTheDocument();
+        const labelSortBtn = within(dialog).getByRole('button', { name: /Môn học/i });
+        const metricSortBtn = within(dialog).getByRole('button', { name: /Số tiết · %/i });
+
+        // Default active sort is metric descending
+        expect(metricSortBtn).toHaveAttribute('aria-pressed', 'true');
+        expect(labelSortBtn).toHaveAttribute('aria-pressed', 'false');
+
+        const getRowTitles = () =>
+            Array.from(dialog.querySelectorAll('span.break-words')).map((el) =>
+                el.textContent?.trim(),
+            );
+
+        expect(getRowTitles()[0]).toBe('Quản lý Hộ sinh');
+        expect(getRowTitles()[5]).toBe('Bệnh học nội khoa');
+
+        // Click metric header -> reverses to ascending (lowest first)
+        fireEvent.click(metricSortBtn);
+        expect(getRowTitles()[0]).toBe('Bệnh học nội khoa');
+        expect(getRowTitles()[5]).toBe('Quản lý Hộ sinh');
+
+        // Click label header -> switches to label ascending (A -> Z Vietnamese)
+        fireEvent.click(labelSortBtn);
+        expect(labelSortBtn).toHaveAttribute('aria-pressed', 'true');
+        expect(metricSortBtn).toHaveAttribute('aria-pressed', 'false');
+        expect(getRowTitles()[0]).toBe('Bệnh học nội khoa');
+        expect(getRowTitles()[5]).toBe('Vi sinh y học');
+
+        // Click label header again -> reverses to Z -> A
+        fireEvent.click(labelSortBtn);
+        expect(getRowTitles()[0]).toBe('Vi sinh y học');
+        expect(getRowTitles()[5]).toBe('Bệnh học nội khoa');
 
         // Escape closes dialog
         fireEvent.keyDown(window, { key: 'Escape' });
         expect(screen.queryByRole('dialog')).toBeNull();
+
+        // Re-opening resets to default metric descending
+        fireEvent.click(expandBtn);
+        const reopenedDialog = screen.getByRole('dialog');
+        const reopenedTitles = Array.from(reopenedDialog.querySelectorAll('span.break-words')).map(
+            (el) => el.textContent?.trim(),
+        );
+        expect(reopenedTitles[0]).toBe('Quản lý Hộ sinh');
     });
 
     it('renders unified empty state cleanly when items array is empty', () => {
@@ -93,6 +126,7 @@ describe('RankingListCard — Unified Card + Expandable Full-List Modal', () => 
                 items={[]}
                 defaultLimit={6}
                 totalValue={0}
+                labelColumnHeader="Phòng học"
             />,
         );
 

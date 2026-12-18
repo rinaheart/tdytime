@@ -35,6 +35,7 @@ const TopSubjectsCard: React.FC = () => {
             items={items}
             defaultLimit={DEFAULT_SUBJECTS_LIMIT}
             totalValue={metrics.totalHours}
+            labelColumnHeader={t('stats.ranking.columns.subject', 'Môn học')}
             testId="ranking-card-subjects"
         />
     );
