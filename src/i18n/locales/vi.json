@@ -486,6 +486,15 @@
         "changelog": "Changelog",
         "history": [
             {
+                "version": "v2026.12.19",
+                "date": "2026-12-19",
+                "changes": [
+                    "Lịch năm học 2026–2027 (Nghỉ lễ Quốc gia & Mốc KHĐT): Tích hợp 100% cục bộ các ngày nghỉ lễ chính thức toàn quốc Việt Nam (gồm ngày nghỉ bù/hoán đổi) và 4 nhóm mốc KHĐT công khai (Thi học kỳ, Thực tế tốt nghiệp, Nghỉ Tết, Nghỉ hè), hiển thị tinh gọn trên Hôm nay, Lịch tuần và Lịch học kỳ.",
+                    "Mở rộng Thống kê & Modal Xếp hạng Sắp xếp theo Cột: Bổ sung phân bố phòng học đầy đủ và hợp nhất 3 thẻ Top Môn học, Lớp sinh viên, Giảng đường với nút mở rộng xem toàn danh sách kèm tỷ trọng % và sắp xếp trực tiếp theo tiêu đề cột.",
+                    "Chuẩn hóa Gợi ý Viết tắt, Nâng cấp Bookmarklet & Đạt chuẩn WCAG 2.2 AA: Giữ nguyên cụm từ viết hoa sẵn (như SSCĐ) khi gợi ý tên viết tắt, bổ sung log chẩn đoán & xuất tệp HTML chuẩn hóa cho Bookmarklet/Shortcuts, đồng thời nâng tương phản màu trạng thái lỗi (#B91C1C) và hoàn thiện kiểm thử Accessibility Smoke Gate với 0 vi phạm."
+                ]
+            },
+            {
                 "version": "v2026.12.16",
                 "date": "2026-12-16",
                 "changes": [
@@ -1070,17 +1079,34 @@
         "sectionLabel": "Tải lịch trực tiếp từ web UMS",
         "title": "Tải lịch trực tiếp từ web UMS",
         "subtitle": "Dùng Bookmarklet 1 chạm (Android Chrome, iOS Safari, PC) hoặc Apple Shortcuts (iOS).",
+        "bookmarkName": "📅 Cập nhật Lịch giảng TdyTime",
+        "createBookmarkBtn": "Tạo Bookmark",
         "shortcutReadyTitle": "Sẵn sàng cập nhật từ Phím tắt",
         "shortcutReadyDesc": "Chạm nút bên dưới để dán lịch UMS vừa sao chép và cập nhật ngay mà không cần chọn tệp.",
         "pasteButton": "Dán mã HTML từ Clipboard",
         "readingClipboard": "Đang đọc lịch từ Clipboard...",
         "copyBookmarkletBtn": "Sao chép Bookmarklet 1 chạm",
         "bookmarkletCopied": "Đã chép mã Bookmarklet!",
-        "dragBookmarkletAria": "TdyTime — Kéo thả lên thanh Dấu trang",
-        "dragBookmarkletTitle": "Giữ chuột kéo thả lên Thanh Dấu trang (Bookmarks Bar)",
-        "dragBookmarkletHint": "Kéo nút TdyTime lên Thanh Dấu trang (Ctrl+Shift+B) · Tự đồng bộ sang Chrome Android.",
-        "dragHintOnClick": "Hãy giữ chuột kéo nút \"TdyTime\" thả lên Thanh Dấu trang (Bookmarks Bar) thay vì bấm trực tiếp (nhấn Ctrl+Shift+B hoặc ⌘⇧B để hiện thanh).",
-        "bookmarkletPcQuickTip": "Máy tính (1 giây): Kéo nút \"TdyTime\" ở trên thả thẳng lên Thanh Dấu trang. Nếu dùng chung tài khoản Chrome, dấu trang sẽ tự đồng bộ xuống Chrome Android.",
+        "dragBookmarkletAria": "📅 Cập nhật Lịch giảng TdyTime — Kéo thả lên thanh Dấu trang",
+        "dragBookmarkletTitle": "Giữ chuột kéo thả lên Thanh Dấu trang (Bookmarks Bar) hoặc bấm để mở hộp thoại tạo Bookmark",
+        "dragBookmarkletHint": "Kéo thả lên Thanh Dấu trang (Ctrl+Shift+B) hoặc bấm \"Tạo Bookmark\" · Khi bấm trên UMS có thể chọn mở TdyTime/PWA hoặc lưu tệp HTML tự đặt tên.",
+        "dragHintOnClick": "Hãy giữ chuột kéo nút \"📅 Cập nhật Lịch giảng TdyTime\" thả lên Thanh Dấu trang (Bookmarks Bar) hoặc bấm nút \"Tạo Bookmark\".",
+        "bookmarkletPcQuickTip": "Máy tính (1 giây): Kéo nút \"📅 Cập nhật Lịch giảng TdyTime\" ở trên thả lên Thanh Dấu trang, hoặc bấm \"Tạo Bookmark\" để tải tệp .html nhập vào Chrome. Nếu bật Chrome Sync, dấu trang sẽ tự đồng bộ xuống điện thoại.",
+        "bookmarkDialog": {
+            "title": "Tạo Bookmark TdyTime trên Chrome",
+            "subtitle": "Cài 1 lần — bấm ngay trên trang UMS để mở TdyTime hoặc lưu tệp HTML.",
+            "dragTitle": "Cách 1 (Nhanh nhất — 1 giây): Kéo lên Thanh Dấu trang",
+            "dragHint": "Nhấn Ctrl+Shift+B (hoặc ⌘⇧B trên Mac) để hiện Thanh Dấu trang, rồi giữ chuột kéo nút xanh ở trên thả lên thanh.",
+            "importFileTitle": "Cách 2: Tải tệp Bookmark để nhập vào Chrome",
+            "importFileBtn": "Tải tệp TdyTime-Bookmark.html",
+            "importFileDone": "Đã tải tệp TdyTime-Bookmark.html!",
+            "importFileHint": "Mở Trình quản lý Dấu trang Chrome (Ctrl+Shift+O / ⌥⌘B) → bấm nút ⋮ góc phải → Nhập dấu trang → chọn tệp vừa tải.",
+            "manualTitle": "Cách 3: Tạo thủ công (Ctrl+D / ⌘+D → Thêm/Chỉnh sửa)",
+            "nameLabel": "Tên dấu trang (Name)",
+            "urlLabel": "Địa chỉ (URL Bookmarklet)",
+            "copyName": "Chép tên",
+            "chromeNote": "Vì lý do bảo mật, Chrome không cho phép trang web tự mở hộp thoại Ctrl+D của trình duyệt; kéo thả (Cách 1) hoặc nhập tệp .html (Cách 2) là cách tạo nhanh nhất chỉ trong 1 bước."
+        },
         "mobileSetupToggle": "Cài đặt lấy lịch tự động từ UMS (1 lần)",
         "guideToggle": "Hướng dẫn cài đặt Bookmarklet & iOS",
         "privacyNote": "Chạy trực tiếp trên trình duyệt — không gửi mật khẩu hay lịch qua máy chủ.",
@@ -1097,27 +1123,29 @@
         "copyUrl": "Chép URL",
         "copied": "Đã chép",
         "bookmarkletSetupTitle": "Cài đặt thủ công trên điện thoại (Android Chrome, iOS Safari):",
-        "bookmarkletUseTitle": "Cách dùng mỗi khi lịch thay đổi (không cần tải file HTML):",
+        "bookmarkletUseTitle": "Cách dùng mỗi khi lịch thay đổi (mở TdyTime/PWA hoặc lưu tệp HTML):",
         "bookmarkletSteps": {
-            "step1": "Chạm nút \"Sao chép Bookmarklet 1 chạm\" ở trên để chép đoạn mã javascript:...",
-            "step2": "Lưu trang hiện tại vào Dấu trang (Bookmark) của trình duyệt và đặt tên ngắn dễ nhớ, ví dụ: TdyTime.",
+            "step1": "Chạm nút \"Sao chép Bookmarklet 1 chạm\" ở trên để chép đoạn mã javascript:... (chuẩn ASCII tương thích iOS Safari).",
+            "step2": "Lưu trang hiện tại vào Dấu trang (Bookmark) của trình duyệt và đặt tên: 📅 Cập nhật Lịch giảng TdyTime (hoặc tên ngắn TdyTime).",
             "step3": "Mở mục chỉnh sửa Dấu trang vừa lưu → xóa dòng Địa chỉ (URL) cũ và dán đoạn mã Bookmarklet vừa chép vào → Lưu."
         },
         "bookmarkletUsage": {
             "android": "Android (Chrome/Edge): Đang mở trang lịch giảng UMS → chạm thanh địa chỉ, gõ \"TdyTime\" → chạm vào dấu trang có biểu tượng ngôi sao.",
-            "ios": "iOS (Safari): Đang mở trang lịch giảng UMS → chạm biểu tượng Dấu trang (cuốn sách) → chạm \"TdyTime\".",
-            "desktop": "Máy tính: Đang mở trang lịch giảng UMS → bấm trực tiếp nút \"TdyTime\" trên thanh Dấu trang."
+            "ios": "iOS (Safari): Đang mở trang lịch giảng UMS trên Safari → chạm biểu tượng Dấu trang (cuốn sách) → chạm \"📅 Cập nhật Lịch giảng TdyTime\".",
+            "desktop": "Máy tính: Đang mở trang lịch giảng UMS → bấm nút \"📅 Cập nhật Lịch giảng TdyTime\" trên thanh Dấu trang → chọn \"Chuyển qua ứng dụng TdyTime / PWA\" hoặc \"Lưu Lịch giảng HTML\" (tự đặt tên, VD: NguyenVanAn-20262027-HK1-20261218.html)."
         },
         "bookmarkletNotesTitle": "Lưu ý quan trọng khi dùng Bookmarklet",
         "bookmarkletNotes": {
+            "iosJsError": "Trên iPhone báo \"JavaScript không hoạt động\": (1) Nếu dùng Chrome iOS, không bấm trong menu Dấu trang — hãy gõ tên dấu trang ngay trên thanh địa chỉ hoặc chạy bằng Safari; (2) Kiểm tra Cài đặt iPhone → Safari → Nâng cao → bật JavaScript; (3) Hãy sao chép lại mã Bookmarklet v2.1.0 mới nhất (đã mã hóa chuẩn ASCII cho iOS).",
             "androidAddressBar": "Trên Chrome Android, KHÔNG mở Bookmark từ menu Dấu trang (sẽ mở trang mới thay vì chạy trên UMS) — hãy gõ tên \"TdyTime\" ngay trên thanh địa chỉ rồi chạm kết quả có ngôi sao.",
+            "diagnosticLog": "Nếu phát sinh lỗi khi chạy trên UMS, hộp thoại sẽ hiện sẵn nút \"Sao chép log chẩn đoán\" để bạn gửi lại đội ngũ hỗ trợ kiểm tra nhanh.",
             "popupFallback": "Nếu trình duyệt chặn cửa sổ bật lên (pop-up), Bookmarklet sẽ tự động sao chép lịch UMS vào Clipboard — bạn chỉ cần mở TdyTime và chạm \"Dán mã HTML từ Clipboard\".",
             "iosPwa": "Nếu bạn dùng TdyTime cài ở Màn hình chính (PWA) trên iOS, ưu tiên chuyển sang tab \"iOS (Apple Shortcuts)\" để cập nhật thẳng vào bộ nhớ của PWA."
         },
         "iosQuickInstall": {
             "title": "Cài nhanh phím tắt TdyTime UMS",
-            "meta": "v{{version}} · Safari & PWA · Hỗ trợ iframe",
-            "desc": "Chỉ cần cài 1 phím tắt duy nhất: tự trích xuất gọn bảng lịch UMS (kể cả iframe), kiểm tra hết phiên đăng nhập và hỏi mở trên Safari hay dùng PWA Màn hình chính.",
+            "meta": "v{{version}} · Safari, PWA & Lưu HTML · Có báo lỗi/log",
+            "desc": "Một phím tắt duy nhất: tự trích xuất bảng lịch UMS (kể cả iframe), chọn mở TdyTime (Safari/PWA) hoặc lưu tệp HTML tự đặt tên (VD: NguyenVanAn-20262027-HK1-20261218.html), kèm tự động báo lỗi & chép log chẩn đoán nếu gặp sự cố.",
             "icloudCta": "Nhận phím tắt 1 chạm (iCloud)",
             "signedDownloadCta": "Tải phím tắt TdyTime UMS",
             "signedSecondaryCta": "Hoặc tải file .shortcut đã ký trực tiếp",
@@ -1129,19 +1157,21 @@
             "pendingDesc": "Apple iOS 15+ chỉ cho phép nhập tệp .shortcut đã ký mật mã trên macOS. Bạn có thể tải bản đã ký từ trang phát hành GitHub hoặc dùng mục cài thủ công nâng cấp ngay bên dưới.",
             "releasesCta": "Mở bản phát hành GitHub",
             "dailyUseTitle": "Cách dùng mỗi khi lịch thay đổi:",
-            "dailyStep1": "Mở trang Lịch trình giảng dạy UMS trên Safari → chạm nút Chia sẻ (Share) → chọn \"TdyTime UMS\".",
-            "dailyStep2": "Chọn \"Mở TdyTime trên Safari\" hoặc \"Dùng PWA Màn hình chính\" (mở biểu tượng TdyTime rồi bấm \"Dán mã HTML từ Clipboard\").",
+            "dailyStep1": "Mở trang Lịch trình giảng dạy UMS trên Safari (bắt buộc Safari, không dùng Chrome iOS) → chạm nút Chia sẻ (Share) → chọn \"TdyTime UMS\".",
+            "dailyStep2": "Chọn 1 trong 4 tác vụ: \"Chuyển qua TdyTime (Safari)\", \"Chuyển qua TdyTime (PWA Màn hình chính)\", \"Lưu Lịch giảng HTML (vào Tệp)\" hoặc \"Sao chép log chẩn đoán\".",
             "manualToggle": "Cài thủ công (nâng cao — tự tạo 4 bước)"
         },
         "iosSteps": {
             "step1": "Mở ứng dụng Phím tắt (Shortcuts) → tạo mới → chạm biểu tượng (i) bật \"Hiển thị trong Bảng chia sẻ\", chỉ chọn nhận \"Trang web Safari\".",
             "step2": "Thêm tác vụ \"Chạy JavaScript trên trang web\" (Run JavaScript on Web Page) và dán đoạn mã bên dưới:",
             "step3": "Thêm tác vụ \"Sao chép vào Bảng nhớ tạm\" (Copy to Clipboard) nhận đầu ra từ bước 2.",
-            "step4": "Nếu dùng TdyTime trên Safari: thêm tác vụ \"Mở URL\" với liên kết dưới đây. Nếu dùng TdyTime cài ở Màn hình chính (PWA): thêm \"Hiển thị thông báo\" rồi mở TdyTime và bấm \"Dán mã HTML từ Clipboard\"."
+            "step4": "Nếu dùng TdyTime trên Safari: thêm tác vụ \"Mở URL\" với liên kết dưới đây. Nếu dùng TdyTime cài ở Màn hình chính (PWA): thêm \"Hiển thị cảnh báo\" (Show Alert) rồi mở TdyTime và bấm \"Dán mã HTML từ Clipboard\"."
         },
         "iosNotesTitle": "Lưu ý quan trọng trên iOS",
         "iosNotes": {
             "allowScripts": "Bật 1 lần duy nhất: Cài đặt iOS → Phím tắt → Nâng cao → Cho phép chạy tập lệnh (Allow Running Scripts).",
+            "safariOnly": "Bắt buộc chạy từ bảng Chia sẻ của Safari trên trang lịch UMS (không mở trực tiếp trong ứng dụng Phím tắt hoặc từ Chrome iOS).",
+            "errorLogAutoCopy": "Nếu có lỗi (hết phiên, thiếu quyền JavaScript...), Phím tắt luôn hiện hộp thoại thông báo rõ ràng và tự động sao chép log lỗi vào Clipboard để bạn dán gửi hỗ trợ.",
             "storageSandbox": "iOS tách biệt dữ liệu giữa Safari và PWA Màn hình chính: nếu bạn dùng biểu tượng PWA trên Màn hình chính, không dùng bước \"Mở URL\" (vì sẽ mở Safari) mà hãy chuyển tay về PWA rồi bấm \"Dán mã HTML từ Clipboard\".",
             "semester": "Trên trang lịch UMS, hãy chọn đúng học kỳ cần lấy trước khi bấm Chia sẻ."
         },

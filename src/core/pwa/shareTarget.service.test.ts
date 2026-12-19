@@ -96,34 +96,81 @@ describe('shareTarget.service', () => {
         );
     });
 
-    it('builds a syntactically valid single-line Bookmarklet with zero % chars, synchronous window pre-open, per-iframe isolation, login detection, verified clipboard copy, and postMessage fallback', () => {
+    it('builds a strict RFC 3986 pure-ASCII iOS-safe Bookmarklet with action chooser modal, auto-named Save HTML, and diagnostic log export', () => {
         const snippet = buildBookmarkletCode('https://time.tdy.io.vn');
-        expect(snippet.startsWith('javascript:(function(){')).toBe(true);
+        // Must be strictly pure-ASCII RFC 3986 URI (no raw spaces, quotes, braces, newlines, or non-ASCII bytes)
+        expect(snippet).toMatch(/^javascript:[A-Za-z0-9_.!~*'()%-]+$/);
         expect(snippet).not.toContain('\n');
-        // Zero literal '%' so browser bookmark URL percent-decoding cannot corrupt the JS
-        expect(snippet).not.toContain('%');
-        expect(snippet).toContain('"https://time.tdy.io.vn"');
-        expect(snippet).toContain('e.origin!==o||e.source!==w');
-        expect(snippet).toContain('/#/?import=hash&p=');
-        expect(snippet).toContain('CompressionStream');
-        expect(snippet).toContain('/giangvien/Teaching/TimeTable');
-        expect(snippet).toContain('if(!r.ok)');
-        expect(snippet).toContain('input[type=\\"password\\"]');
-        expect(snippet).toContain('window.open("","_blank")');
-        expect(snippet).toContain('w.location.replace(u)');
-        expect(snippet).toContain('ok=!!document.execCommand("copy")');
-        expect(snippet).toContain('catch(fe){}');
-        expect(snippet).toContain(BOOKMARKLET_READY_TYPE);
-        expect(snippet).toContain(BOOKMARKLET_PAYLOAD_TYPE);
 
-        // Verify the JS body parses cleanly as valid JavaScript
-        const body = snippet.slice('javascript:'.length);
-        expect(() => new Function(body)).not.toThrow();
+        const decodedJs = decodeURIComponent(snippet.slice('javascript:'.length));
+        expect(decodedJs.startsWith('(function(){')).toBe(true);
+        // Decoded JS body must itself be pure ASCII (all Vietnamese strings escaped as \uXXXX)
+        for (let i = 0; i < decodedJs.length; i += 1) {
+            expect(decodedJs.charCodeAt(i)).toBeLessThan(128);
+        }
+
+        expect(decodedJs).toContain('"https://time.tdy.io.vn"');
+        expect(decodedJs).toContain('e.origin!==o||e.source!==w');
+        expect(decodedJs).toContain('/#/?import=hash&p=');
+        expect(decodedJs).toContain('CompressionStream');
+        expect(decodedJs).toContain('/giangvien/Teaching/TimeTable');
+        expect(decodedJs).toContain('input[type=\\"password\\"]');
+        expect(decodedJs).toContain('tdytime-bm-modal');
+        expect(decodedJs).toContain('TdyTime Bookmarklet Log v');
+        expect(decodedJs).toContain(BOOKMARKLET_READY_TYPE);
+        expect(decodedJs).toContain(BOOKMARKLET_PAYLOAD_TYPE);
+
+        // Verify the decoded JS body parses cleanly as valid ES5 JavaScript
+        expect(() => new Function(decodedJs)).not.toThrow();
 
         // Unsafe origin falls back to canonical production origin
-        const safeFallback = buildBookmarkletCode('javascript:alert(1)');
+        const safeFallback = decodeURIComponent(
+            buildBookmarkletCode('javascript:alert(1)').slice('javascript:'.length)
+        );
         expect(safeFallback).toContain('"https://time.tdy.io.vn"');
         expect(safeFallback).not.toContain('alert(1)');
+    });
+
+    it('executes decoded Bookmarklet in JSDOM on UMS DOM to open action modal with Open TdyTime/PWA, auto-named Save HTML, and diagnostic log', () => {
+        document.body.innerHTML =
+            '<div class="hitec-information"><h5>TS. Nguyễn Văn An</h5></div>' +
+            '<span class="hitec-year">Học kỳ: 1, năm học: 2026-2027</span>' +
+            '<table class="table-bordered"><tbody><tr><td class="hitec-td-tkbTuan">07/09/2026 - 13/09/2026</td></tr></tbody></table>';
+
+        const decodedJs = decodeURIComponent(
+            buildBookmarkletCode('https://time.tdy.io.vn').slice('javascript:'.length)
+        );
+        new Function(decodedJs)();
+
+        const modal = document.getElementById('tdytime-bm-modal');
+        expect(modal).not.toBeNull();
+        const text = modal?.textContent || '';
+        expect(text).toContain('Chuyển qua ứng dụng TdyTime / PWA');
+        expect(text).toContain('Lưu Lịch giảng HTML');
+        expect(text).toMatch(/NguyenVanAn-20262027-HK1-\d{8}\.html/);
+        expect(text).toContain('Sao chép log chẩn đoán');
+
+        modal?.remove();
+        document.body.innerHTML = '';
+    });
+
+    it('executes decoded Bookmarklet in JSDOM on a non-UMS page to render error modal with diagnostic log', () => {
+        document.body.innerHTML = '<main><h1>Not UMS</h1></main>';
+
+        const decodedJs = decodeURIComponent(
+            buildBookmarkletCode('https://time.tdy.io.vn').slice('javascript:'.length)
+        );
+        new Function(decodedJs)();
+
+        const modal = document.getElementById('tdytime-bm-modal');
+        expect(modal).not.toBeNull();
+        const text = modal?.textContent || '';
+        expect(text).toContain('Chưa lấy được lịch');
+        expect(text).toContain('TdyTime Bookmarklet Log v2.1.0');
+        expect(text).toContain('Sao chép log lỗi gửi hỗ trợ');
+
+        modal?.remove();
+        document.body.innerHTML = '';
     });
 
     it('round-trips minimal UMS HTML through gzip base64url hash encoding and rejects invalid or oversized payloads', async () => {

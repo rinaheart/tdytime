@@ -22,7 +22,7 @@ colors:
   warning: '#B45309'
   warning-bg: '#FFFBEB'
   warning-border: '#FDE68A'
-  error: '#DC2626'
+  error: '#B91C1C'
   error-bg: '#FEF2F2'
   error-border: '#FECACA'
   success: '#047857'
@@ -116,7 +116,7 @@ motion:
 | Muted Text | `colors.text-muted` | `#64748B` | **4.76:1 (AA)** | Timestamps, metadata dots (`·`), inactive nav labels, completed sessions |
 | Hairline Border | `colors.border` | `#CBD5E1` | **1.48:1** | 1px card borders, header/nav dividers, internal card separators |
 | Warning / Practice | `colors.warning` | `#B45309` | **5.02:1 (AA)** | Unboxed inline `· TH` marker; ending-soon banner (`bg: #FFFBEB`, `border: #FDE68A`). Theory (`LT`) is hidden |
-| Error / Live | `colors.error` | `#DC2626` | **4.83:1 (AA)** | Destructive actions, Live status dot, conflict alerts (`bg: #FEF2F2`, `border: #FECACA`) |
+| Error / Live | `colors.error` | `#B91C1C` | **6.47:1 (AA+)** | Destructive actions, Live status dot, conflict alerts (`bg: #FEF2F2` 5.91:1, `border: #FECACA`) |
 | Success | `colors.success` | `#047857` | **5.48:1 (AA)** | PWA installed status, positive confirmation (`bg: #F0FDF4`, `border: #BBF7D0`, badge text `#047857`) |
 
 ## 3. Typography Rules

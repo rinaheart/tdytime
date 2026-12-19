@@ -26,7 +26,7 @@ import '@/i18n/config';
 import { PWAUpdateHandler } from '@/app/PWAUpdateHandler';
 import SettingsView from '@/views/settings/SettingsView';
 import { pwaController, usePWAStore, type BeforeInstallPromptEvent } from '@/core/pwa/pwa.controller';
-import { STORAGE_KEYS } from '@/core/config/constants';
+import { APP_VERSION, STORAGE_KEYS } from '@/core/config/constants';
 import { useExamStore } from '@/core/stores/exam.store';
 import { useScheduleStore } from '@/core/stores/schedule.store';
 import { useUIStore } from '@/core/stores/ui.store';
@@ -501,7 +501,7 @@ describe('Real PWA Lifecycle, Service Worker & Multi-Tab Integration (Scenario 8
         localStorage.setItem(STORAGE_KEYS.examStorage, JSON.stringify({ state: { exams: [{ id: 'ex-1' }] }, version: 0 }));
 
         const sharedCaches = new InMemoryCacheStorage();
-        const cache = await sharedCaches.open('tdytime-pwa-v2026.12.16');
+        const cache = await sharedCaches.open(`tdytime-pwa-v${APP_VERSION}`);
         await cache.put('https://time.tdy.io.vn/', new Response('<html>cached</html>', { status: 200 }));
         Object.defineProperty(window, 'caches', { configurable: true, value: sharedCaches });
 
@@ -570,7 +570,7 @@ describe('Real PWA Lifecycle, Service Worker & Multi-Tab Integration (Scenario 8
         });
 
         globalThis.fetch = vi.fn(async () =>
-            new Response(JSON.stringify({ version: '2026.12.16' }), {
+            new Response(JSON.stringify({ version: APP_VERSION }), {
                 status: 200,
                 headers: { 'content-type': 'application/json' },
             }),

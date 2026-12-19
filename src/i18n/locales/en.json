@@ -487,6 +487,15 @@
         "changelog": "Changelog",
         "history": [
             {
+                "version": "v2026.12.19",
+                "date": "2026-12-19",
+                "changes": [
+                    "2026–2027 Academic Calendar (VN National Holidays & Public KHDT Milestones): Embedded 100% offline official Vietnam national holidays (including compensatory/swapped days) and 4 public KHDT milestone categories (Semester Exams, Graduation Practicum, Tet Break, Summer Break) across Today, Weekly, and Semester views.",
+                    "Full Room Distribution & Sortable Ranking Modal: Added full classroom period distribution and unified Top Subjects, Top Classes, and Primary Classrooms cards with a full-list modal showing share percentages and column-header sorting.",
+                    "Smarter Abbreviations, Bookmarklet Diagnostics & WCAG 2.2 AA Remediation: Preserved existing uppercase acronyms (e.g., SSCĐ) in abbreviation suggestions, added error diagnostics and standardized HTML export to Bookmarklet/Shortcuts, upgraded Light Mode danger contrast (#B91C1C), and passed the Accessibility Smoke Gate with 0 violations."
+                ]
+            },
+            {
                 "version": "v2026.12.16",
                 "date": "2026-12-16",
                 "changes": [
@@ -1071,17 +1080,34 @@
         "sectionLabel": "Load schedule directly from UMS web",
         "title": "Load Schedule Directly from UMS Web",
         "subtitle": "Use the 1-tap Bookmarklet (Android Chrome, iOS Safari, Desktop) or Apple Shortcuts (iOS).",
+        "bookmarkName": "📅 Update Lịch giảng TdyTime",
+        "createBookmarkBtn": "Create Bookmark",
         "shortcutReadyTitle": "Ready to update from Shortcut",
         "shortcutReadyDesc": "Tap the button below to paste your copied UMS schedule and update immediately without picking a file.",
         "pasteButton": "Paste HTML from Clipboard",
         "readingClipboard": "Reading schedule from Clipboard...",
         "copyBookmarkletBtn": "Copy 1-Tap Bookmarklet",
         "bookmarkletCopied": "Bookmarklet Copied!",
-        "dragBookmarkletAria": "TdyTime — Drag to Bookmarks Bar",
-        "dragBookmarkletTitle": "Drag and drop onto your Bookmarks Bar",
-        "dragBookmarkletHint": "Drag TdyTime to your Bookmarks Bar (Ctrl+Shift+B) · Syncs to Chrome Android.",
-        "dragHintOnClick": "Drag and drop the \"TdyTime\" button onto your Bookmarks Bar instead of clicking it (press Ctrl+Shift+B or ⌘⇧B to show the bar).",
-        "bookmarkletPcQuickTip": "Desktop (1 second): Drag the \"TdyTime\" button above onto your Bookmarks Bar. With Chrome Sync signed in, it automatically syncs to Chrome Android.",
+        "dragBookmarkletAria": "📅 Update Lịch giảng TdyTime — Drag to Bookmarks Bar",
+        "dragBookmarkletTitle": "Drag onto your Bookmarks Bar or click to open the Create Bookmark dialog",
+        "dragBookmarkletHint": "Drag to your Bookmarks Bar (Ctrl+Shift+B) or click \"Create Bookmark\" · Clicking it on UMS lets you open TdyTime/PWA or save an auto-named HTML file.",
+        "dragHintOnClick": "Drag the \"📅 Update Lịch giảng TdyTime\" button onto your Bookmarks Bar or click \"Create Bookmark\".",
+        "bookmarkletPcQuickTip": "Desktop (1 second): Drag the \"📅 Update Lịch giảng TdyTime\" button above onto your Bookmarks Bar, or click \"Create Bookmark\" to download a Chrome .html import file. With Chrome Sync signed in, it syncs to mobile automatically.",
+        "bookmarkDialog": {
+            "title": "Create TdyTime Bookmark in Chrome",
+            "subtitle": "One-time setup — click on UMS anytime to open TdyTime or save the HTML file.",
+            "dragTitle": "Option 1 (Fastest — 1 second): Drag to Bookmarks Bar",
+            "dragHint": "Press Ctrl+Shift+B (or ⌘⇧B on Mac) to show the Bookmarks Bar, then drag the blue button above onto the bar.",
+            "importFileTitle": "Option 2: Download Bookmark file to import into Chrome",
+            "importFileBtn": "Download TdyTime-Bookmark.html",
+            "importFileDone": "Downloaded TdyTime-Bookmark.html!",
+            "importFileHint": "Open Chrome Bookmark Manager (Ctrl+Shift+O / ⌥⌘B) → click ⋮ top-right → Import bookmarks → select the downloaded file.",
+            "manualTitle": "Option 3: Add manually (Ctrl+D / ⌘+D → Edit bookmark)",
+            "nameLabel": "Bookmark Name",
+            "urlLabel": "Bookmarklet URL",
+            "copyName": "Copy name",
+            "chromeNote": "For security reasons, Chrome blocks websites from programmatically opening the native Ctrl+D dialog; dragging (Option 1) or importing the .html file (Option 2) is the fastest 1-step way."
+        },
         "mobileSetupToggle": "Set up direct UMS import (one-time)",
         "guideToggle": "Bookmarklet & iOS Shortcut Setup Guide",
         "privacyNote": "Runs locally in your browser — no passwords or schedules ever leave your device.",
@@ -1098,27 +1124,29 @@
         "copyUrl": "Copy URL",
         "copied": "Copied",
         "bookmarkletSetupTitle": "Manual setup on mobile (Android Chrome, iOS Safari):",
-        "bookmarkletUseTitle": "Whenever your schedule changes (no HTML file needed):",
+        "bookmarkletUseTitle": "Whenever your schedule changes (open TdyTime/PWA or save HTML):",
         "bookmarkletSteps": {
-            "step1": "Tap \"Copy 1-Tap Bookmarklet\" above to copy the javascript:... snippet.",
-            "step2": "Bookmark the current page in your browser and give it a short name, such as TdyTime.",
+            "step1": "Tap \"Copy 1-Tap Bookmarklet\" above to copy the pure-ASCII javascript:... snippet (iOS Safari compatible).",
+            "step2": "Bookmark the current page in your browser and name it: 📅 Update Lịch giảng TdyTime (or TdyTime).",
             "step3": "Edit that bookmark → delete the old URL and paste the copied Bookmarklet code → Save."
         },
         "bookmarkletUsage": {
             "android": "Android (Chrome/Edge): On the UMS timetable page → tap the address bar, type \"TdyTime\" → tap the starred bookmark suggestion.",
-            "ios": "iOS (Safari): On the UMS timetable page → tap the Bookmarks (book) icon → tap \"TdyTime\".",
-            "desktop": "Desktop: On the UMS timetable page → click \"TdyTime\" on your Bookmarks Bar."
+            "ios": "iOS (Safari): On the UMS timetable page in Safari → tap the Bookmarks (book) icon → tap \"📅 Update Lịch giảng TdyTime\".",
+            "desktop": "Desktop: On the UMS timetable page → click \"📅 Update Lịch giảng TdyTime\" on your Bookmarks Bar → choose \"Open TdyTime / PWA\" or \"Save Schedule HTML\" (auto-named e.g. NguyenVanAn-20262027-HK1-20261218.html)."
         },
         "bookmarkletNotesTitle": "Important Bookmarklet Notes",
         "bookmarkletNotes": {
+            "iosJsError": "If iPhone shows \"JavaScript does not work\": (1) On Chrome iOS, do NOT tap inside the Bookmarks menu — type the bookmark name in the address bar or use Safari instead; (2) Check iPhone Settings → Safari → Advanced → enable JavaScript; (3) Re-copy the new v2.1.0 pure-ASCII Bookmarklet.",
             "androidAddressBar": "On Chrome Android, do NOT tap the bookmark inside the Bookmarks menu (it won't run on UMS) — type \"TdyTime\" in the address bar and tap the starred result instead.",
+            "diagnosticLog": "If anything fails on UMS, the dialog includes a 1-tap \"Copy diagnostic log\" button you can send for rapid troubleshooting.",
             "popupFallback": "If your browser blocks pop-ups, the Bookmarklet automatically copies the UMS schedule to your Clipboard — just open TdyTime and tap \"Paste HTML from Clipboard\".",
             "iosPwa": "If you use TdyTime installed on the iOS Home Screen (PWA), prefer the \"iOS (Apple Shortcuts)\" tab to update directly inside the PWA sandbox."
         },
         "iosQuickInstall": {
             "title": "Quick-Install TdyTime UMS Shortcut",
-            "meta": "v{{version}} · Safari & PWA · Iframe-aware",
-            "desc": "One unified shortcut: cleanly extracts the UMS timetable (including iframes), checks login expiry, copies to Clipboard, and asks whether to open Safari or your Home Screen PWA.",
+            "meta": "v{{version}} · Safari, PWA & Save HTML · Error logs",
+            "desc": "One unified shortcut: extracts the UMS timetable (including iframes), lets you open TdyTime (Safari/PWA) or save an auto-named HTML file (e.g. NguyenVanAn-20262027-HK1-20261218.html), with visible error alerts and automatic diagnostic log copy.",
             "icloudCta": "Get 1-Tap Shortcut (iCloud)",
             "signedDownloadCta": "Download TdyTime UMS Shortcut",
             "signedSecondaryCta": "Or download signed .shortcut file directly",
@@ -1130,19 +1158,21 @@
             "pendingDesc": "iOS 15+ requires Apple cryptographic signing on macOS. You can grab a signed build from GitHub Releases or use the upgraded manual steps below.",
             "releasesCta": "Open GitHub Releases",
             "dailyUseTitle": "Whenever your schedule changes:",
-            "dailyStep1": "Open the UMS Timetable page in Safari → tap Share → choose \"TdyTime UMS\".",
-            "dailyStep2": "Choose \"Open TdyTime in Safari\" or \"Home Screen PWA\" (then open TdyTime and tap \"Paste HTML from Clipboard\").",
+            "dailyStep1": "Open the UMS Timetable page in Safari (must be Safari, not Chrome iOS) → tap Share → choose \"TdyTime UMS\".",
+            "dailyStep2": "Pick 1 of 4 actions: \"Open TdyTime (Safari)\", \"Open TdyTime (Home Screen PWA)\", \"Save Schedule HTML (to Files)\", or \"Copy diagnostic log\".",
             "manualToggle": "Manual setup (advanced — build 4 actions)"
         },
         "iosSteps": {
             "step1": "Open the Shortcuts app → create a new shortcut → tap (i) and enable \"Show in Share Sheet\", accepting only \"Safari web pages\".",
             "step2": "Add the \"Run JavaScript on Web Page\" action and paste the snippet below:",
             "step3": "Add the \"Copy to Clipboard\" action using the JavaScript result from step 2.",
-            "step4": "If using TdyTime in Safari: add \"Open URLs\" with the link below. If using the Home Screen PWA: add \"Show Notification\" instead, then switch to TdyTime and tap \"Paste HTML from Clipboard\"."
+            "step4": "If using TdyTime in Safari: add \"Open URLs\" with the link below. If using the Home Screen PWA: add \"Show Alert\" instead, then switch to TdyTime and tap \"Paste HTML from Clipboard\"."
         },
         "iosNotesTitle": "Important iOS Notes",
         "iosNotes": {
             "allowScripts": "One-time setting: iOS Settings → Shortcuts → Advanced → enable \"Allow Running Scripts\".",
+            "safariOnly": "Must be launched from Safari's Share Sheet on the UMS timetable page (do not run directly inside the Shortcuts app or from Chrome iOS).",
+            "errorLogAutoCopy": "On any error (expired session, scripts disabled, etc.), the Shortcut always shows a visible alert and automatically copies the diagnostic log to your Clipboard for support.",
             "storageSandbox": "iOS isolates storage between Safari and Home Screen PWAs: if you use the Home Screen PWA icon, skip \"Open URLs\" (which opens Safari) and switch back to the PWA before tapping \"Paste HTML from Clipboard\".",
             "semester": "Select the target semester directly on the UMS timetable page before tapping Share."
         },

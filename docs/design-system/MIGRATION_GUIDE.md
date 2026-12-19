@@ -44,7 +44,7 @@ Design System vNext consolidates TdyTime around a single high-contrast academic 
 | `text-slate-900 dark:text-white` | `text-text-primary` | `#0F172A` (Light) / `#F8FAFC` (Dark) |
 | `text-slate-600 dark:text-slate-300` / `#475569` | `text-text-secondary` | `#334155` (`10.35:1` Light) / `#CBD5E1` (Dark) |
 | `text-slate-500 dark:text-slate-400` | `text-text-muted` | `#64748B` (Light) / `#94A3B8` (Dark) |
-| `#15803D` / `#B91C1C` (Light status) | `--status-success` (`#047857`) / `--status-danger` (`#DC2626`) | Synced 1:1 with root `DESIGN.md` |
+| `#15803D` / `#DC2626` (Light status) | `--status-success` (`#047857`) / `--status-danger` (`#B91C1C`) | Synced 1:1 with root `DESIGN.md` |
 | `rounded-card` + `shadow-card` | `rounded-container` (`10px`) + `border border-border` | Flat-first; `--tdy-shadow-card: none` |
 | `text-accent-600` (Dark Mode hazard) | `text-brand` | Automatically switches `#0A3EC9` → `#60A5FA` in Dark Mode |
 | `text-[10px]` micro-labels | `text-[11px]` (`>= 11px` floor) | Enforced across `Badge`, `TypeBadge`, `AppLayout` |

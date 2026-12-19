@@ -75,10 +75,16 @@ describe('RankingListCard — Unified Card + Sortable Full-List Modal', () => {
 
         const labelSortBtn = within(dialog).getByRole('button', { name: /Môn học/i });
         const metricSortBtn = within(dialog).getByRole('button', { name: /Số tiết · %/i });
+        const [labelTh, metricTh] = within(dialog).getAllByRole('columnheader');
+
+        expect(labelTh).toHaveAttribute('scope', 'col');
+        expect(metricTh).toHaveAttribute('scope', 'col');
 
         // Default active sort is metric descending
         expect(metricSortBtn).toHaveAttribute('aria-pressed', 'true');
         expect(labelSortBtn).toHaveAttribute('aria-pressed', 'false');
+        expect(metricTh).toHaveAttribute('aria-sort', 'descending');
+        expect(labelTh).toHaveAttribute('aria-sort', 'none');
 
         const getRowTitles = () =>
             Array.from(dialog.querySelectorAll('span.break-words')).map((el) =>
@@ -90,6 +96,8 @@ describe('RankingListCard — Unified Card + Sortable Full-List Modal', () => {
 
         // Click metric header -> reverses to ascending (lowest first)
         fireEvent.click(metricSortBtn);
+        expect(metricTh).toHaveAttribute('aria-sort', 'ascending');
+        expect(labelTh).toHaveAttribute('aria-sort', 'none');
         expect(getRowTitles()[0]).toBe('Bệnh học nội khoa');
         expect(getRowTitles()[5]).toBe('Quản lý Hộ sinh');
 
@@ -97,11 +105,15 @@ describe('RankingListCard — Unified Card + Sortable Full-List Modal', () => {
         fireEvent.click(labelSortBtn);
         expect(labelSortBtn).toHaveAttribute('aria-pressed', 'true');
         expect(metricSortBtn).toHaveAttribute('aria-pressed', 'false');
+        expect(labelTh).toHaveAttribute('aria-sort', 'ascending');
+        expect(metricTh).toHaveAttribute('aria-sort', 'none');
         expect(getRowTitles()[0]).toBe('Bệnh học nội khoa');
         expect(getRowTitles()[5]).toBe('Vi sinh y học');
 
         // Click label header again -> reverses to Z -> A
         fireEvent.click(labelSortBtn);
+        expect(labelTh).toHaveAttribute('aria-sort', 'descending');
+        expect(metricTh).toHaveAttribute('aria-sort', 'none');
         expect(getRowTitles()[0]).toBe('Vi sinh y học');
         expect(getRowTitles()[5]).toBe('Bệnh học nội khoa');
 

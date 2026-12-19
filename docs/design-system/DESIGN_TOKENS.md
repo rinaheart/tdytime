@@ -62,7 +62,7 @@ Màu trạng thái ngữ nghĩa phục vụ thông báo tiến độ, cảnh bá
 | :--- | :--- | :--- | :--- | :--- |
 | **Success / Live** | `--status-success` (`text-success`) | `--status-success-bg` (`bg-success-subtle`) | `4 120 87` (`#047857`, `5.48:1`) | `74 222 128` (`#4ADE80`) |
 | **Warning** | `--status-warning` (`text-warning`) | `--status-warning-bg` (`bg-warning-subtle`) | `180 83 9` (`#B45309`, `5.02:1`) | `251 191 36` (`#FBBF24`) |
-| **Danger** | `--status-danger` (`text-danger`) | `--status-danger-bg` (`bg-danger-subtle`) | `220 38 38` (`#DC2626`, `4.83:1`) | `248 113 113` (`#F87171`) |
+| **Danger** | `--status-danger` (`text-danger`) | `--status-danger-bg` (`bg-danger-subtle`) | `185 28 28` (`#B91C1C`, `6.47:1`) | `248 113 113` (`#F87171`) |
 | **Info** | `--status-info` (`text-info`) | `--status-info-bg` (`bg-info-subtle`) | `29 78 216` (`#1D4ED8`, `6.70:1`) | `96 165 250` (`#60A5FA`, `6.70:1`) |
 
 ---

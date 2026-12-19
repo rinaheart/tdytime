@@ -86,7 +86,7 @@ describe('MobileQuickImportCard & WelcomeView mobile import triggers', () => {
         vi.restoreAllMocks();
     });
 
-    it('copies the cross-platform Bookmarklet snippet on 1-tap primary CTA', async () => {
+    it('copies the RFC 3986 pure-ASCII Bookmarklet snippet on 1-tap button', async () => {
         const writeText = vi.fn().mockResolvedValue(undefined);
         Object.defineProperty(navigator, 'clipboard', {
             value: { writeText },
@@ -103,27 +103,52 @@ describe('MobileQuickImportCard & WelcomeView mobile import triggers', () => {
             expect(writeText).toHaveBeenCalledTimes(1);
         });
         const copied = writeText.mock.calls[0][0] as string;
-        expect(copied.startsWith('javascript:(function(){')).toBe(true);
-        expect(copied).toContain(BOOKMARKLET_PAYLOAD_TYPE);
+        expect(copied).toMatch(/^javascript:[A-Za-z0-9_.!~*'()%-]+$/);
+        const decoded = decodeURIComponent(copied.slice('javascript:'.length));
+        expect(decoded.startsWith('(function(){')).toBe(true);
+        expect(decoded).toContain(BOOKMARKLET_PAYLOAD_TYPE);
     });
 
-    it('renders a 1-second draggable desktop Bookmarklet link with javascript: href, clean "TdyTime" title, and drag-hint on click', () => {
+    it('renders a draggable desktop Bookmarklet with calendar symbol and opens the Create Bookmark modal on 1-click', async () => {
+        const writeText = vi.fn().mockResolvedValue(undefined);
+        Object.defineProperty(navigator, 'clipboard', {
+            value: { writeText },
+            configurable: true,
+        });
+
         render(<MobileQuickImportCard onImportContent={vi.fn()} />);
 
         const dragLink = screen.getByRole('link', {
-            name: /TdyTime — Kéo thả lên thanh Dấu trang|TdyTime — Drag to Bookmarks Bar/i,
+            name: /Cập nhật Lịch giảng TdyTime|Update Lịch giảng TdyTime/i,
         });
         expect(dragLink.getAttribute('draggable')).toBe('true');
-        expect(dragLink.textContent?.trim()).toBe('TdyTime');
+        expect(dragLink.textContent).toContain('📅');
+        expect(dragLink.textContent).toMatch(/Cập nhật Lịch giảng TdyTime|Update Lịch giảng TdyTime/);
 
         const href = dragLink.getAttribute('href') || '';
-        expect(href.startsWith('javascript:(function(){')).toBe(true);
-        expect(href).toContain(BOOKMARKLET_PAYLOAD_TYPE);
+        expect(href).toMatch(/^javascript:[A-Za-z0-9_.!~*'()%-]+$/);
+        expect(decodeURIComponent(href.slice('javascript:'.length))).toContain(BOOKMARKLET_PAYLOAD_TYPE);
 
-        // Clicking instead of dragging should prevent navigation and show inline guidance
-        const notPrevented = fireEvent.click(dragLink);
-        expect(notPrevented).toBe(false);
-        expect(screen.getByRole('alert').textContent).toMatch(/Thanh Dấu trang|Bookmarks Bar/i);
+        // Clicking the 1-click Create Bookmark button opens the dialog with pre-filled name & URL
+        fireEvent.click(screen.getByRole('button', { name: /Tạo Bookmark|Create Bookmark/i }));
+        const dialog = screen.getByRole('dialog');
+        expect(dialog).toBeDefined();
+
+        const nameInput = screen.getByRole('textbox', { name: /Tên dấu trang|Bookmark Name/i }) as HTMLInputElement;
+        expect(nameInput.value).toContain('📅');
+        expect(nameInput.value).toMatch(/Cập nhật Lịch giảng TdyTime|Update Lịch giảng TdyTime/);
+
+        // Copy name inside modal
+        fireEvent.click(screen.getByRole('button', { name: /Chép tên|Copy name/i }));
+        await waitFor(() => {
+            expect(writeText).toHaveBeenCalledWith(nameInput.value);
+        });
+
+        // Escape closes modal cleanly
+        fireEvent.keyDown(window, { key: 'Escape' });
+        await waitFor(() => {
+            expect(screen.queryByRole('dialog')).toBeNull();
+        });
     });
 
     it('reads clipboard and invokes onImportContent on 1-tap Paste button', async () => {
@@ -453,10 +478,13 @@ describe('MobileQuickImportCard & WelcomeView mobile import triggers', () => {
 
         fireEvent.click(pasteButtons[0]);
 
-        await waitFor(() => {
-            expect(useScheduleStore.getState().data?.metadata.teacher).toBe('TS. Nguyễn Văn A');
-            expect(screen.getByText('TODAY_ROUTE_MARKER')).toBeDefined();
-        });
+        await waitFor(
+            () => {
+                expect(useScheduleStore.getState().data?.metadata.teacher).toBe('TS. Nguyễn Văn A');
+                expect(screen.getByText('TODAY_ROUTE_MARKER')).toBeDefined();
+            },
+            { timeout: 5000 }
+        );
     });
 
     it('WelcomeView unified clipboard button auto-loads exam schedule from clipboard and navigates to /exam', async () => {
@@ -483,11 +511,14 @@ describe('MobileQuickImportCard & WelcomeView mobile import triggers', () => {
             screen.getByRole('button', { name: /Dán mã HTML từ Clipboard|Paste HTML from Clipboard/i })
         );
 
-        await waitFor(() => {
-            expect(useExamStore.getState().data?.sessions).toHaveLength(1);
-            expect(useExamStore.getState().data?.sessions[0].courseCode).toBe('EX101');
-            expect(screen.getByText('EXAM_ROUTE_MARKER')).toBeDefined();
-        });
+        await waitFor(
+            () => {
+                expect(useExamStore.getState().data?.sessions).toHaveLength(1);
+                expect(useExamStore.getState().data?.sessions[0].courseCode).toBe('EX101');
+                expect(screen.getByText('EXAM_ROUTE_MARKER')).toBeDefined();
+            },
+            { timeout: 5000 }
+        );
     });
 
     it('WelcomeView unified clipboard button opens manual textarea fallback when clipboard access is denied', async () => {

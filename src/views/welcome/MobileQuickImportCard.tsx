@@ -12,6 +12,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     Bookmark,
+    BookmarkPlus,
     ClipboardPaste,
     Copy,
     GripVertical,
@@ -23,6 +24,7 @@ import {
     RefreshCw,
 } from 'lucide-react';
 import {
+    BOOKMARKLET_DEFAULT_NAME_VI,
     buildBookmarkletCode,
     buildIosShortcutImportUrl,
     copyTextToClipboard,
@@ -35,6 +37,7 @@ import {
     type IosShortcutManifest,
 } from '@/core/pwa/iosShortcut.service';
 import IosShortcutInstallPanel from './IosShortcutInstallPanel';
+import CreateBookmarkModal from './CreateBookmarkModal';
 
 export interface MobileQuickImportCardProps {
     onImportContent: (content: string) => Promise<unknown> | void;
@@ -65,6 +68,7 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
     const bookmarkletCode = useMemo(() => buildBookmarkletCode(), []);
     const shortcutImportUrl = useMemo(() => buildIosShortcutImportUrl(), []);
     const isIosDevice = useMemo(() => detectMobilePlatform() === 'ios', []);
+    const bookmarkName = t('mobileImport.bookmarkName', BOOKMARKLET_DEFAULT_NAME_VI);
 
     const bookmarkletAnchorRef = useRef<HTMLAnchorElement>(null);
 
@@ -72,6 +76,7 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
         isIosDevice ? 'ios-shortcut' : 'bookmarklet'
     );
     const [isGuideOpen, setIsGuideOpen] = useState<boolean>(defaultGuideOpen);
+    const [isBookmarkDialogOpen, setIsBookmarkDialogOpen] = useState<boolean>(false);
     const [fetchedManifest, setFetchedManifest] = useState<IosShortcutManifest | null>(null);
     const [isReadingClipboard, setIsReadingClipboard] = useState(false);
     const [inlineNotice, setInlineNotice] = useState<{ type: 'error' | 'info'; message: string } | null>(null);
@@ -242,13 +247,13 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                             </div>
                         )}
 
-                        <div className="mt-2.5 flex items-center gap-2">
+                        <div className="mt-2.5 flex flex-wrap items-center gap-2">
                             {/* Desktop 1-Second Drag-and-Drop Bookmarklet (flat Cobalt-tinted, non-shouting) */}
                             <a
                                 ref={bookmarkletAnchorRef}
                                 draggable={true}
-                                aria-label={t('mobileImport.dragBookmarkletAria', 'TdyTime — Kéo thả lên thanh Dấu trang')}
-                                title={t('mobileImport.dragBookmarkletTitle', 'Giữ chuột kéo thả lên Thanh Dấu trang (Bookmarks Bar)')}
+                                aria-label={t('mobileImport.dragBookmarkletAria', '📅 Cập nhật Lịch giảng TdyTime — Kéo thả lên thanh Dấu trang')}
+                                title={t('mobileImport.dragBookmarkletTitle', 'Giữ chuột kéo thả lên Thanh Dấu trang (Bookmarks Bar) hoặc bấm để mở hộp thoại tạo Bookmark')}
                                 onDragStart={(e) => {
                                     e.dataTransfer.setData('text/uri-list', bookmarkletCode);
                                     e.dataTransfer.setData('text/plain', bookmarkletCode);
@@ -256,26 +261,29 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                                 }}
                                 onClick={(e) => {
                                     e.preventDefault();
-                                    setInlineNotice({
-                                        type: 'info',
-                                        message: t(
-                                            'mobileImport.dragHintOnClick',
-                                            'Hãy giữ chuột kéo nút "TdyTime" thả lên Thanh Dấu trang (Bookmarks Bar) thay vì bấm trực tiếp (nhấn Ctrl+Shift+B hoặc ⌘⇧B để hiện thanh).'
-                                        ),
-                                    });
+                                    setIsBookmarkDialogOpen(true);
                                 }}
-                                className="inline-flex h-10 px-3.5 rounded-control bg-brand-subtle hover:bg-brand-subtle/80 border border-brand/40 text-brand text-xs font-semibold items-center justify-center gap-1.5 cursor-grab active:cursor-grabbing select-none whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                                className="inline-flex h-10 px-3 rounded-control bg-brand-subtle hover:bg-brand-subtle/80 border border-brand/40 text-brand text-xs font-semibold items-center justify-center gap-1.5 cursor-grab active:cursor-grabbing select-none whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                             >
                                 <GripVertical size={14} className="opacity-75 shrink-0" aria-hidden="true" />
-                                <Bookmark size={14} className="shrink-0" aria-hidden="true" />
-                                <span>TdyTime</span>
+                                <span>{bookmarkName}</span>
                             </a>
+
+                            {/* 1-Click Create Bookmark Dialog Button (Chrome Desktop) */}
+                            <button
+                                type="button"
+                                onClick={() => setIsBookmarkDialogOpen(true)}
+                                className="h-10 px-3 rounded-control bg-surface-subtle hover:bg-border/40 border border-border text-text-primary text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                            >
+                                <BookmarkPlus size={14} className="shrink-0 text-brand" aria-hidden="true" />
+                                <span>{t('mobileImport.createBookmarkBtn', 'Tạo Bookmark')}</span>
+                            </button>
 
                             {/* Flat Secondary Copy Bookmarklet Button */}
                             <button
                                 type="button"
                                 onClick={() => handleCopySnippet('bookmarklet', bookmarkletCode)}
-                                className="flex-1 h-10 px-3.5 rounded-control bg-surface-subtle hover:bg-border/40 border border-border text-text-primary text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                                className="flex-1 min-w-[165px] h-10 px-3 rounded-control bg-surface-subtle hover:bg-border/40 border border-border text-text-primary text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                             >
                                 {copiedTarget === 'bookmarklet' ? (
                                     <Check size={14} className="shrink-0 text-success" />
@@ -294,7 +302,7 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                                     type="button"
                                     onClick={handleClipboardImport}
                                     disabled={busy}
-                                    className="h-10 px-3.5 rounded-control bg-surface-subtle hover:bg-border/40 border border-border disabled:opacity-50 text-text-primary text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                                    className="h-10 px-3 rounded-control bg-surface-subtle hover:bg-border/40 border border-border disabled:opacity-50 text-text-primary text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                                 >
                                     {busy ? <RefreshCw size={14} className="animate-spin" /> : <ClipboardPaste size={14} />}
                                     <span>
@@ -309,7 +317,7 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                         <p className="mt-2 text-[11px] text-text-muted leading-snug">
                             {t(
                                 'mobileImport.dragBookmarkletHint',
-                                'Kéo nút TdyTime lên Thanh Dấu trang (Ctrl+Shift+B) · Tự đồng bộ sang Chrome Android.'
+                                'Kéo thả lên Thanh Dấu trang (Ctrl+Shift+B) hoặc bấm "Tạo Bookmark" · Khi bấm trên UMS có thể chọn mở TdyTime/PWA hoặc lưu tệp HTML tự đặt tên.'
                             )}
                         </p>
                     </div>
@@ -405,7 +413,7 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                             <p className="hidden sm:block p-2.5 rounded-control bg-brand-subtle border border-border text-[11px] text-text-primary leading-relaxed">
                                 {t(
                                     'mobileImport.bookmarkletPcQuickTip',
-                                    'Máy tính (1 giây): Kéo nút "TdyTime" ở trên thả thẳng lên Thanh Dấu trang. Nếu dùng chung tài khoản Chrome, dấu trang sẽ tự đồng bộ xuống Chrome Android.'
+                                    'Máy tính (1 giây): Kéo nút "📅 Cập nhật Lịch giảng TdyTime" ở trên thả lên Thanh Dấu trang, hoặc bấm "Tạo Bookmark" để tải tệp .html nhập vào Chrome. Nếu bật Chrome Sync, dấu trang sẽ tự đồng bộ xuống điện thoại.'
                                 )}
                             </p>
 
@@ -416,13 +424,13 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                                 <li>
                                     {t(
                                         'mobileImport.bookmarkletSteps.step1',
-                                        'Chạm nút "Sao chép Bookmarklet 1 chạm" ở trên để chép đoạn mã javascript:...'
+                                        'Chạm nút "Sao chép Bookmarklet 1 chạm" ở trên để chép đoạn mã javascript:... (chuẩn ASCII tương thích iOS Safari).'
                                     )}
                                 </li>
                                 <li>
                                     {t(
                                         'mobileImport.bookmarkletSteps.step2',
-                                        'Lưu trang hiện tại vào Dấu trang (Bookmark) của trình duyệt và đặt tên ngắn dễ nhớ, ví dụ: TdyTime.'
+                                        'Lưu trang hiện tại vào Dấu trang (Bookmark) của trình duyệt và đặt tên: 📅 Cập nhật Lịch giảng TdyTime (hoặc tên ngắn TdyTime).'
                                     )}
                                 </li>
                                 <li>
@@ -434,7 +442,7 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                             </ol>
 
                             <p className="font-semibold text-text-primary pt-1">
-                                {t('mobileImport.bookmarkletUseTitle', 'Cách dùng mỗi khi lịch thay đổi (không cần tải file HTML):')}
+                                {t('mobileImport.bookmarkletUseTitle', 'Cách dùng mỗi khi lịch thay đổi (mở TdyTime/PWA hoặc lưu tệp HTML):')}
                             </p>
                             <ul className="space-y-1.5 list-disc list-inside leading-relaxed">
                                 <li>
@@ -446,13 +454,13 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                                 <li>
                                     {t(
                                         'mobileImport.bookmarkletUsage.ios',
-                                        'iOS (Safari): Đang mở trang lịch giảng UMS → chạm biểu tượng Dấu trang (cuốn sách) → chạm "TdyTime".'
+                                        'iOS (Safari): Đang mở trang lịch giảng UMS trên Safari → chạm biểu tượng Dấu trang (cuốn sách) → chạm "📅 Cập nhật Lịch giảng TdyTime".'
                                     )}
                                 </li>
                                 <li>
                                     {t(
                                         'mobileImport.bookmarkletUsage.desktop',
-                                        'Máy tính: Đang mở trang lịch giảng UMS → bấm trực tiếp nút "TdyTime" trên thanh Dấu trang.'
+                                        'Máy tính: Đang mở trang lịch giảng UMS → bấm nút "📅 Cập nhật Lịch giảng TdyTime" trên thanh Dấu trang → chọn "Chuyển qua ứng dụng TdyTime / PWA" hoặc "Lưu Lịch giảng HTML" (tự đặt tên, VD: NguyenVanAn-20262027-HK1-20261218.html).'
                                     )}
                                 </li>
                             </ul>
@@ -466,14 +474,20 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                                 <ul className="space-y-1 text-[11px] text-text-primary list-disc list-inside leading-relaxed">
                                     <li>
                                         {t(
+                                            'mobileImport.bookmarkletNotes.iosJsError',
+                                            'Trên iPhone báo "JavaScript không hoạt động": (1) Nếu dùng Chrome iOS, không bấm trong menu Dấu trang — hãy gõ tên dấu trang ngay trên thanh địa chỉ hoặc chạy bằng Safari; (2) Kiểm tra Cài đặt iPhone → Safari → Nâng cao → bật JavaScript; (3) Hãy sao chép lại mã Bookmarklet v2.1.0 mới nhất (đã mã hóa chuẩn ASCII cho iOS).'
+                                        )}
+                                    </li>
+                                    <li>
+                                        {t(
                                             'mobileImport.bookmarkletNotes.androidAddressBar',
                                             'Trên Chrome Android, KHÔNG mở Bookmark từ menu Dấu trang (sẽ mở trang mới thay vì chạy trên UMS) — hãy gõ tên "TdyTime" ngay trên thanh địa chỉ rồi chạm kết quả có ngôi sao.'
                                         )}
                                     </li>
                                     <li>
                                         {t(
-                                            'mobileImport.bookmarkletNotes.popupFallback',
-                                            'Nếu trình duyệt chặn cửa sổ bật lên (pop-up), Bookmarklet sẽ tự động sao chép lịch UMS vào Clipboard — bạn chỉ cần mở TdyTime và chạm "Dán mã HTML từ Clipboard".'
+                                            'mobileImport.bookmarkletNotes.diagnosticLog',
+                                            'Nếu phát sinh lỗi khi chạy trên UMS, hộp thoại sẽ hiện sẵn nút "Sao chép log chẩn đoán" để bạn gửi lại đội ngũ hỗ trợ kiểm tra nhanh.'
                                         )}
                                     </li>
                                     <li>
@@ -506,6 +520,14 @@ export const MobileQuickImportCard: React.FC<MobileQuickImportCardProps> = ({
                     </div>
                 </div>
             )}
+
+            {/* Desktop 1-Click Create Bookmark Modal */}
+            <CreateBookmarkModal
+                isOpen={isBookmarkDialogOpen}
+                onClose={() => setIsBookmarkDialogOpen(false)}
+                bookmarkName={bookmarkName}
+                bookmarkletCode={bookmarkletCode}
+            />
         </section>
     );
 };

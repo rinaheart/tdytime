@@ -54,7 +54,7 @@
   --status-warning: 180 83 9;          /* #B45309 (5.02:1 vs #FFFFFF) */
   --status-warning-bg: #FFFBEB;
   --status-warning-border: #FDE68A;
-  --status-danger: 220 38 38;          /* #DC2626 (4.83:1 vs #FFFFFF) */
+  --status-danger: 185 28 28;          /* #B91C1C (6.47:1 vs #FFFFFF, 5.91:1 vs #FEF2F2 / #F1F5F9) */
   --status-danger-bg: #FEF2F2;
   --status-danger-border: #FECACA;
   --status-info: 29 78 216;            /* #1D4ED8 (6.70:1 vs #FFFFFF) */

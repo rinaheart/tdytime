@@ -43,7 +43,7 @@ describe('iosShortcut.service', () => {
         expect(() => new Function('completion', js)).not.toThrow();
     });
 
-    it('extracts minimal UMS timetable HTML from main document without extraneous wrapper bloat', () => {
+    it('extracts standalone UMS HTML with standardized auto-filename and diagnostic log comments', () => {
         document.body.innerHTML = `<div class="nav-bloat">Menu</div>${SAMPLE_UMS_HTML}<footer>Footer</footer>`;
         let output = '';
         const run = new Function('completion', buildIosShortcutJsCode());
@@ -52,6 +52,9 @@ describe('iosShortcut.service', () => {
         });
 
         expect(output.startsWith(IOS_SHORTCUT_ERROR_PREFIX)).toBe(false);
+        expect(output).toContain('<!DOCTYPE html>');
+        expect(output).toMatch(/<!--TDYTIME_FILE:NguyenVanA-20262027-HK1-\d{8}\.html-->/);
+        expect(output).toMatch(/<!--TDYTIME_LOG:\{.*\}-->/);
         expect(output).toContain('TS. Nguyễn Văn A');
         expect(output).toContain('hitec-td-tkbTuan');
         expect(output).not.toContain('nav-bloat');
@@ -75,9 +78,10 @@ describe('iosShortcut.service', () => {
         expect(output.startsWith(IOS_SHORTCUT_ERROR_PREFIX)).toBe(false);
         expect(output).toContain('TS. Nguyễn Văn A');
         expect(output).toContain('table-bordered');
+        expect(output).toContain('<!--TDYTIME_FILE:');
     });
 
-    it('returns a structured TDYTIME_ERR message when run on a non-UMS webpage', () => {
+    it('returns a structured TDYTIME_ERR message with diagnostic JSON log when run on a non-UMS webpage', () => {
         document.body.innerHTML = '<main><h1>Random Website</h1></main>';
         let output = '';
         const run = new Function('completion', buildIosShortcutJsCode());
@@ -87,9 +91,10 @@ describe('iosShortcut.service', () => {
 
         expect(output.startsWith(IOS_SHORTCUT_ERROR_PREFIX)).toBe(true);
         expect(output).toContain('UMS');
+        expect(output).toContain('[TdyTime iOS Shortcut Log v2.1.0]');
     });
 
-    it('compiles a valid Apple Shortcuts workflow graph and XML plist with error guard and unified Safari/PWA menu', () => {
+    it('compiles a valid Apple Shortcuts v2.1.0 workflow graph and XML plist with empty-output guard, string coercion, visible alerts, Save HTML, and diagnostic log copy', () => {
         const workflow = buildIosShortcutWorkflowObject('https://time.tdy.io.vn');
         expect(workflow.WFWorkflowTypes).toEqual(['ActionExtension']);
         expect(workflow.WFWorkflowInputContentItemClasses).toEqual(['WFSafariWebPageContentItem']);
@@ -100,38 +105,49 @@ describe('iosShortcut.service', () => {
         }>;
         const ids = actions.map((a) => a.WFWorkflowActionIdentifier);
 
-        expect(ids).toEqual([
-            'is.workflow.actions.runjavascriptonwebpage',
-            'is.workflow.actions.conditional',
-            'is.workflow.actions.text.replace',
-            'is.workflow.actions.alert',
-            'is.workflow.actions.exit',
-            'is.workflow.actions.conditional',
-            'is.workflow.actions.setclipboard',
-            'is.workflow.actions.choosefrommenu',
-            'is.workflow.actions.choosefrommenu',
-            'is.workflow.actions.openurl',
-            'is.workflow.actions.choosefrommenu',
-            'is.workflow.actions.notification',
-            'is.workflow.actions.choosefrommenu',
-        ]);
+        // Must never rely on silent notifications (always visible alerts)
+        expect(ids).not.toContain('is.workflow.actions.notification');
+        expect(ids[0]).toBe('is.workflow.actions.runjavascriptonwebpage');
+        expect(ids).toContain('is.workflow.actions.alert');
+        expect(ids).toContain('is.workflow.actions.openurl');
+        expect(ids).toContain('is.workflow.actions.setitemname');
+        expect(ids).toContain('is.workflow.actions.documentpicker.save');
+        expect(ids).toContain('is.workflow.actions.text.match');
 
-        // Verify paired GroupingIdentifier & WFControlFlowMode for conditional block
+        // Verify paired GroupingIdentifier & WFControlFlowMode for BOTH conditional guards (empty & error)
         const conds = actions.filter((a) => a.WFWorkflowActionIdentifier === 'is.workflow.actions.conditional');
-        expect(conds.map((c) => c.WFWorkflowActionParameters.WFControlFlowMode)).toEqual([0, 2]);
-        expect(new Set(conds.map((c) => c.WFWorkflowActionParameters.GroupingIdentifier))).toEqual(
-            new Set([IOS_SHORTCUT_UUIDS.ifErrorGroup])
+        const emptyConds = conds.filter((c) => c.WFWorkflowActionParameters.GroupingIdentifier === IOS_SHORTCUT_UUIDS.ifEmptyGroup);
+        const errConds = conds.filter((c) => c.WFWorkflowActionParameters.GroupingIdentifier === IOS_SHORTCUT_UUIDS.ifErrorGroup);
+        expect(emptyConds.map((c) => c.WFWorkflowActionParameters.WFControlFlowMode)).toEqual([0, 2]);
+        expect(emptyConds[0].WFWorkflowActionParameters.WFCondition).toBe(101);
+        expect(errConds.map((c) => c.WFWorkflowActionParameters.WFControlFlowMode)).toEqual([0, 2]);
+        expect(errConds[0].WFWorkflowActionParameters.WFCondition).toBe(8);
+
+        // Verify WFStringContentItem coercion aggrandizement on conditional inputs
+        const errInput = errConds[0].WFWorkflowActionParameters.WFInput as {
+            Variable: { Value: { Aggrandizements?: Array<{ CoercionItemClass?: string }> } };
+        };
+        expect(errInput.Variable.Value.Aggrandizements?.[0]?.CoercionItemClass).toBe('WFStringContentItem');
+
+        // Verify text.replace uses WFTextTokenString (not WFTextTokenAttachment)
+        const stripErr = actions.find(
+            (a) => a.WFWorkflowActionParameters.UUID === IOS_SHORTCUT_UUIDS.stripErrorPrefix
+        );
+        expect((stripErr?.WFWorkflowActionParameters.WFInput as { WFSerializationType?: string })?.WFSerializationType).toBe(
+            'WFTextTokenString'
         );
 
-        // Verify paired GroupingIdentifier & WFControlFlowMode (0 -> 1 -> 1 -> 2) for Safari/PWA menu
+        // Verify 4-option Choose from Menu (0 -> 1 -> 1 -> 1 -> 1 -> 2)
         const menus = actions.filter((a) => a.WFWorkflowActionIdentifier === 'is.workflow.actions.choosefrommenu');
-        expect(menus.map((m) => m.WFWorkflowActionParameters.WFControlFlowMode)).toEqual([0, 1, 1, 2]);
+        expect(menus.map((m) => m.WFWorkflowActionParameters.WFControlFlowMode)).toEqual([0, 1, 1, 1, 1, 2]);
         expect(new Set(menus.map((m) => m.WFWorkflowActionParameters.GroupingIdentifier))).toEqual(
             new Set([IOS_SHORTCUT_UUIDS.menuGroup])
         );
         expect(menus[0].WFWorkflowActionParameters.WFMenuItems).toEqual([
             IOS_SHORTCUT_MENU_LABELS.safari,
             IOS_SHORTCUT_MENU_LABELS.pwa,
+            IOS_SHORTCUT_MENU_LABELS.saveHtml,
+            IOS_SHORTCUT_MENU_LABELS.copyLog,
         ]);
 
         // Verify Open URLs targets canonical safe origin
@@ -146,6 +162,7 @@ describe('iosShortcut.service', () => {
         expect(xml).toContain('https://time.tdy.io.vn/#/?import=clipboard');
         expect(xml).not.toContain('alert(1)');
         expect(xml).toContain('&lt;div');
+        expect(xml).toContain('TDYTIME_FILE');
     });
 
     it('strictly validates official iCloud Shortcut URLs and rejects unsafe or spoofed URLs', () => {

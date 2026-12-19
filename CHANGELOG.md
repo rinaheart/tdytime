@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2026.12.19] - 2026-12-19
+
+### Added
+- **Lịch năm học 2026–2027 (Ngày nghỉ lễ Quốc gia Việt Nam & Mốc KHĐT công khai) (`src/core/calendar/`):**
+  - Tích hợp dữ liệu tĩnh nội bộ (`academicCalendar.2026_2027.ts`, `academicCalendar.utils.ts`, `academicCalendar.types.ts`) bao gồm toàn bộ ngày nghỉ lễ chính thức toàn quốc Việt Nam giai đoạn `31/08/2026` – `29/08/2027` (có phân biệt ngày nghỉ bù/hoán đổi `isCompensatory`) và 4 nhóm mốc Kế hoạch Đào tạo công khai (**Thi học kỳ**, **Thực tế tốt nghiệp**, **Nghỉ Tết Nguyên đán**, **Nghỉ hè**), hiển thị tinh gọn trên **Hôm nay**, **Lịch tuần** và **Lịch học kỳ** (0 yêu cầu mạng ngoài, sẵn sàng tách hub).
+- **Modal Danh sách Xếp hạng Toàn phần hỗ trợ Sắp xếp theo Cột (`src/views/statistics/cards/RankingListCard.tsx`, `ranking.utils.ts`, `StatisticsView.tsx`):**
+  - Hợp nhất 3 thẻ **Top Môn Giảng Dạy**, **Top Lớp Sinh Viên** và **Giảng Đường Chính** dùng chung `RankingListCard`, bổ sung phân bố phòng học đầy đủ (`roomDistribution`) và nút mở rộng xem toàn bộ danh sách kèm tỷ trọng `%`, hỗ trợ sắp xếp theo cột tên mục hoặc chỉ số thống kê bằng bảng ngữ nghĩa (`<th scope="col" aria-sort>`).
+- **Nâng cấp Bookmarklet & Apple Shortcuts với Nhật ký Chẩn đoán & Tùy chọn Xuất HTML (`src/core/pwa/shareTarget.service.ts`, `scripts/build-ios-shortcut.mjs`, `MobileQuickImportCard.tsx`):**
+  - Bổ sung ghi nhận log lỗi có thể sao chép khi gặp sự cố trích xuất lịch, tùy chọn **Mở trong TdyTime/PWA** hoặc **Lưu tệp HTML lịch giảng** với tên tệp chuẩn hóa (`TenGV-NamHoc-HK-YYYYMMDD.html`), và nút cài đặt nhanh kèm biểu tượng lịch trên máy tính.
+
+### Changed
+- **Chuẩn hóa Bộ Gợi ý Tên Viết tắt (`src/core/utils/abbreviation.utils.ts`):**
+  - Bảo toàn nguyên vẹn các cụm từ viết hoa sẵn có trong tên học phần gốc (ví dụ `SSCĐ` → `QLHS-CSSKSSCĐ`) và xử lý ký hiệu nối `&` mạch lạc, nhất quán.
+
+### Fixed
+- **Khắc phục Hoàn toàn Cổng Kiểm thử `Accessibility Smoke Gate` (WCAG 2.2 AA) (`src/styles/tokens.css`, `DESIGN.md`, `src/views/statistics/cards/RankingListCard.tsx`, `tests/accessibility/interactions/dialogs.a11y.spec.ts`):**
+  - Nâng token màu cảnh báo Light Mode `--status-danger` / `colors.error` từ `#DC2626` sang `#B91C1C`, đưa tỷ lệ tương phản chữ trên nền `--status-danger-bg` (`#FEF2F2`) và `--surface-subtle` (`#F1F5F9`) từ `4.40–4.41:1` lên `5.91:1` (`6.47:1` trên `#FFFFFF`), khắc phục 4 lỗi `color-contrast` tại `TodayView` (`Badge` LIVE) và `ScheduleDiffModal` (tab lọc Removed).
+  - Bổ sung ngữ nghĩa `<th scope="col" aria-sort>` cho bảng xếp hạng trong modal `RankingListCard`, xử lý lỗi WCAG 2.5.3 (`label-content-name-mismatch`) trên nút mở rộng thẻ xếp hạng, và mở rộng kiểm thử `dialogs.a11y.spec.ts` xác minh bàn phím (`Enter`/`Space`/`Escape`), khôi phục focus và quét `axe-core` ở cả Light & Dark Mode với `0` vi phạm.
+
 ## [2026.12.16] - 2026-12-16
 
 ### Added

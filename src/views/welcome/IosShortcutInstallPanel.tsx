@@ -54,7 +54,7 @@ export const IosShortcutInstallPanel: React.FC<IosShortcutInstallPanelProps> = (
                         {t('mobileImport.iosQuickInstall.title', 'Cài nhanh phím tắt TdyTime UMS')}
                     </h3>
                     <p className="text-[11px] font-mono tabular-nums text-text-muted">
-                        {t('mobileImport.iosQuickInstall.meta', 'v{{version}} · Safari & PWA · Hỗ trợ iframe', {
+                        {t('mobileImport.iosQuickInstall.meta', 'v{{version}} · Safari, PWA & Lưu HTML · Có báo lỗi/log', {
                             version: distribution.version,
                         })}
                     </p>
@@ -62,7 +62,7 @@ export const IosShortcutInstallPanel: React.FC<IosShortcutInstallPanelProps> = (
                 <p className="leading-relaxed">
                     {t(
                         'mobileImport.iosQuickInstall.desc',
-                        'Chỉ cần cài 1 phím tắt duy nhất: tự trích xuất gọn bảng lịch UMS (kể cả iframe), kiểm tra hết phiên đăng nhập và hỏi mở trên Safari hay dùng PWA Màn hình chính.'
+                        'Một phím tắt duy nhất: tự trích xuất bảng lịch UMS (kể cả iframe), chọn mở TdyTime (Safari/PWA) hoặc lưu tệp HTML tự đặt tên (VD: NguyenVanAn-20262027-HK1-20261218.html), kèm tự động báo lỗi & chép log chẩn đoán nếu gặp sự cố.'
                     )}
                 </p>
             </div>
@@ -177,13 +177,13 @@ export const IosShortcutInstallPanel: React.FC<IosShortcutInstallPanelProps> = (
                     <li>
                         {t(
                             'mobileImport.iosQuickInstall.dailyStep1',
-                            'Mở trang Lịch trình giảng dạy UMS trên Safari → chạm nút Chia sẻ (Share) → chọn "TdyTime UMS".'
+                            'Mở trang Lịch trình giảng dạy UMS trên Safari (bắt buộc Safari, không dùng Chrome iOS) → chạm nút Chia sẻ (Share) → chọn "TdyTime UMS".'
                         )}
                     </li>
                     <li>
                         {t(
                             'mobileImport.iosQuickInstall.dailyStep2',
-                            'Chọn "Mở TdyTime trên Safari" hoặc "Dùng PWA Màn hình chính" (mở biểu tượng TdyTime rồi bấm "Dán mã HTML từ Clipboard").'
+                            'Chọn 1 trong 4 tác vụ: "Chuyển qua TdyTime (Safari)", "Chuyển qua TdyTime (PWA Màn hình chính)", "Lưu Lịch giảng HTML (vào Tệp)" hoặc "Sao chép log chẩn đoán".'
                         )}
                     </li>
                 </ol>
@@ -200,6 +200,18 @@ export const IosShortcutInstallPanel: React.FC<IosShortcutInstallPanelProps> = (
                         {t(
                             'mobileImport.iosNotes.allowScripts',
                             'Bật 1 lần duy nhất: Cài đặt iOS → Phím tắt → Nâng cao → Cho phép chạy tập lệnh (Allow Running Scripts).'
+                        )}
+                    </li>
+                    <li>
+                        {t(
+                            'mobileImport.iosNotes.safariOnly',
+                            'Bắt buộc chạy từ bảng Chia sẻ của Safari trên trang lịch UMS (không mở trực tiếp trong ứng dụng Phím tắt hoặc từ Chrome iOS).'
+                        )}
+                    </li>
+                    <li>
+                        {t(
+                            'mobileImport.iosNotes.errorLogAutoCopy',
+                            'Nếu có lỗi (hết phiên, thiếu quyền JavaScript...), Phím tắt luôn hiện hộp thoại thông báo rõ ràng và tự động sao chép log lỗi vào Clipboard để bạn dán gửi hỗ trợ.'
                         )}
                     </li>
                     <li>

@@ -199,13 +199,15 @@ const RankingListCard: React.FC<RankingListCardProps> = ({
                             ref={triggerRef}
                             type="button"
                             onClick={() => setIsOpen(true)}
-                            aria-label={t('stats.ranking.expandAria', {
-                                title,
-                                count: items.length,
-                            })}
                             title={t('stats.ranking.viewAll')}
-                            className="group min-h-[40px] min-w-[40px] -my-2 -mr-2 px-2 inline-flex items-center justify-end gap-1.5 rounded-control text-text-muted hover:text-brand hover:bg-surface-subtle transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                            className="group min-h-[40px] min-w-[40px] -my-2 -mr-2 px-2 inline-flex items-center justify-end gap-1.5 rounded-control text-text-secondary hover:text-brand hover:bg-surface-subtle transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                         >
+                            <span className="sr-only">
+                                {t('stats.ranking.expandAria', {
+                                    title,
+                                    count: items.length,
+                                })}{' '}
+                            </span>
                             <span className="text-[11px] font-num tabular-nums font-medium">
                                 {defaultLimit}/{items.length}
                             </span>
@@ -314,99 +316,137 @@ const RankingListCard: React.FC<RankingListCardProps> = ({
                                     onClick={handleClose}
                                     aria-label={t('common.close')}
                                     title={t('common.close')}
-                                    className="w-11 h-11 -mr-1.5 flex items-center justify-center rounded-control text-text-muted hover:text-text-primary hover:bg-surface-subtle transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                                    className="w-11 h-11 -mr-1.5 flex items-center justify-center rounded-control text-text-secondary hover:text-text-primary hover:bg-surface-subtle transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                                 >
                                     <X size={18} aria-hidden="true" />
                                 </button>
                             </div>
 
-                            {/* Interactive Column-Header Sort Bar */}
-                            <div className="px-4 sm:px-5 border-b border-border bg-surface-subtle flex items-center justify-between gap-2 shrink-0">
-                                <button
-                                    type="button"
-                                    onClick={() => handleSortToggle('label')}
-                                    aria-pressed={sortBy === 'label'}
-                                    aria-label={getSortAriaLabel('label', resolvedLabelHeader)}
-                                    className={`min-h-[40px] -ml-2 px-2 py-2 inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider rounded-control transition-colors cursor-pointer min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
-                                        sortBy === 'label'
-                                            ? 'text-brand font-bold'
-                                            : 'text-text-secondary hover:text-text-primary font-semibold'
-                                    }`}
-                                >
-                                    <span className="truncate">{resolvedLabelHeader}</span>
-                                    {renderSortIcon('label')}
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => handleSortToggle('value')}
-                                    aria-pressed={sortBy === 'value'}
-                                    aria-label={getSortAriaLabel('value', resolvedValueHeader)}
-                                    className={`min-h-[40px] -mr-2 px-2 py-2 inline-flex items-center justify-end gap-1.5 text-[11px] uppercase tracking-wider rounded-control transition-colors cursor-pointer shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
-                                        sortBy === 'value'
-                                            ? 'text-brand font-bold'
-                                            : 'text-text-secondary hover:text-text-primary font-semibold'
-                                    }`}
-                                >
-                                    <span>{resolvedValueHeader}</span>
-                                    {renderSortIcon('value')}
-                                </button>
-                            </div>
-
-                            {/* Full Scrollable List */}
-                            <div className="overflow-y-auto flex-1 px-4 sm:px-5 py-3 custom-scrollbar">
-                                <div className="divide-y divide-border">
-                                    {sortedItems.map((item) => {
-                                        const rankColor =
-                                            item.rank === 1
-                                                ? 'bg-brand-subtle text-brand'
-                                                : 'bg-surface-subtle text-text-secondary';
-                                        const displayTitle = item.fullLabel || item.label;
-
-                                        return (
-                                            <div
-                                                key={item.key}
-                                                className="py-3 first:pt-0.5 last:pb-1 space-y-1.5"
+                            {/* Full Scrollable Semantic Table with Sticky Sortable Column Headers */}
+                            <div className="overflow-y-auto flex-1 custom-scrollbar">
+                                <table className="w-full border-collapse" aria-label={title}>
+                                    <thead className="sticky top-0 z-10 bg-surface-subtle border-b border-border">
+                                        <tr>
+                                            <th
+                                                scope="col"
+                                                aria-sort={
+                                                    sortBy === 'label'
+                                                        ? sortDir === 'asc'
+                                                            ? 'ascending'
+                                                            : 'descending'
+                                                        : 'none'
+                                                }
+                                                className="pl-4 sm:pl-5 pr-2 py-0 text-left font-normal"
                                             >
-                                                <div className="flex items-start justify-between gap-3">
-                                                    <div className="flex items-start gap-2.5 flex-1 min-w-0">
-                                                        <span
-                                                            className={`text-xs font-bold w-6 h-6 shrink-0 flex items-center justify-center rounded-full font-num tabular-nums mt-0.5 ${rankColor}`}
-                                                        >
-                                                            {item.rank}
-                                                        </span>
-                                                        <span className="text-xs font-semibold text-text-primary leading-snug break-words min-w-0 pt-0.5">
-                                                            {displayTitle}
-                                                        </span>
-                                                    </div>
-                                                    <div className="flex items-baseline gap-1 shrink-0 font-num tabular-nums pt-0.5 whitespace-nowrap">
-                                                        <span className="text-xs font-bold text-text-primary">
-                                                            {item.value}
-                                                        </span>
-                                                        <span className="text-[11px] font-medium text-text-muted">
-                                                            {unitLabel}
-                                                        </span>
-                                                        <span
-                                                            className="text-[11px] text-text-muted"
-                                                            aria-hidden="true"
-                                                        >
-                                                            ·
-                                                        </span>
-                                                        <span className="text-[11px] font-semibold text-text-secondary">
-                                                            {formatSharePercent(item.sharePercent)}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                                <div className="h-1.5 w-full bg-surface-subtle rounded-full overflow-hidden">
-                                                    <div
-                                                        className="h-full rounded-full transition-all duration-300 bg-brand-chart"
-                                                        style={{ width: `${item.barPercent}%` }}
-                                                    />
-                                                </div>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleSortToggle('label')}
+                                                    aria-pressed={sortBy === 'label'}
+                                                    aria-label={getSortAriaLabel(
+                                                        'label',
+                                                        resolvedLabelHeader,
+                                                    )}
+                                                    className={`min-h-[40px] -ml-2 px-2 py-2 inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider rounded-control transition-colors cursor-pointer max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+                                                        sortBy === 'label'
+                                                            ? 'text-brand font-bold'
+                                                            : 'text-text-secondary hover:text-text-primary font-semibold'
+                                                    }`}
+                                                >
+                                                    <span className="truncate">
+                                                        {resolvedLabelHeader}
+                                                    </span>
+                                                    {renderSortIcon('label')}
+                                                </button>
+                                            </th>
+                                            <th
+                                                scope="col"
+                                                aria-sort={
+                                                    sortBy === 'value'
+                                                        ? sortDir === 'asc'
+                                                            ? 'ascending'
+                                                            : 'descending'
+                                                        : 'none'
+                                                }
+                                                className="pl-2 pr-4 sm:pr-5 py-0 text-right font-normal whitespace-nowrap w-[1%]"
+                                            >
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleSortToggle('value')}
+                                                    aria-pressed={sortBy === 'value'}
+                                                    aria-label={getSortAriaLabel(
+                                                        'value',
+                                                        resolvedValueHeader,
+                                                    )}
+                                                    className={`min-h-[40px] -mr-2 px-2 py-2 inline-flex items-center justify-end gap-1.5 text-[11px] uppercase tracking-wider rounded-control transition-colors cursor-pointer shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+                                                        sortBy === 'value'
+                                                            ? 'text-brand font-bold'
+                                                            : 'text-text-secondary hover:text-text-primary font-semibold'
+                                                    }`}
+                                                >
+                                                    <span>{resolvedValueHeader}</span>
+                                                    {renderSortIcon('value')}
+                                                </button>
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-border">
+                                        {sortedItems.map((item) => {
+                                            const rankColor =
+                                                item.rank === 1
+                                                    ? 'bg-brand-subtle text-brand'
+                                                    : 'bg-surface-subtle text-text-secondary';
+                                            const displayTitle = item.fullLabel || item.label;
+
+                                            return (
+                                                <tr key={item.key}>
+                                                    <td className="pl-4 sm:pl-5 pr-2 py-3 align-top">
+                                                        <div className="space-y-1.5 min-w-0">
+                                                            <div className="flex items-start gap-2.5 min-w-0">
+                                                                <span
+                                                                    className={`text-xs font-bold w-6 h-6 shrink-0 flex items-center justify-center rounded-full font-num tabular-nums mt-0.5 ${rankColor}`}
+                                                                >
+                                                                    {item.rank}
+                                                                </span>
+                                                                <span className="text-xs font-semibold text-text-primary leading-snug break-words min-w-0 pt-0.5">
+                                                                    {displayTitle}
+                                                                </span>
+                                                            </div>
+                                                            <div className="h-1.5 w-full bg-surface-subtle rounded-full overflow-hidden">
+                                                                <div
+                                                                    className="h-full rounded-full transition-all duration-300 bg-brand-chart"
+                                                                    style={{
+                                                                        width: `${item.barPercent}%`,
+                                                                    }}
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                    <td className="pl-2 pr-4 sm:pr-5 py-3 align-top text-right whitespace-nowrap w-[1%]">
+                                                        <div className="inline-flex items-baseline justify-end gap-1 font-num tabular-nums pt-0.5">
+                                                            <span className="text-xs font-bold text-text-primary">
+                                                                {item.value}
+                                                            </span>
+                                                            <span className="text-[11px] font-medium text-text-muted">
+                                                                {unitLabel}
+                                                            </span>
+                                                            <span
+                                                                className="text-[11px] text-text-muted"
+                                                                aria-hidden="true"
+                                                            >
+                                                                ·
+                                                            </span>
+                                                            <span className="text-[11px] font-semibold text-text-secondary">
+                                                                {formatSharePercent(
+                                                                    item.sharePercent,
+                                                                )}
+                                                            </span>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
                     </div>,
