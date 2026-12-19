@@ -1,10 +1,10 @@
 {
-  "version": "2.0.0",
+  "version": "2.1.0",
   "name": "TdyTime UMS",
   "fileName": "TdyTime-UMS.shortcut",
   "downloadPath": "/shortcuts/TdyTime-UMS.shortcut",
   "signed": true,
   "icloudUrl": "",
-  "sha256": "6cdb4a1fef4e638c433bd03b6438a16503824c188616a5c4e71b35ea9b356aa3",
-  "updatedAt": "2026-12-13T13:30:49.578Z"
+  "sha256": "bb00ee288b8b8b1bb7a27890acc2fc5434b6e5521912caa305359fe9c9ed3714",
+  "updatedAt": "2026-12-19T23:26:08.030Z"
 }
