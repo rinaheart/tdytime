@@ -23,6 +23,7 @@ const TopSubjectsCard: React.FC = () => {
             label: abbreviations[s.name] || s.name,
             fullLabel: s.name,
             value: s.periods,
+            sessions: s.sessions,
         }));
     }, [metrics, abbreviations]);
 

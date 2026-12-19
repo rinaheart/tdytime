@@ -122,7 +122,41 @@ describe('analyzer.ts — Immutability, Conflict Pairs & Divide-by-Zero Safety',
         expect(metrics.totalRooms).toBe(13);
         expect(metrics.topRooms).toHaveLength(10);
         expect(metrics.roomDistribution).toHaveLength(13);
-        expect(metrics.roomDistribution?.[0]).toEqual({ room: 'P.01', periods: 20 });
-        expect(metrics.roomDistribution?.[12]).toEqual({ room: 'P.13', periods: 8 });
+        expect(metrics.roomDistribution?.[0]).toEqual({ room: 'P.01', periods: 20, sessions: 1 });
+        expect(metrics.roomDistribution?.[12]).toEqual({ room: 'P.13', periods: 8, sessions: 1 });
+    });
+
+    it('demotes unknown rooms ("Chưa rõ") to the bottom, tracks sessions, and tie-breaks equal periods naturally in Vietnamese', () => {
+        const days = emptyWeekDays();
+        days['Monday'] = makeDay([
+            makeSession({ id: 'u1', courseCode: 'CS1', courseName: 'Môn B', className: 'Lớp 10', room: '', periodCount: 50 }),
+            makeSession({ id: 'u2', courseCode: 'CS1', courseName: 'Môn B', className: 'Lớp 10', room: 'Chưa rõ', periodCount: 40 }),
+            makeSession({ id: 'a1', courseCode: 'CS2', courseName: 'Môn A', className: 'Lớp 2', room: 'P.10', periodCount: 10 }),
+            makeSession({ id: 'a2', courseCode: 'CS3', courseName: 'Môn C', className: 'Lớp 2', room: 'P.2', periodCount: 10 }),
+            makeSession({ id: 'a3', courseCode: 'CS3', courseName: 'Môn C', className: 'Lớp 1', room: 'P.2', periodCount: 5 }),
+        ]);
+
+        const metrics = calculateMetrics({
+            metadata: {
+                teacher: 'TS. Nguyễn Văn A',
+                semester: '1',
+                academicYear: '2026-2027',
+                extractedDate: '2026-09-01',
+            },
+            weeks: [{ weekNumber: 1, dateRange: '07/09/2026 - 13/09/2026', days }],
+            allCourses: [],
+        });
+
+        // "Chưa rõ" has 90 periods (2 sessions) yet MUST be demoted below real rooms
+        expect(metrics.roomDistribution?.map((r) => r.room)).toEqual(['P.2', 'P.10', 'Chưa rõ']);
+        expect(metrics.roomDistribution?.[0]).toEqual({ room: 'P.2', periods: 15, sessions: 2 });
+        expect(metrics.roomDistribution?.[2]).toEqual({ room: 'Chưa rõ', periods: 90, sessions: 2 });
+
+        // Tied periods break naturally in Vietnamese (P.2 < P.10, Lớp 2 < Lớp 10)
+        expect(metrics.subjectDistribution.map((s) => ({ name: s.name, periods: s.periods, sessions: s.sessions }))).toEqual([
+            { name: 'Môn B', periods: 90, sessions: 2 },
+            { name: 'Môn C', periods: 15, sessions: 2 },
+            { name: 'Môn A', periods: 10, sessions: 1 },
+        ]);
     });
 });

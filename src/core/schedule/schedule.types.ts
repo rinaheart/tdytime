@@ -95,10 +95,10 @@ export interface Metrics {
         afternoon: { hours: number; sessions: number };
         evening: { hours: number; sessions: number };
     };
-    topRooms: { room: string; periods: number }[];
-    roomDistribution?: { room: string; periods: number }[];
-    classDistribution: { className: string; periods: number }[];
-    subjectDistribution: { name: string; periods: number }[];
+    topRooms: { room: string; periods: number; sessions?: number }[];
+    roomDistribution?: { room: string; periods: number; sessions?: number }[];
+    classDistribution: { className: string; periods: number; sessions?: number }[];
+    subjectDistribution: { name: string; periods: number; sessions?: number }[];
     coTeachers: {
         name: string;
         periods: number;

@@ -18,9 +18,9 @@ export const calculateMetrics = (data: ScheduleData): Metrics => {
     const hoursByDay: Record<string, number> = {};
     const hoursByWeek: Record<number, number> = {};
     const typeDistribution = { [CourseType.LT]: 0, [CourseType.TH]: 0 };
-    const roomMetrics: Record<string, number> = {};
-    const classMetrics: Record<string, number> = {};
-    const subjectMetrics: Record<string, number> = {};
+    const roomMetrics: Record<string, { periods: number; sessions: number }> = {};
+    const classMetrics: Record<string, { periods: number; sessions: number }> = {};
+    const subjectMetrics: Record<string, { periods: number; sessions: number }> = {};
     const coTeacherMap = new Map<string, { periods: number; details: Map<string, { subject: string; class: string; group: string; periods: number }> }>();
 
     const shiftStats = {
@@ -140,9 +140,19 @@ export const calculateMetrics = (data: ScheduleData): Metrics => {
                     shiftStats[shift].hours += s.periodCount;
                     totalSessions += 1;
                     typeDistribution[effectiveType] = (typeDistribution[effectiveType] || 0) + s.periodCount;
-                    roomMetrics[roomName] = (roomMetrics[roomName] || 0) + s.periodCount;
-                    if (s.className) classMetrics[s.className] = (classMetrics[s.className] || 0) + s.periodCount;
-                    subjectMetrics[s.courseName] = (subjectMetrics[s.courseName] || 0) + s.periodCount;
+                    if (!roomMetrics[roomName]) roomMetrics[roomName] = { periods: 0, sessions: 0 };
+                    roomMetrics[roomName].periods += s.periodCount;
+                    roomMetrics[roomName].sessions += 1;
+                    if (s.className) {
+                        if (!classMetrics[s.className]) classMetrics[s.className] = { periods: 0, sessions: 0 };
+                        classMetrics[s.className].periods += s.periodCount;
+                        classMetrics[s.className].sessions += 1;
+                    }
+                    if (!subjectMetrics[s.courseName]) {
+                        subjectMetrics[s.courseName] = { periods: 0, sessions: 0 };
+                    }
+                    subjectMetrics[s.courseName].periods += s.periodCount;
+                    subjectMetrics[s.courseName].sessions += 1;
                     totalHours += s.periodCount;
                     hoursByDay[day] += s.periodCount;
                     weekTotal += s.periodCount;
@@ -181,19 +191,37 @@ export const calculateMetrics = (data: ScheduleData): Metrics => {
 
     const uniqueSubjects = new Set(Object.keys(subjectMetrics));
 
+    const isUnknownBucket = (label: string): boolean => {
+        const norm = label.trim().toLowerCase();
+        return !norm || norm === CHUA_RO.toLowerCase() || norm === 'unknown' || norm === '—';
+    };
+
+    const compareDistribution = (
+        aLabel: string,
+        aPeriods: number,
+        bLabel: string,
+        bPeriods: number,
+    ): number => {
+        const aUnknown = isUnknownBucket(aLabel);
+        const bUnknown = isUnknownBucket(bLabel);
+        if (aUnknown !== bUnknown) return aUnknown ? 1 : -1;
+        if (bPeriods !== aPeriods) return bPeriods - aPeriods;
+        return aLabel.localeCompare(bLabel, 'vi', { numeric: true, sensitivity: 'base' });
+    };
+
     const roomDistribution = Object.entries(roomMetrics)
-        .map(([room, periods]) => ({ room, periods }))
-        .sort((a, b) => b.periods - a.periods);
+        .map(([room, m]) => ({ room, periods: m.periods, sessions: m.sessions }))
+        .sort((a, b) => compareDistribution(a.room, a.periods, b.room, b.periods));
 
     const topRooms = roomDistribution.slice(0, 10);
 
     const classDistribution = Object.entries(classMetrics)
-        .map(([className, periods]) => ({ className, periods }))
-        .sort((a, b) => b.periods - a.periods);
+        .map(([className, m]) => ({ className, periods: m.periods, sessions: m.sessions }))
+        .sort((a, b) => compareDistribution(a.className, a.periods, b.className, b.periods));
 
     const subjectDistribution = Object.entries(subjectMetrics)
-        .map(([name, periods]) => ({ name, periods }))
-        .sort((a, b) => b.periods - a.periods);
+        .map(([name, m]) => ({ name, periods: m.periods, sessions: m.sessions }))
+        .sort((a, b) => compareDistribution(a.name, a.periods, b.name, b.periods));
 
     const coTeachers = Array.from(coTeacherMap.entries()).map(([name, d]) => ({
         name,

@@ -346,7 +346,8 @@
             "sortByColumn": "Sort by {{column}}",
             "sortedByColumn": "Sorted by {{column}} ({{direction}}), click to reverse",
             "sortAsc": "ascending",
-            "sortDesc": "descending"
+            "sortDesc": "descending",
+            "rankTooltip": "Rank #{{rank}} by periods"
         }
     },
     "settings": {

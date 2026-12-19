@@ -146,11 +146,15 @@ const StatisticsView: React.FC = () => {
     const classRankingItems: RankingItem[] = useMemo(() => {
         if (!metrics) return EMPTY_ARRAY;
         return metrics.classDistribution.map((c, i) => {
-            const label = c.className?.trim() || t('common.unknown', 'Chưa rõ');
+            const raw = c.className?.trim() || '';
+            const isUnknown = !raw || raw.toLowerCase() === 'chưa rõ';
+            const label = isUnknown ? t('common.unknown', 'Chưa rõ') : raw;
             return {
                 key: `${label}-${i}`,
                 label,
                 value: c.periods,
+                sessions: c.sessions,
+                isUnknown,
             };
         });
     }, [metrics, t]);
@@ -159,11 +163,15 @@ const StatisticsView: React.FC = () => {
         if (!metrics) return EMPTY_ARRAY;
         const rooms = metrics.roomDistribution ?? metrics.topRooms;
         return rooms.map((r, i) => {
-            const label = r.room?.trim() || t('common.unknown', 'Chưa rõ');
+            const raw = r.room?.trim() || '';
+            const isUnknown = !raw || raw.toLowerCase() === 'chưa rõ';
+            const label = isUnknown ? t('common.unknown', 'Chưa rõ') : raw;
             return {
                 key: `${label}-${i}`,
                 label,
                 value: r.periods,
+                sessions: r.sessions,
+                isUnknown,
             };
         });
     }, [metrics, t]);
@@ -347,7 +355,7 @@ const StatisticsView: React.FC = () => {
                                     title={t('stats.topClasses')}
                                     icon={Users}
                                     items={classRankingItems}
-                                    defaultLimit={6}
+                                    defaultLimit={5}
                                     totalValue={metrics.totalHours}
                                     labelColumnHeader={t('stats.ranking.columns.class', 'Lớp sinh viên')}
                                     testId="ranking-card-classes"
@@ -357,7 +365,7 @@ const StatisticsView: React.FC = () => {
                                     title={t('stats.topClassrooms')}
                                     icon={MapPin}
                                     items={roomRankingItems}
-                                    defaultLimit={6}
+                                    defaultLimit={5}
                                     totalValue={metrics.totalHours}
                                     labelColumnHeader={t('stats.ranking.columns.room', 'Phòng học')}
                                     testId="ranking-card-classrooms"

@@ -18,7 +18,6 @@ import {
 } from 'lucide-react';
 import {
     buildSortedRankingItems,
-    computeBarPercent,
     formatSharePercent,
     getDefaultRankingSortDir,
     type RankingItem,
@@ -66,19 +65,29 @@ const RankingListCard: React.FC<RankingListCardProps> = ({
     const resolvedValueHeader =
         valueColumnHeader ?? t('stats.ranking.columns.metric', 'Số tiết · %');
 
+    const sessionUnitLabel = t('common.sessions', 'buổi');
     const canExpand = items.length > defaultLimit;
-    const previewItems = useMemo(() => items.slice(0, defaultLimit), [items, defaultLimit]);
-    const maxPreviewValue = items[0]?.value || 1;
 
     const effectiveTotal = useMemo(() => {
         if (totalValue > 0) return totalValue;
         return items.reduce((sum, item) => sum + Math.max(0, item.value), 0);
     }, [items, totalValue]);
 
-    const sortedItems = useMemo(
-        () => (isOpen ? buildSortedRankingItems(items, effectiveTotal, sortBy, sortDir) : []),
-        [isOpen, items, effectiveTotal, sortBy, sortDir],
+    const rankedDefaultItems = useMemo(
+        () => buildSortedRankingItems(items, effectiveTotal, 'value', 'desc'),
+        [items, effectiveTotal],
     );
+
+    const previewItems = useMemo(
+        () => rankedDefaultItems.slice(0, defaultLimit),
+        [rankedDefaultItems, defaultLimit],
+    );
+
+    const sortedItems = useMemo(() => {
+        if (!isOpen) return [];
+        if (sortBy === 'value' && sortDir === 'desc') return rankedDefaultItems;
+        return buildSortedRankingItems(items, effectiveTotal, sortBy, sortDir);
+    }, [isOpen, items, effectiveTotal, sortBy, sortDir, rankedDefaultItems]);
 
     const handleClose = useCallback(() => {
         setIsOpen(false);
@@ -227,11 +236,10 @@ const RankingListCard: React.FC<RankingListCardProps> = ({
                         {t('common.noData', 'Không có dữ liệu')}
                     </p>
                 ) : (
-                    <div className="flex-1 flex flex-col justify-between divide-y divide-border">
-                        {previewItems.map((item, idx) => {
-                            const barPct = computeBarPercent(item.value, maxPreviewValue);
+                    <div className="flex-1 flex flex-col divide-y divide-border">
+                        {previewItems.map((item) => {
                             const rankColor =
-                                idx === 0
+                                item.rank === 1
                                     ? 'bg-brand-subtle text-brand'
                                     : 'bg-surface-subtle text-text-secondary';
 
@@ -244,24 +252,45 @@ const RankingListCard: React.FC<RankingListCardProps> = ({
                                         <div className="flex items-center gap-2.5 flex-1 min-w-0">
                                             <span
                                                 className={`text-xs font-bold w-6 h-6 shrink-0 flex items-center justify-center rounded-full font-num tabular-nums ${rankColor}`}
+                                                title={
+                                                    item.rank !== null
+                                                        ? t('stats.ranking.rankTooltip', {
+                                                              rank: item.rank,
+                                                              defaultValue: `Hạng #${item.rank} theo số tiết`,
+                                                          })
+                                                        : undefined
+                                                }
                                             >
-                                                {idx + 1}
+                                                {item.rank !== null ? item.rank : '—'}
                                             </span>
                                             <span
-                                                className="text-xs font-semibold text-text-primary truncate min-w-0"
+                                                className={`text-xs font-semibold truncate min-w-0 ${
+                                                    item.isUnknown
+                                                        ? 'text-text-secondary italic'
+                                                        : 'text-text-primary'
+                                                }`}
                                                 title={item.fullLabel || item.label}
                                             >
                                                 {item.label}
                                             </span>
                                         </div>
-                                        <span className="text-xs font-bold font-num tabular-nums text-text-primary shrink-0">
-                                            {item.value}
-                                        </span>
+                                        <div className="inline-flex items-baseline gap-1 shrink-0 font-num tabular-nums">
+                                            <span className="text-xs font-bold text-text-primary">
+                                                {item.value}
+                                            </span>
+                                            <span className="text-[11px] font-medium text-text-muted">
+                                                {unitLabel}
+                                            </span>
+                                        </div>
                                     </div>
                                     <div className="h-1.5 w-full bg-surface-subtle rounded-full overflow-hidden">
                                         <div
-                                            className="h-full rounded-full transition-all duration-500 bg-brand-chart"
-                                            style={{ width: `${barPct}%` }}
+                                            className={`h-full rounded-full transition-all duration-500 ${
+                                                item.isUnknown
+                                                    ? 'bg-border-strong'
+                                                    : 'bg-brand-chart'
+                                            }`}
+                                            style={{ width: `${item.barPercent}%` }}
                                         />
                                     </div>
                                 </div>
@@ -391,11 +420,25 @@ const RankingListCard: React.FC<RankingListCardProps> = ({
                                     </thead>
                                     <tbody className="divide-y divide-border">
                                         {sortedItems.map((item) => {
+                                            const isLabelSorted = sortBy === 'label';
                                             const rankColor =
-                                                item.rank === 1
+                                                !isLabelSorted && item.rank === 1
                                                     ? 'bg-brand-subtle text-brand'
                                                     : 'bg-surface-subtle text-text-secondary';
+                                            const rankBadgeShape =
+                                                isLabelSorted && item.rank !== null
+                                                    ? 'min-w-[28px] h-6 px-1.5 rounded-badge text-[11px]'
+                                                    : 'w-6 h-6 rounded-full text-xs';
+                                            const rankLabel =
+                                                item.rank === null
+                                                    ? '—'
+                                                    : isLabelSorted
+                                                      ? `#${item.rank}`
+                                                      : String(item.rank);
                                             const displayTitle = item.fullLabel || item.label;
+                                            const hasSessions =
+                                                typeof item.sessions === 'number' &&
+                                                item.sessions > 0;
 
                                             return (
                                                 <tr key={item.key}>
@@ -403,17 +446,38 @@ const RankingListCard: React.FC<RankingListCardProps> = ({
                                                         <div className="space-y-1.5 min-w-0">
                                                             <div className="flex items-start gap-2.5 min-w-0">
                                                                 <span
-                                                                    className={`text-xs font-bold w-6 h-6 shrink-0 flex items-center justify-center rounded-full font-num tabular-nums mt-0.5 ${rankColor}`}
+                                                                    className={`font-bold shrink-0 flex items-center justify-center font-num tabular-nums mt-0.5 ${rankBadgeShape} ${rankColor}`}
+                                                                    title={
+                                                                        item.rank !== null
+                                                                            ? t(
+                                                                                  'stats.ranking.rankTooltip',
+                                                                                  {
+                                                                                      rank: item.rank,
+                                                                                      defaultValue: `Hạng #${item.rank} theo số tiết`,
+                                                                                  },
+                                                                              )
+                                                                            : undefined
+                                                                    }
                                                                 >
-                                                                    {item.rank}
+                                                                    {rankLabel}
                                                                 </span>
-                                                                <span className="text-xs font-semibold text-text-primary leading-snug break-words min-w-0 pt-0.5">
+                                                                <span
+                                                                    className={`text-xs font-semibold leading-snug break-words min-w-0 pt-0.5 ${
+                                                                        item.isUnknown
+                                                                            ? 'text-text-secondary italic'
+                                                                            : 'text-text-primary'
+                                                                    }`}
+                                                                >
                                                                     {displayTitle}
                                                                 </span>
                                                             </div>
                                                             <div className="h-1.5 w-full bg-surface-subtle rounded-full overflow-hidden">
                                                                 <div
-                                                                    className="h-full rounded-full transition-all duration-300 bg-brand-chart"
+                                                                    className={`h-full rounded-full transition-all duration-300 ${
+                                                                        item.isUnknown
+                                                                            ? 'bg-border-strong'
+                                                                            : 'bg-brand-chart'
+                                                                    }`}
                                                                     style={{
                                                                         width: `${item.barPercent}%`,
                                                                     }}
@@ -422,24 +486,32 @@ const RankingListCard: React.FC<RankingListCardProps> = ({
                                                         </div>
                                                     </td>
                                                     <td className="pl-2 pr-4 sm:pr-5 py-3 align-top text-right whitespace-nowrap w-[1%]">
-                                                        <div className="inline-flex items-baseline justify-end gap-1 font-num tabular-nums pt-0.5">
-                                                            <span className="text-xs font-bold text-text-primary">
-                                                                {item.value}
-                                                            </span>
-                                                            <span className="text-[11px] font-medium text-text-muted">
-                                                                {unitLabel}
-                                                            </span>
-                                                            <span
-                                                                className="text-[11px] text-text-muted"
-                                                                aria-hidden="true"
-                                                            >
-                                                                ·
-                                                            </span>
-                                                            <span className="text-[11px] font-semibold text-text-secondary">
-                                                                {formatSharePercent(
-                                                                    item.sharePercent,
-                                                                )}
-                                                            </span>
+                                                        <div className="flex flex-col items-end font-num tabular-nums pt-0.5">
+                                                            <div className="inline-flex items-baseline justify-end gap-1">
+                                                                <span className="text-xs font-bold text-text-primary">
+                                                                    {item.value}
+                                                                </span>
+                                                                <span className="text-[11px] font-medium text-text-muted">
+                                                                    {unitLabel}
+                                                                </span>
+                                                                <span
+                                                                    className="text-[11px] text-text-muted"
+                                                                    aria-hidden="true"
+                                                                >
+                                                                    ·
+                                                                </span>
+                                                                <span className="text-[11px] font-semibold text-text-secondary">
+                                                                    {formatSharePercent(
+                                                                        item.sharePercent,
+                                                                    )}
+                                                                </span>
+                                                            </div>
+                                                            {hasSessions && (
+                                                                <span className="text-[11px] font-medium text-text-muted mt-0.5">
+                                                                    {item.sessions}{' '}
+                                                                    {sessionUnitLabel}
+                                                                </span>
+                                                            )}
                                                         </div>
                                                     </td>
                                                 </tr>

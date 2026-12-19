@@ -84,4 +84,28 @@ describe('ranking.utils', () => {
         expect(res[0].sharePercent).toBeCloseTo(75);
         expect(res[1].sharePercent).toBeCloseTo(25);
     });
+
+    it('assigns Standard Competition Ranking (1, 2, 2, 4) for tied periods and pins unknown buckets at the bottom without rank', () => {
+        const items: RankingItem[] = [
+            { key: 'u', label: 'Chưa rõ', value: 99, sessions: 10 },
+            { key: 'b', label: 'P.B', value: 30, sessions: 6 },
+            { key: 'a', label: 'P.A', value: 30, sessions: 5 },
+            { key: 'top', label: 'P.1', value: 50, sessions: 8 },
+            { key: 'low', label: 'P.C', value: 10, sessions: 2 },
+        ];
+
+        const byValue = buildSortedRankingItems(items, 219, 'value', 'desc');
+        expect(byValue.map((i) => i.label)).toEqual(['P.1', 'P.A', 'P.B', 'P.C', 'Chưa rõ']);
+        expect(byValue.map((i) => i.rank)).toEqual([1, 2, 2, 4, null]);
+        expect(byValue[0].barPercent).toBe(100);
+        expect(byValue[4].isUnknown).toBe(true);
+
+        // Even when sorting A -> Z or value asc, unknown stays anchored at the bottom
+        const byLabelAsc = buildSortedRankingItems(items, 219, 'label', 'asc');
+        expect(byLabelAsc[byLabelAsc.length - 1].label).toBe('Chưa rõ');
+        expect(byLabelAsc.map((i) => i.rank)).toEqual([1, 2, 2, 4, null]);
+
+        const byValueAsc = buildSortedRankingItems(items, 219, 'value', 'asc');
+        expect(byValueAsc[byValueAsc.length - 1].label).toBe('Chưa rõ');
+    });
 });

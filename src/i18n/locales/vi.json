@@ -345,7 +345,8 @@
             "sortByColumn": "Sắp xếp theo {{column}}",
             "sortedByColumn": "Đang sắp xếp theo {{column}} ({{direction}}), bấm để đảo chiều",
             "sortAsc": "tăng dần",
-            "sortDesc": "giảm dần"
+            "sortDesc": "giảm dần",
+            "rankTooltip": "Hạng #{{rank}} theo số tiết"
         }
     },
     "settings": {
