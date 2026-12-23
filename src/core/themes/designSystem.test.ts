@@ -209,8 +209,8 @@ describe('Design System vNext Brand Palette, WCAG 2.2 Contrast & Compiled CSS Ru
         expect(pinkRes.discoveredExceptions[0].ratio).toBeGreaterThanOrEqual(3.0);
     });
 
-    it('verifies two-way parity of all 27 canonical SEMANTIC_COLOR_EXCEPTIONS against the live codebase and line-number invariance', async () => {
-        expect(SEMANTIC_COLOR_EXCEPTIONS).toHaveLength(27);
+    it('verifies two-way parity of all 24 canonical SEMANTIC_COLOR_EXCEPTIONS against the live codebase and line-number invariance', async () => {
+        expect(SEMANTIC_COLOR_EXCEPTIONS).toHaveLength(24);
         const auditResult = await runDesignSystemAudit();
         expect(auditResult.ok).toBe(true);
         expect(auditResult.errors).toEqual([]);

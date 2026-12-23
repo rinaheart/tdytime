@@ -4,6 +4,7 @@
  */
 
 import { ExamSession } from './exam.types';
+import { getExamStatus } from './exam.parser';
 
 /** Exam proximity level for TodayHeader rendering */
 export type ExamProximity = 'none' | 'distant' | 'upcoming' | 'today';
@@ -11,9 +12,9 @@ export type ExamProximity = 'none' | 'distant' | 'upcoming' | 'today';
 /**
  * getExamProximity — Determine how prominently to show exam button
  * - 'none': No exam data
- * - 'distant': No exam within 7 days
- * - 'upcoming': Exam within 7 days (but not today)
- * - 'today': Exam happening today (ongoing or starts today)
+ * - 'distant': No active exam within 7 days (or all completed)
+ * - 'upcoming': Active exam within 7 days (but not today)
+ * - 'today': Ongoing exam or remaining exam happening today
  */
 export const getExamProximity = (
     sessions: ExamSession[],
@@ -32,15 +33,18 @@ export const getExamProximity = (
     let hasUpcoming = false;
 
     for (const s of sessions) {
-        // Check if ongoing right now
-        if (s.startTime <= now && s.endTime >= now) {
-            return 'today'; // Ongoing — highest priority, return immediately
+        const status = getExamStatus(s.startTime, s.endTime, now);
+        if (status === 'past') continue;
+
+        // Ongoing right now — highest priority
+        if (status === 'ongoing') {
+            return 'today';
         }
-        // Check if starts today
+        // Remaining exam starting today
         if (s.startTime >= todayStart.getTime() && s.startTime <= todayEnd.getTime()) {
             hasToday = true;
         }
-        // Check if within 7 days (and in the future)
+        // Remaining exam within 7 days
         if (s.startTime > now && s.startTime <= sevenDays) {
             hasUpcoming = true;
         }
@@ -49,6 +53,24 @@ export const getExamProximity = (
     if (hasToday) return 'today';
     if (hasUpcoming) return 'upcoming';
     return 'distant';
+};
+
+/**
+ * getRemainingExamCount — Single source of truth for active (ongoing + upcoming) exam count.
+ * Matches ExamView's `activeSessions` (`status !== 'past'`) so TodayHeader badge and ExamView never diverge.
+ */
+export const getRemainingExamCount = (
+    sessions: ExamSession[],
+    now: number = Date.now(),
+): number => {
+    let count = 0;
+    for (let i = 0; i < sessions.length; i++) {
+        const s = sessions[i];
+        if (getExamStatus(s.startTime, s.endTime, now) !== 'past') {
+            count++;
+        }
+    }
+    return count;
 };
 
 /**

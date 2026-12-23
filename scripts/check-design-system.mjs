@@ -701,37 +701,6 @@ export const SEMANTIC_COLOR_EXCEPTIONS = [
         minContrast: 4.5,
         purpose: 'Floating notification toast surface in Dark Mode',
     },
-    // 6. ExamView.tsx (3 entries)
-    {
-        id: 'exam-delete-confirm-bg',
-        file: 'src/views/exam/ExamView.tsx',
-        line: 525,
-        kind: 'text-contrast',
-        token: 'bg-red-600',
-        pairedWith: 'text-white',
-        minContrast: 4.5,
-        purpose: 'Exam row 2-step delete confirmation active button background',
-    },
-    {
-        id: 'exam-delete-confirm-hover',
-        file: 'src/views/exam/ExamView.tsx',
-        line: 525,
-        kind: 'text-contrast',
-        token: 'hover:bg-red-700',
-        pairedWith: 'text-white',
-        minContrast: 4.5,
-        purpose: 'Exam row 2-step delete confirmation active button hover background',
-    },
-    {
-        id: 'exam-delete-focus',
-        file: 'src/views/exam/ExamView.tsx',
-        line: 525,
-        kind: 'focus-contrast',
-        token: 'focus-visible:ring-red-500',
-        pairedWith: 'light+dark-surfaces',
-        minContrast: 3.0,
-        purpose: 'Exam row delete button focus ring',
-    },
     // 7. SemesterView.tsx (1 entry)
     {
         id: 'semester-toast-bg',

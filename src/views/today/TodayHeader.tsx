@@ -10,7 +10,7 @@ import { CalendarCheck } from 'lucide-react';
 import { useExamStore } from '@/core/stores/exam.store';
 import { useScheduleStore } from '@/core/stores/schedule.store';
 import { computeCalculatedTime, useDayClock } from '@/core/hooks/useCalculatedTime';
-import { getExamProximity, getUpcomingExamCount, hasOngoingExam } from '@/core/exam/exam.utils';
+import { getExamProximity, getRemainingExamCount, hasOngoingExam } from '@/core/exam/exam.utils';
 
 interface TodayHeaderProps {
     dayOfWeekIdx: number;
@@ -75,7 +75,7 @@ const TodayHeader: React.FC<TodayHeaderProps> = ({ dayOfWeekIdx, dateInfo, greet
     }, [examSessions, isMockEnabled, mockState, effectiveNowTs]);
 
     const proximity = useMemo(() => getExamProximity(examSessions, effectiveNowTs), [examSessions, effectiveNowTs]);
-    const upcomingCount = useMemo(() => getUpcomingExamCount(examSessions, 7, effectiveNowTs), [examSessions, effectiveNowTs]);
+    const remainingCount = useMemo(() => getRemainingExamCount(examSessions, effectiveNowTs), [examSessions, effectiveNowTs]);
     const isOngoing = useMemo(() => hasOngoingExam(examSessions, effectiveNowTs), [examSessions, effectiveNowTs]);
 
     return (
@@ -117,7 +117,7 @@ const TodayHeader: React.FC<TodayHeaderProps> = ({ dayOfWeekIdx, dateInfo, greet
                             <span className="hidden md:inline text-xs font-semibold tracking-tight">{t('exam.shortLabel', 'Coi thi')}</span>
                             {' '}
                             <span className="text-[11px] font-bold font-num tabular-nums bg-brand-action text-brand-on-action rounded-badge min-w-[20px] h-5 px-1 flex items-center justify-center leading-none">
-                                {upcomingCount}
+                                {remainingCount}
                             </span>
                             <span className="sr-only"> — {t('exam.viewAction', 'Xem lịch coi thi')}</span>
                         </button>
@@ -143,7 +143,7 @@ const TodayHeader: React.FC<TodayHeaderProps> = ({ dayOfWeekIdx, dateInfo, greet
                             </span>
                             {' '}
                             <span className="text-[11px] font-bold font-num tabular-nums bg-brand-action text-brand-on-action rounded-badge min-w-[20px] h-5 px-1 flex items-center justify-center leading-none">
-                                {upcomingCount || '!'}
+                                {remainingCount || '!'}
                             </span>
                             <span className="sr-only"> — {t('exam.viewAction', 'Xem lịch coi thi')}</span>
                         </button>
